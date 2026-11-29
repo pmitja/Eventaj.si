@@ -28,15 +28,16 @@ export async function submitEventDetails(token: string, input: unknown): Promise
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Preverite vnesene podatke." };
 
   let inquiryId: number;
+  let previous: EventDetails | null;
   try {
-    inquiryId = await saveEventDetails(token, parsed.data);
+    ({ inquiryId, previous } = await saveEventDetails(token, parsed.data));
   } catch (error) {
     console.error("Error saving event details:", error);
     return { ok: false, error: "Podatkov ni bilo mogoče shraniti. Poskusite znova ali nam pišite na info@eventaj.si." };
   }
   try {
-    // Hours and album from the form go straight into Dogodki.
-    await syncInquiryToLedger(inquiryId);
+    // Everything from the form (hours, album, background, frame …) goes straight into Dogodki.
+    await syncInquiryToLedger(inquiryId, previous);
   } catch (error) {
     console.error("Error syncing event details to ledger:", error);
   }

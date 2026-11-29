@@ -1,4 +1,4 @@
-import type { EventDetails } from "@/lib/event-details/schema";
+import { eventTypeText, type EventDetails } from "@/lib/event-details/schema";
 import { NO_DELIVERY } from "@/lib/ledger/lists";
 import type { OfferOptions } from "@/lib/offers/schema";
 import { serviceForInquiry, tableSelectionFromInquiry } from "@/lib/offers/services";
@@ -22,13 +22,29 @@ function album(form: StoredFormData, details: EventDetails | null) {
   return stockAlbum(form.albumSize, form.albumColor);
 }
 
+// The rest of the event-details form, as Dogodki shows it. Empty answers stay empty.
+function formAnswers(details: EventDetails | null) {
+  const value = (text: string | undefined) => text?.trim() || null;
+  return {
+    eventType: details ? value(eventTypeText(details)) : null,
+    onsiteContact: details ? value([details.contactName?.trim(), details.contactPhone?.trim()].filter(Boolean).join(", ")) : null,
+    background: value(details?.background),
+    frame: value(details?.frameIdea),
+    frame360: value(details?.frame360Idea),
+    music: value(details?.music),
+  };
+}
+
 type Linked = { id: number; year: number; transfer: number | null; cash: number | null };
 
 // A confirmed booth inquiry keeps one row in Poslovanje → Dogodki, plus a Študenti row per student
 // going. Only what the inquiry knows is written (date, client, hours, service, album, execution);
 // money, km and cartridge stay manual. Kontakt gets the inquiry's e-mail unless someone typed another. The inquiry's note fills Opombe when the row is first made. Rows nobody has touched are removed again when the
 // inquiry stops being confirmed.
-export async function syncInquiryToLedger(inquiryId: number) {
+// The event-details form also fills start time, location, event type, on-site contact, background, frame
+// and music. A value typed in Dogodki is kept: a field follows the form only while it is empty or still
+// holds what the customer sent before (`previous`, passed in when the customer sends the form again).
+export async function syncInquiryToLedger(inquiryId: number, previous: EventDetails | null = null) {
   const rows = (await sql()`
     SELECT i.status, i.form_data, i.crew, i.crew_students, i.note, e.data AS details
     FROM inquiries i LEFT JOIN event_details e ON e.inquiry_id = i.id
@@ -59,7 +75,9 @@ export async function syncInquiryToLedger(inquiryId: number) {
   // Start time and location come from what the customer told us. The exact address from the event-details
   // form replaces the town from the inquiry, but a value someone typed in Dogodki is kept.
   const startTime = row.details?.startTime || null;
-  const location = row.details?.location || row.form_data.location || null;
+  const location = row.details?.location?.trim() || row.form_data.location?.trim() || null;
+  const answers = formAnswers(row.details);
+  const before = formAnswers(previous);
   const fields = { date, client: row.form_data.name, hours, service, albumUsed: Boolean(albumName), album: albumName, execution: row.crew };
 
   let eventId: number;
@@ -67,13 +85,21 @@ export async function syncInquiryToLedger(inquiryId: number) {
     eventId = linked[0].id;
     await sql()`
       UPDATE ledger_events SET year = ${year}, date = ${date}, client = ${fields.client}, contact = COALESCE(contact, ${row.form_data.email || null}),
-        hours = CASE WHEN hours IS NULL OR hours = ${inquiryHours} THEN ${hours} ELSE hours END, service = ${service}, start_time = COALESCE(start_time, ${startTime}),
-        location = CASE WHEN location IS NULL OR location = ${row.form_data.location || null} THEN ${location} ELSE location END,
+        hours = CASE WHEN hours IS NULL OR hours = ${inquiryHours} THEN ${hours} ELSE hours END, service = ${service},
+        start_time = CASE WHEN start_time IS NULL OR start_time = ${previous?.startTime || null} THEN COALESCE(${startTime}, start_time) ELSE start_time END,
+        location = CASE WHEN location IS NULL OR lower(trim(location)) IN (lower(trim(${row.form_data.location || null})), lower(trim(${previous?.location || null})))
+          THEN COALESCE(${location}, location) ELSE location END,
+        event_type = CASE WHEN event_type IS NULL OR event_type = ${before.eventType} THEN ${answers.eventType} ELSE event_type END,
+        onsite_contact = CASE WHEN onsite_contact IS NULL OR onsite_contact = ${before.onsiteContact} THEN ${answers.onsiteContact} ELSE onsite_contact END,
+        background = CASE WHEN background IS NULL OR background = ${before.background} THEN ${answers.background} ELSE background END,
+        frame = CASE WHEN frame IS NULL OR frame = ${before.frame} THEN ${answers.frame} ELSE frame END,
+        frame_360 = CASE WHEN frame_360 IS NULL OR frame_360 = ${before.frame360} THEN ${answers.frame360} ELSE frame_360 END,
+        music = CASE WHEN music IS NULL OR music = ${before.music} THEN ${answers.music} ELSE music END,
         album_used = ${fields.albumUsed}, album = ${albumName}, execution = ${row.crew}, updated_by = ${by}, updated_at = now()
       WHERE id = ${eventId}
     `;
   } else {
-    const inserted = await insertLedgerRow("events", year, by, { ...fields, contact: row.form_data.email || null, notes: row.note, startTime, location });
+    const inserted = await insertLedgerRow("events", year, by, { ...fields, ...answers, contact: row.form_data.email || null, notes: row.note, startTime, location });
     eventId = Number(inserted.id);
     await sql()`UPDATE ledger_events SET inquiry_id = ${inquiryId} WHERE id = ${eventId}`;
   }

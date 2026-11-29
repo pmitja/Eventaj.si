@@ -219,6 +219,38 @@ await sql`ALTER TABLE ledger_table_rentals ADD COLUMN IF NOT EXISTS paid BOOLEAN
 // Najem miz je postal Oprema: vsak najem ima artikel (stoječe mize, tabla dobrodošlice, igre …).
 await sql`ALTER TABLE ledger_table_rentals ADD COLUMN IF NOT EXISTS item TEXT DEFAULT 'Stoječa barska miza'`;
 
+// Dogodki: kar stranka napiše v obrazec s podatki za dogodek (ozadje, okvir, kontakt na dogodku …).
+await sql`ALTER TABLE ledger_events ADD COLUMN IF NOT EXISTS event_type TEXT`;
+await sql`ALTER TABLE ledger_events ADD COLUMN IF NOT EXISTS onsite_contact TEXT`;
+await sql`ALTER TABLE ledger_events ADD COLUMN IF NOT EXISTS background TEXT`;
+await sql`ALTER TABLE ledger_events ADD COLUMN IF NOT EXISTS frame TEXT`;
+await sql`ALTER TABLE ledger_events ADD COLUMN IF NOT EXISTS frame_360 TEXT`;
+await sql`ALTER TABLE ledger_events ADD COLUMN IF NOT EXISTS music TEXT`;
+// Dogodki, za katere je stranka obrazec že oddala: prazna polja dobijo vrednosti iz obrazca.
+await sql`
+  UPDATE ledger_events e SET
+    event_type = COALESCE(e.event_type, CASE
+      WHEN d.data->>'eventType' = 'Drugo' AND NULLIF(trim(d.data->>'eventTypeOther'), '') IS NOT NULL THEN 'Drugo – ' || trim(d.data->>'eventTypeOther')
+      ELSE NULLIF(trim(d.data->>'eventType'), '') END),
+    onsite_contact = COALESCE(e.onsite_contact, NULLIF(concat_ws(', ', NULLIF(trim(d.data->>'contactName'), ''), NULLIF(trim(d.data->>'contactPhone'), '')), '')),
+    background = COALESCE(e.background, NULLIF(trim(d.data->>'background'), '')),
+    frame = COALESCE(e.frame, NULLIF(trim(d.data->>'frameIdea'), '')),
+    frame_360 = COALESCE(e.frame_360, NULLIF(trim(d.data->>'frame360Idea'), '')),
+    music = COALESCE(e.music, NULLIF(trim(d.data->>'music'), ''))
+  FROM event_details d
+  WHERE d.inquiry_id = e.inquiry_id AND d.data IS NOT NULL
+`;
+// Ura pričetka in točen naslov iz obrazca: prazna ura se izpolni, kraj iz povpraševanja (tudi s presledkom
+// na koncu) se zamenja s točnim naslovom. Kar je kdo vpisal v Dogodkih, ostane.
+await sql`
+  UPDATE ledger_events e SET
+    start_time = COALESCE(e.start_time, NULLIF(trim(d.data->>'startTime'), '')),
+    location = CASE WHEN e.location IS NULL OR lower(trim(e.location)) = lower(trim(i.form_data->>'location'))
+      THEN COALESCE(NULLIF(trim(d.data->>'location'), ''), e.location) ELSE e.location END
+  FROM event_details d JOIN inquiries i ON i.id = d.inquiry_id
+  WHERE d.inquiry_id = e.inquiry_id AND d.data IS NOT NULL
+`;
+
 // Koledar: odsotnosti (dopust ipd.) – kdo od nas ta dan ne more na dogodek. Oba datuma sta vključena.
 await sql`
   CREATE TABLE IF NOT EXISTS absences (

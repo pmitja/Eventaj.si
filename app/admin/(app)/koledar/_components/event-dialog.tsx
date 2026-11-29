@@ -54,14 +54,17 @@ function rows(entry: Entry, execution: string | null, students: string[]): [stri
   const event = entry.event;
   return [
     ["Šifra", event.code],
-    ["Začetek", entry.kind === "booked" ? event.startTime : null],
+    ["Začetek", event.startTime],
     ["Lokacija", event.location],
     ["Storitev", event.service],
     ["Trajanje", event.hours !== null ? `${formatPlain(event.hours)} h` : null],
     ["Kilometri", entry.kind === "done" && event.km !== null ? `${formatPlain(event.km)} km` : null],
     ["Album", entry.kind === "done" ? (event.albumUsed ? `da${event.album ? ` (${event.album})` : ""}` : "ne") : event.album],
     ["Izvedba", whoText({ ...event, execution, students })],
+    ["Kontaktna oseba", event.onsiteContact],
     ["Kontakt", event.contact],
+    ["Ozadje", event.background],
+    ["Okvir", event.frame],
     ["Opomba", event.notes],
   ];
 }

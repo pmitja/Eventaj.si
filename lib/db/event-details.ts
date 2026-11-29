@@ -53,14 +53,17 @@ export async function getEventDetailsByToken(token: string): Promise<(EventDetai
   return inquiry ? { ...toEventDetailsRequest(rows[0]), inquiry } : null;
 }
 
+// Also returns what the customer sent before (null the first time), so Dogodki can tell a value that
+// still follows the form from one someone typed in.
 export async function saveEventDetails(token: string, data: EventDetails) {
   const rows = (await sql()`
-    UPDATE event_details SET data = ${JSON.stringify(data)}::jsonb, submitted_at = now()
-    WHERE token = ${token}
-    RETURNING inquiry_id
-  `) as { inquiry_id: number }[];
+    UPDATE event_details e SET data = ${JSON.stringify(data)}::jsonb, submitted_at = now()
+    FROM (SELECT inquiry_id, data FROM event_details WHERE token = ${token}) old
+    WHERE e.inquiry_id = old.inquiry_id
+    RETURNING e.inquiry_id, old.data AS previous
+  `) as { inquiry_id: number; previous: EventDetails | null }[];
   if (!rows[0]) throw new Error("Povezava ni veljavna");
-  return rows[0].inquiry_id;
+  return { inquiryId: rows[0].inquiry_id, previous: rows[0].previous };
 }
 
 // The customer fills every field themselves: values copied from the inquiry were often stale or wrong

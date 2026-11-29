@@ -30,6 +30,13 @@ export type EventRow = {
   initialHelp: string | null; // Q  Začetna pomoč
   executionNotes: string | null; // R  Opombe izvedbe
   studentsNeeded: number | null; //    Koliko študentov potrebujemo (prazno = 2)
+  // From the customer's event-details form; a value typed here is kept.
+  eventType: string | null; //    Vrsta dogodka
+  onsiteContact: string | null; //    Kontaktna oseba na dogodku (ime, telefon)
+  background: string | null; //    Ozadje
+  frame: string | null; //    Okvir za fotografije
+  frame360: string | null; //    Okvir za 360° video (Bundle)
+  music: string | null; //    Glasba za 360° (Bundle)
 };
 
 export type CostRow = {
@@ -128,6 +135,12 @@ export const LEDGER_TABLES: Record<LedgerTableName, { table: string; order: stri
       initialHelp: { col: "initial_help", type: "text" },
       executionNotes: { col: "execution_notes", type: "text" },
       studentsNeeded: { col: "students_needed", type: "number" },
+      eventType: { col: "event_type", type: "text" },
+      onsiteContact: { col: "onsite_contact", type: "text" },
+      background: { col: "background", type: "text" },
+      frame: { col: "frame", type: "text" },
+      frame360: { col: "frame_360", type: "text" },
+      music: { col: "music", type: "text" },
     },
   },
   costs: {
