@@ -119,6 +119,43 @@ export async function syncInquiryToLedger(inquiryId: number, previous: EventDeta
   await sql()`UPDATE ledger_students SET year = ${year} WHERE event_id = ${eventId} AND year <> ${year}`;
 }
 
+const formAlbum = (details: EventDetails) => (details.album === "yes" ? stockAlbum(details.albumSize, details.albumColor) : null);
+
+// A Dogodki row made by hand (no inquiry) can get the event-details form too. Its answers fill the row
+// the same way: a field follows the form only while it is empty or still holds what the customer sent
+// before, so whatever was typed in Dogodki is kept.
+export async function syncEventDetailsToLedgerRow(eventId: number, previous: EventDetails | null = null) {
+  const rows = (await sql()`SELECT data FROM event_details WHERE event_id = ${eventId}`) as { data: EventDetails | null }[];
+  const details = rows[0]?.data;
+  if (!details) return;
+
+  const answers = formAnswers(details);
+  const before = formAnswers(previous);
+  const albumName = formAlbum(details);
+  const previousAlbum = previous ? formAlbum(previous) : null;
+  const hours = Number(details.hours) || null;
+  const previousHours = Number(previous?.hours) || null;
+  const startTime = details.startTime?.trim() || null;
+  const location = details.location?.trim() || null;
+  // Album follows the form while none is picked (and "Album?" is not ticked by hand) or it is still the form's.
+  await sql()`
+    UPDATE ledger_events SET
+      hours = CASE WHEN hours IS NULL OR hours = ${previousHours} THEN COALESCE(${hours}, hours) ELSE hours END,
+      start_time = CASE WHEN start_time IS NULL OR start_time = ${previous?.startTime?.trim() || null} THEN COALESCE(${startTime}, start_time) ELSE start_time END,
+      location = CASE WHEN location IS NULL OR trim(location) = ${previous?.location?.trim() || null} THEN COALESCE(${location}, location) ELSE location END,
+      event_type = CASE WHEN event_type IS NULL OR event_type = ${before.eventType} THEN ${answers.eventType} ELSE event_type END,
+      onsite_contact = CASE WHEN onsite_contact IS NULL OR onsite_contact = ${before.onsiteContact} THEN ${answers.onsiteContact} ELSE onsite_contact END,
+      background = CASE WHEN background IS NULL OR background = ${before.background} THEN ${answers.background} ELSE background END,
+      frame = CASE WHEN frame IS NULL OR frame = ${before.frame} THEN ${answers.frame} ELSE frame END,
+      frame_360 = CASE WHEN frame_360 IS NULL OR frame_360 = ${before.frame360} THEN ${answers.frame360} ELSE frame_360 END,
+      music = CASE WHEN music IS NULL OR music = ${before.music} THEN ${answers.music} ELSE music END,
+      album_used = CASE WHEN (album IS NULL AND NOT album_used) OR album = ${previousAlbum} THEN ${Boolean(albumName)} ELSE album_used END,
+      album = CASE WHEN (album IS NULL AND NOT album_used) OR album = ${previousAlbum} THEN ${albumName} ELSE album END,
+      updated_by = 'Obrazec za dogodek', updated_at = now()
+    WHERE id = ${eventId}
+  `;
+}
+
 type LinkedRental = { id: number; updatedBy: string | null };
 
 // A confirmed standing-table inquiry keeps one row in Poslovanje → Najem miz with what the offer

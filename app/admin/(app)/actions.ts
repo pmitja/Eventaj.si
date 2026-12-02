@@ -170,7 +170,7 @@ export async function createEventDetailsLink(id: number) {
   await requireAdminAction();
   const result = await attempt(async () => {
     await confirmedInquiry(id);
-    return ensureEventDetailsRequest(id);
+    return ensureEventDetailsRequest({ inquiryId: id });
   });
   if (result.ok) revalidatePath("/admin");
   return result;
@@ -183,7 +183,7 @@ export async function sendEventDetailsForm(id: number) {
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
     if (!baseUrl) throw new Error("NEXT_PUBLIC_BASE_URL ni nastavljen");
 
-    const token = await ensureEventDetailsRequest(id);
+    const token = await ensureEventDetailsRequest({ inquiryId: id });
     const data = inquiry.formData;
     const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
       from: "Eventaj.si <info@eventaj.si>",

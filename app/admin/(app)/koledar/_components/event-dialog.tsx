@@ -3,7 +3,9 @@
 import { ArrowUpRight, UserX, X } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { EventFormSection } from "@/app/admin/_components/event-form-link";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import type { EventDetailsRequest } from "@/lib/db/event-details";
 import type { Absence } from "@/lib/db/absences";
 import { formatPlain } from "@/lib/ledger/compute";
 import { splitPeople } from "@/lib/ledger/lists";
@@ -69,9 +71,19 @@ function rows(entry: Entry, execution: string | null, students: string[]): [stri
   ];
 }
 
-type Props = { entry: Entry; today: string; absences: Absence[]; students: string[]; executions: string[]; tableDrivers: string[]; onClose: () => void };
+type Props = {
+  entry: Entry;
+  today: string;
+  absences: Absence[];
+  // A Dogodki row's event-details form (null = no link yet); undefined for inquiries and table rentals.
+  form?: EventDetailsRequest | null;
+  students: string[];
+  executions: string[];
+  tableDrivers: string[];
+  onClose: () => void;
+};
 
-export function EventDialog({ entry, today, absences, students: studentOptions, executions, tableDrivers, onClose }: Props) {
+export function EventDialog({ entry, today, absences, form, students: studentOptions, executions, tableDrivers, onClose }: Props) {
   const [execution, setExecution] = useState(
     entry.kind === "planned" ? entry.event.crew : entry.kind === "rental" ? entry.event.deliveredBy : entry.event.execution,
   );
@@ -141,6 +153,12 @@ export function EventDialog({ entry, today, absences, students: studentOptions, 
           <span className="mt-2 text-[11px] font-semibold uppercase tracking-[.06em] text-adm-sub">Študenti</span>
           <StudentsPicker entry={entry} execution={execution} value={students} options={studentOptions} onChange={setStudents} />
         </div>
+
+        {form !== undefined && (entry.kind === "done" || entry.kind === "booked") && (
+          <div className="mt-5 border-t border-adm-line pt-4 text-sm">
+            <EventFormSection eventId={entry.event.id} request={form} />
+          </div>
+        )}
 
         <Link
           href={entry.href}

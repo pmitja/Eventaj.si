@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { MONTHS_FULL } from "@/app/admin/_components/charts";
 import { LegendDot, Panel } from "@/app/admin/_components/panel";
 import type { Absence } from "@/lib/db/absences";
+import type { EventDetailsRequest } from "@/lib/db/event-details";
 import type { CalendarEvent } from "@/lib/db/inquiries";
 import type { DoneEvent, TableRentalEvent } from "@/lib/db/ledger";
 import { cn } from "@/lib/utils";
@@ -19,7 +20,16 @@ import { MonthList, MonthSummary } from "./month-list";
 
 const WEEKDAYS = ["Po", "To", "Sr", "Če", "Pe", "So", "Ne"];
 
-type Props = { planned: CalendarEvent[]; done: DoneEvent[]; rentals: TableRentalEvent[]; absences: Absence[]; lists: CalendarLists; today: string };
+type Props = {
+  planned: CalendarEvent[];
+  done: DoneEvent[];
+  rentals: TableRentalEvent[];
+  absences: Absence[];
+  lists: CalendarLists;
+  today: string;
+  // The event-details form of each Dogodki row, by row id.
+  forms: Record<number, EventDetailsRequest>;
+};
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -55,7 +65,7 @@ function chipTitle(entry: Entry) {
   return [title, contact ? `Kontakt: ${contact}` : null, notes ? `Opomba: ${notes}` : null].filter(Boolean).join("\n");
 }
 
-export function EventCalendar({ planned, done, rentals, absences, lists, today }: Props) {
+export function EventCalendar({ planned, done, rentals, absences, lists, today, forms }: Props) {
   const entries = useMemo(() => toEntries(planned, done, rentals, today), [planned, done, rentals, today]);
   const [open, setOpen] = useState<Entry | null>(null);
   const [openAbsence, setOpenAbsence] = useState<Absence | null>(null);
@@ -260,6 +270,7 @@ export function EventCalendar({ planned, done, rentals, absences, lists, today }
           entry={open}
           today={today}
           absences={absences}
+          form={open.kind === "done" || open.kind === "booked" ? (forms[open.event.id] ?? null) : undefined}
           students={lists.students}
           executions={lists.executions}
           tableDrivers={lists.tableDrivers}

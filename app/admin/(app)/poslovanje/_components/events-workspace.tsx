@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { ColumnBars, Donut, monthOf, MONTHS, PALETTE, plural } from "@/app/admin/_components/charts";
+import { EventFormCell } from "@/app/admin/_components/event-form-link";
 import { FormDialog, type FieldSpec } from "@/app/admin/_components/form-dialog";
 import { KpiCard } from "@/app/admin/_components/kpi-card";
 import { Panel } from "@/app/admin/_components/panel";
 import { formatEur, isPaid, paymentMethod, rowTotal, unpaidAmount } from "@/lib/ledger/compute";
+import type { EventDetailsRequest } from "@/lib/db/event-details";
 import type { LedgerLists } from "@/lib/ledger/lists";
 import type { EventRow } from "@/lib/ledger/schema";
 import { updateRowStudents } from "../actions";
@@ -19,9 +21,16 @@ type Row = EventRow & GridRow;
 const NO_ALBUM = "Brez albuma";
 const FILTERS = ["Vsi", "Nakazilo", "Gotovina", "Nakazilo + gotovina", "Neplačano"] as const;
 
-type Props = { year: number; rows: EventRow[]; lists: LedgerLists; albums: string[]; studentsByEvent: Record<number, string[]> };
+type Props = {
+  year: number;
+  rows: EventRow[];
+  lists: LedgerLists;
+  albums: string[];
+  studentsByEvent: Record<number, string[]>;
+  forms: Record<number, EventDetailsRequest>;
+};
 
-export function EventsWorkspace({ year, rows: initial, lists, albums, studentsByEvent }: Props) {
+export function EventsWorkspace({ year, rows: initial, lists, albums, studentsByEvent, forms }: Props) {
   const { rows, setRows, highlight, adding, setAdding, create } = useLedgerRows("events", year, initial as Row[]);
   const [crew, setCrew] = useState(studentsByEvent);
   const setStudents = (id: number, students: string[]) => setCrew((current) => ({ ...current, [id]: students }));
@@ -63,6 +72,14 @@ export function EventsWorkspace({ year, rows: initial, lists, albums, studentsBy
     { key: "service", label: "Storitev", type: "select", options: lists.services, width: 140 },
     { key: "albumUsed", label: "Album?", type: "bool", width: 84 },
     { key: "album", label: "Kateri album?", type: "select", options: albums, width: 250 },
+    {
+      key: "form",
+      label: "Obrazec",
+      type: "computed",
+      width: 160,
+      hint: "Povezava do obrazca, kjer stranka izbere ozadje, okvir in album – tudi za dogodke brez povpraševanja. Odgovori se vpišejo v to vrstico.",
+      value: (row) => <EventFormCell key={row.id} eventId={row.id} request={forms[row.id] ?? null} />,
+    },
     { key: "background", label: "Ozadje", type: "text", width: 200, hint: "Ozadje, ki ga je stranka izbrala v obrazcu s podatki za dogodek" },
     { key: "frame", label: "Okvir", type: "text", width: 260, hint: "Ideja za okvir fotografij iz obrazca s podatki za dogodek" },
     { key: "frame360", label: "Okvir 360°", type: "text", width: 220, hint: "Bundle: okvir za 360° video iz obrazca" },

@@ -15,6 +15,7 @@ import {
   updateLedgerField,
   type LedgerValue,
 } from "@/lib/db/ledger";
+import { ensureLedgerEventDetailsRequest } from "@/lib/db/event-details";
 import { setRowStudents } from "@/lib/db/ledger-sync";
 import { LIST_KEYS, type ListKey } from "@/lib/ledger/lists";
 import { LEDGER_TABLES, type LedgerTableName } from "@/lib/ledger/schema";
@@ -67,6 +68,14 @@ export async function updateRowStudents(kind: "event" | "rental", id: number, st
     return setRowStudents(kind, id, students, user.email);
   });
   // Študenti, Koledar, the inquiry card and the students' own schedule all show it.
+  if (result.ok) revalidatePath("/admin", "layout");
+  return result;
+}
+
+// The link to the event-details form (background, frame, album …) for a Dogodki row, also one with no inquiry.
+export async function createEventFormLink(eventId: number) {
+  await requireAdminAction();
+  const result = await attempt(() => ensureLedgerEventDetailsRequest(eventId));
   if (result.ok) revalidatePath("/admin", "layout");
   return result;
 }

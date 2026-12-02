@@ -18,9 +18,8 @@ export default async function EventDetailsPage({ params }: { params: Promise<{ t
   const request = token.length <= 64 ? await getEventDetailsByToken(token) : null;
   if (!request) notFound();
 
-  const form = request.inquiry.formData;
-  const eventDate = form.date ? formatSlovenianDate(form.date) : "";
-  const combo = form.type === "both";
+  const eventDate = request.date ? formatSlovenianDate(request.date) : "";
+  const combo = request.combo;
   // Answers saved before a field existed lack it; spreading them over the empty draft fills it with an empty value.
   const empty = emptyEventDetails();
 

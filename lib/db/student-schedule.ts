@@ -205,7 +205,7 @@ export async function getStudentSchedule(student: string): Promise<StudentShift[
       FROM ledger_students s
       JOIN ledger_events e ON e.id = s.event_id
       LEFT JOIN inquiries i ON i.id = e.inquiry_id
-      LEFT JOIN event_details d ON d.inquiry_id = e.inquiry_id
+      LEFT JOIN event_details d ON d.inquiry_id = e.inquiry_id OR d.event_id = e.id
       WHERE lower(trim(s.student)) = ${name} AND e.date IS NOT NULL
     `,
     sql()`

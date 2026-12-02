@@ -279,6 +279,28 @@ await sql`
 `;
 await sql`CREATE INDEX IF NOT EXISTS event_detail_files_inquiry_id_idx ON event_detail_files (inquiry_id)`;
 
+// Obrazec za dogodek tudi za dogodke v Dogodkih brez povpraševanja: obrazec (in primeri) pripada
+// povpraševanju ali vrstici v Dogodkih. Primarni ključ postane token, ker inquiry_id ni več vedno nastavljen.
+await sql`ALTER TABLE event_details ADD COLUMN IF NOT EXISTS event_id INTEGER UNIQUE REFERENCES ledger_events(id) ON DELETE CASCADE`;
+await sql`CREATE UNIQUE INDEX IF NOT EXISTS event_details_inquiry_id_key ON event_details (inquiry_id)`;
+await sql`
+  DO $$ BEGIN
+    IF EXISTS (
+      SELECT 1 FROM pg_constraint
+      WHERE conrelid = 'event_details'::regclass AND contype = 'p' AND pg_get_constraintdef(oid) LIKE '%(inquiry_id)%'
+    ) THEN
+      ALTER TABLE event_details DROP CONSTRAINT event_details_pkey;
+      ALTER TABLE event_details ADD PRIMARY KEY (token);
+    END IF;
+  END $$
+`;
+await sql`ALTER TABLE event_details ALTER COLUMN inquiry_id DROP NOT NULL`;
+await sql`ALTER TABLE event_details DROP CONSTRAINT IF EXISTS event_details_one_owner`;
+await sql`ALTER TABLE event_details ADD CONSTRAINT event_details_one_owner CHECK (num_nonnulls(inquiry_id, event_id) = 1)`;
+await sql`ALTER TABLE event_detail_files ADD COLUMN IF NOT EXISTS event_id INTEGER REFERENCES ledger_events(id) ON DELETE CASCADE`;
+await sql`ALTER TABLE event_detail_files ALTER COLUMN inquiry_id DROP NOT NULL`;
+await sql`CREATE INDEX IF NOT EXISTS event_detail_files_event_id_idx ON event_detail_files (event_id)`;
+
 for (const table of ["ledger_events", "ledger_costs", "ledger_students", "ledger_table_rentals", "ledger_stock", "ledger_work", "ledger_social"]) {
   await sql.query(`CREATE INDEX IF NOT EXISTS ${table}_year_idx ON ${table} (year)`);
 }
