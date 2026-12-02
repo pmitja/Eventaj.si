@@ -265,6 +265,20 @@ await sql`
   )
 `;
 
+// Primeri (fotografije, okvirji, vabilo), ki jih stranka naloži v obrazcu za dogodek.
+await sql`
+  CREATE TABLE IF NOT EXISTS event_detail_files (
+    id SERIAL PRIMARY KEY,
+    inquiry_id INTEGER NOT NULL REFERENCES inquiries(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    name TEXT NOT NULL,
+    content_type TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    data BYTEA NOT NULL
+  )
+`;
+await sql`CREATE INDEX IF NOT EXISTS event_detail_files_inquiry_id_idx ON event_detail_files (inquiry_id)`;
+
 for (const table of ["ledger_events", "ledger_costs", "ledger_students", "ledger_table_rentals", "ledger_stock", "ledger_work", "ledger_social"]) {
   await sql.query(`CREATE INDEX IF NOT EXISTS ${table}_year_idx ON ${table} (year)`);
 }

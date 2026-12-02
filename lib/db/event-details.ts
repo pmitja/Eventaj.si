@@ -1,5 +1,6 @@
 import { randomBytes } from "crypto";
 import type { EventDetails, EventDetailsDraft } from "@/lib/event-details/schema";
+import { listEventDetailFiles, type EventDetailFile } from "./event-detail-files";
 import { getInquiry, type Inquiry } from "./inquiries";
 import { sql } from "./index";
 
@@ -10,6 +11,7 @@ export type EventDetailsRequest = {
   emailedAt: string | null;
   submittedAt: string | null;
   data: EventDetails | null;
+  files: EventDetailFile[];
 };
 
 type Row = {
@@ -19,6 +21,7 @@ type Row = {
   emailed_at: Date | null;
   submitted_at: Date | null;
   data: EventDetails | null;
+  files?: EventDetailFile[] | null;
 };
 
 export function toEventDetailsRequest(row: Omit<Row, "inquiry_id">): EventDetailsRequest {
@@ -28,6 +31,7 @@ export function toEventDetailsRequest(row: Omit<Row, "inquiry_id">): EventDetail
     emailedAt: row.emailed_at ? new Date(row.emailed_at).toISOString() : null,
     submittedAt: row.submitted_at ? new Date(row.submitted_at).toISOString() : null,
     data: row.data,
+    files: row.files ?? [],
   };
 }
 
@@ -49,8 +53,8 @@ export async function markEventDetailsEmailed(inquiryId: number) {
 export async function getEventDetailsByToken(token: string): Promise<(EventDetailsRequest & { inquiry: Inquiry }) | null> {
   const rows = (await sql()`SELECT * FROM event_details WHERE token = ${token}`) as Row[];
   if (!rows[0]) return null;
-  const inquiry = await getInquiry(rows[0].inquiry_id);
-  return inquiry ? { ...toEventDetailsRequest(rows[0]), inquiry } : null;
+  const [inquiry, files] = await Promise.all([getInquiry(rows[0].inquiry_id), listEventDetailFiles(rows[0].inquiry_id)]);
+  return inquiry ? { ...toEventDetailsRequest({ ...rows[0], files }), inquiry } : null;
 }
 
 // Also returns what the customer sent before (null the first time), so Dogodki can tell a value that

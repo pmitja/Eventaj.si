@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Field, PillGrid } from "@/components/inquiry/inquiry-fields";
 import {
   albumOptions,
@@ -173,7 +174,7 @@ const linkStyle = { color: "var(--eventaj-accent)" };
 const linkClass =
   "text-sm font-medium underline decoration-[rgba(184,85,58,0.35)] underline-offset-4 hover:decoration-[var(--eventaj-accent)]";
 
-export function FrameSection({ data, errors, update, combo }: Props) {
+export function FrameSection({ data, errors, update, combo, uploads }: Props & { uploads: ReactNode }) {
   return (
     <Section title={combo ? "Okvir za fotografije (Photo Booth)" : "Priprava okvirja"}>
       <div>
@@ -207,14 +208,7 @@ export function FrameSection({ data, errors, update, combo }: Props) {
           Ozadja, ki so na voljo →
         </a>
       </div>
-      <Hint>
-        Če želite, nam posredujte tudi vabilo, da si lažje predstavljamo stil dogodka. Priložite ga v odgovor na našo
-        e-pošto ali ga pošljite na{" "}
-        <a href="mailto:info@eventaj.si" className="underline underline-offset-4">
-          info@eventaj.si
-        </a>
-        .
-      </Hint>
+      {uploads}
     </Section>
   );
 }

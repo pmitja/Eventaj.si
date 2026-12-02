@@ -1,15 +1,23 @@
 "use client";
 
 import { FormEvent, useState, useTransition } from "react";
+import type { EventDetailFile } from "@/lib/db/event-detail-files";
 import { eventDetailsSchema, type EventDetailsDraft } from "@/lib/event-details/schema";
 import { submitEventDetails } from "./actions";
 import { AlbumSection, BasicsSection, FrameSection, Video360Section } from "./event-details-sections";
+import { ExampleUploads } from "./example-uploads";
 
 type Errors = Partial<Record<keyof EventDetailsDraft, string>>;
 
-type Props = { token: string; initialData: EventDetailsDraft; alreadySubmitted: boolean; combo: boolean };
+type Props = {
+  token: string;
+  initialData: EventDetailsDraft;
+  files: EventDetailFile[];
+  alreadySubmitted: boolean;
+  combo: boolean;
+};
 
-export function EventDetailsForm({ token, initialData, alreadySubmitted, combo }: Props) {
+export function EventDetailsForm({ token, initialData, files, alreadySubmitted, combo }: Props) {
   const [data, setData] = useState(initialData);
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState("");
@@ -80,7 +88,13 @@ export function EventDetailsForm({ token, initialData, alreadySubmitted, combo }
       )}
       <BasicsSection data={data} errors={errors} update={update} combo={combo} />
       <AlbumSection data={data} errors={errors} update={update} />
-      <FrameSection data={data} errors={errors} update={update} combo={combo} />
+      <FrameSection
+        data={data}
+        errors={errors}
+        update={update}
+        combo={combo}
+        uploads={<ExampleUploads token={token} initialFiles={files} />}
+      />
       {combo && <Video360Section data={data} errors={errors} update={update} />}
 
       <div className="mt-4 flex flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">

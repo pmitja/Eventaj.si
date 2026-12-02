@@ -91,7 +91,9 @@ export async function listInquiries(): Promise<InquiryWithOffers[]> {
       '[]'
     ) AS offers,
     CASE WHEN e.token IS NULL THEN NULL ELSE
-      json_build_object('token', e.token, 'sent_at', e.sent_at, 'emailed_at', e.emailed_at, 'submitted_at', e.submitted_at, 'data', e.data)
+      json_build_object('token', e.token, 'sent_at', e.sent_at, 'emailed_at', e.emailed_at, 'submitted_at', e.submitted_at, 'data', e.data,
+        'files', (SELECT json_agg(json_build_object('id', f.id, 'name', f.name, 'contentType', f.content_type, 'size', f.size) ORDER BY f.id)
+          FROM event_detail_files f WHERE f.inquiry_id = i.id))
     END AS event_details,
     le.students_needed::float8 AS students_needed
     FROM inquiries i

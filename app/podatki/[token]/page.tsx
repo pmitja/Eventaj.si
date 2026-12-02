@@ -46,6 +46,7 @@ export default async function EventDetailsPage({ params }: { params: Promise<{ t
       <EventDetailsForm
         token={token}
         initialData={request.data ? { ...empty, ...request.data } : empty}
+        files={request.files}
         alreadySubmitted={Boolean(request.submittedAt)}
         combo={combo}
       />

@@ -2,6 +2,8 @@
 const nextConfig = {
   output: "standalone",
   allowedDevOrigins: ['192.168.68.55'],
+  // Examples uploaded in the event-details form (up to 4 MB each; Vercel caps a request at 4.5 MB).
+  experimental: { serverActions: { bodySizeLimit: '4.5mb' } },
   outputFileTracingIncludes: {
     "/api/admin/offers/[id]/pdf": [
       "./lib/offers/fonts/**",

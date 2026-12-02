@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Clock, ExternalLink, Link2, Mail } from "lucide-react";
+import { Check, Clock, Download, ExternalLink, FileText, Link2, Mail } from "lucide-react";
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { createEventDetailsLink, sendEventDetailsForm } from "../(app)/actions";
@@ -132,6 +132,42 @@ export function EventDetailsPanel({ inquiryId, request, backgroundReadyAt, combo
             </div>
           ))}
         </dl>
+      )}
+
+      {request && request.files.length > 0 && (
+        <div className="flex flex-col gap-2 border-t border-adm-line pt-3">
+          <span className="text-adm-muted">Primeri od stranke ({request.files.length}):</span>
+          <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+            {request.files.map((file) => {
+              const url = `/podatki/${request.token}/primeri/${file.id}`;
+              return (
+                <li key={file.id} className="flex flex-col gap-1">
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={file.name}
+                    className="block size-24 overflow-hidden rounded-lg border border-adm-line bg-adm-bg"
+                  >
+                    {file.contentType.startsWith("image/") ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- private, token-gated file
+                      <img src={url} alt={file.name} loading="lazy" className="size-full object-cover" />
+                    ) : (
+                      <span className="flex size-full flex-col items-center justify-center gap-1 p-1.5 text-center text-xs">
+                        <FileText className="size-5 text-adm-muted" />
+                        <span className="line-clamp-2 [overflow-wrap:anywhere]">{file.name}</span>
+                      </span>
+                    )}
+                  </a>
+                  <a href={`${url}?prenos`} className="flex items-center gap-1 text-xs text-adm-muted hover:text-adm-ink">
+                    <Download className="size-3" />
+                    Prenesi
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
 
       <BackgroundReady inquiryId={inquiryId} readyAt={backgroundReadyAt} />
