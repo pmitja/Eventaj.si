@@ -53,7 +53,7 @@ export function OpenEvents({ events, today, student, preview }: { events: OpenEv
           <Reveal
             key={event.key}
             delay={Math.min(index, 6) * 0.05}
-            className="flex flex-col gap-4 rounded-2xl border border-dashed border-adm-ink bg-adm-card p-4 sm:flex-row sm:items-center sm:p-5"
+            className="flex flex-col gap-4 rounded-[20px] border border-dashed border-adm-soft bg-adm-card p-4 sm:flex-row sm:items-center sm:p-5"
           >
             <div className="flex min-w-0 flex-1 gap-4">
               <div className="flex w-14 shrink-0 flex-col items-center rounded-xl bg-adm-sand py-2 leading-none">

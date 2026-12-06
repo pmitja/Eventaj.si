@@ -10,10 +10,10 @@ export function AddYearForm({ suggested }: { suggested: number }) {
         min={2000}
         max={2100}
         aria-label="Leto"
-        className="w-24 rounded-full border border-adm-ink bg-transparent px-3.5 py-[7px] tabular outline-none transition-shadow focus:shadow-[0_0_0_3px_#E7DCCB]"
+        className="h-10 w-24 rounded-full border border-adm-soft bg-adm-card px-3.5 tabular outline-none transition-colors hover:border-adm-faint focus:border-adm-ink"
       />
-      <button type="submit" className="rounded-full border border-adm-ink px-3.5 py-[7px] transition-colors hover:bg-adm-ink hover:text-adm-bg">
-        Dodaj leto
+      <button type="submit" className="h-10 rounded-full bg-adm-ink px-4 text-adm-bg transition-colors hover:bg-adm-night-3">
+        Odpri novo leto
       </button>
     </form>
   );

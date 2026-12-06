@@ -100,8 +100,8 @@ export function EventCalendar({ planned, done, rentals, absences, lists, today, 
       title="Dogodki po mesecih"
       note={
         <span className="flex flex-wrap gap-x-4 gap-y-1">
-          <LegendDot color="#3E4A22" label="Potrjeno" />
-          <LegendDot color="#1C1814" label="Opravljeno" />
+          <LegendDot color="#2F5132" label="Potrjeno" />
+          <LegendDot color="#1C0D17" label="Opravljeno" />
           <span className="flex items-center gap-1.5">
             <CrewMark /> Brez izvedbe
           </span>

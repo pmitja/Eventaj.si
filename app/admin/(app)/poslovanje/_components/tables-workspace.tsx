@@ -95,7 +95,7 @@ export function TablesWorkspace({ year, rows: initial, lists, equipment }: { yea
 
   return (
     <>
-      <WorkspaceHeader year={year} title="Oprema" addLabel="Dodaj najem" onAdd={() => setAdding(true)} />
+      <WorkspaceHeader year={year} title="Najem opreme" addLabel="Dodaj najem" onAdd={() => setAdding(true)} />
 
       <Strip>
         <KpiCard size="md" label="Najemi" value={rows.length} format="int" />
@@ -162,7 +162,7 @@ export function TablesWorkspace({ year, rows: initial, lists, equipment }: { yea
         visible={onlyUnpaid ? (row) => !isPaid(row) : undefined}
       />
 
-      <SheetHint title="Oprema">
+      <SheetHint title="Kako beležiti najem opreme">
         <p className="m-0">Stoječe mize in vsa ostala oprema s strani Oprema za dogodke (tabla dobrodošlice, igre, kozarci …). Za vsak artikel posebej vnesite svojo vrstico; Količina je število miz oziroma kosov.</p>
         <p className="m-0">Vsak najem vnesite v eno vrstico. Nakazila se avtomatsko prištejejo skupnemu fondu na Pregledu; gotovina se, tako kot pri drugih storitvah, ne všteva v fond.</p>
         <p className="m-0">Plačano? = NE: znesek se ne šteje v prihodke in fond, dokler ne preklopite na DA – do takrat je v stolpcu Neplačano €.</p>

@@ -21,7 +21,7 @@ export function ClaimDialog({ event, pending, onConfirm, onClose }: Props) {
 
   return (
     <Dialog open={event !== null} onOpenChange={(open) => !open && !pending && onClose()}>
-      <DialogContent className="admin-root block w-[calc(100vw-24px)] max-w-md rounded-[20px] border border-adm-ink bg-adm-bg p-5 shadow-[0_24px_60px_rgba(28,24,20,.25)] sm:rounded-[20px] sm:p-7 [&>button:last-child]:hidden">
+      <DialogContent className="admin-root block w-[calc(100vw-24px)] max-w-md rounded-[20px] border-0 bg-adm-bg p-5 shadow-[0_24px_60px_rgba(28,13,23,.25)] sm:rounded-[20px] sm:p-7 [&>button:last-child]:hidden">
         {event && (
           <>
             <div className="flex items-start justify-between gap-4">

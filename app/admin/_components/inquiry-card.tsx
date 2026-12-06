@@ -1,7 +1,7 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { Check, FileText, Send, Sparkles, Trash2 } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Check, ChevronDown, FileText, Send, Sparkles, StickyNote, Trash2 } from "lucide-react";
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { markOfferSent, removeInquiry } from "../(app)/actions";
@@ -10,18 +10,27 @@ import type { InquiryWithOffers, OfferSummary } from "@/lib/db/inquiries";
 import { formatEur } from "@/lib/offers/pricing";
 import { serviceForInquiry, services, type BoothService } from "@/lib/offers/services";
 import { formatSlovenianDate } from "@/lib/slovenian-date";
+import { cn } from "@/lib/utils";
 import { EventDetailsPanel } from "./event-details-panel";
 import { formatReceived } from "./format-received";
 import { InquiryCrewControl, type CrewLists } from "./inquiry-crew";
+import { nextSteps, rowPrice, shortDate, type StepTone } from "./inquiry-next-step";
 import { InquiryNote } from "./inquiry-note";
 import { InquiryStatusControl } from "./inquiry-status";
-import { StaggerItem } from "./motion";
+import { ease, StaggerItem } from "./motion";
 
 const typeLabels: Record<string, string> = {
   basic: "Photo Booth",
   "360": "360° Booth",
   both: "Photo Booth + 360° Booth",
   equipment: "Oprema za dogodke",
+};
+
+const toneClass: Record<StepTone, string> = {
+  todo: "bg-adm-no text-adm-no-fg",
+  warn: "bg-adm-warn text-adm-warn-fg",
+  wait: "bg-adm-side text-adm-sub",
+  ok: "bg-adm-ok text-adm-ok-fg",
 };
 
 /** Names the booth when an offer is for another one than the client picked in the form. */
@@ -76,9 +85,98 @@ function OfferRow({ offer, otherService }: { offer: OfferSummary; otherService: 
   );
 }
 
-type Props = { inquiry: InquiryWithOffers; onGenerate: () => void; crewLists: CrewLists };
+type Props = { inquiry: InquiryWithOffers; open: boolean; onToggle: () => void; onGenerate: () => void; crewLists: CrewLists };
 
-export function InquiryCard({ inquiry, onGenerate, crewLists }: Props) {
+/**
+ * One inquiry as a row that reads like a to-do item: when, who, what, the next step and the amount.
+ * Clicking it opens everything else (details, message, offers, status, note, crew, event form).
+ */
+export function InquiryCard({ inquiry, open, onToggle, onGenerate, crewLists }: Props) {
+  const data = inquiry.formData;
+  const date = shortDate(data.date);
+  const steps = nextSteps(inquiry);
+  const price = rowPrice(inquiry);
+  const hours = data.type === "equipment" || !/^\d+$/.test(data.hours) ? data.hours : `${data.hours} h`;
+  const summary = [typeLabels[data.type] ?? data.type, data.location, hours].filter(Boolean).join(" · ");
+  const bodyId = `povprasevanje-${inquiry.id}-podrobnosti`;
+
+  return (
+    <StaggerItem
+      id={`povprasevanje-${inquiry.id}`}
+      className={cn(
+        "scroll-mt-6 overflow-hidden rounded-[20px] border bg-adm-card transition-[border-color,box-shadow] duration-200",
+        open ? "border-adm-soft shadow-[0_14px_34px_rgba(28,13,23,.08)]" : "border-adm-line hover:border-adm-soft",
+      )}
+    >
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-controls={bodyId}
+        className="grid w-full grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3.5 text-left transition-colors hover:bg-adm-hover sm:grid-cols-[60px_minmax(0,1fr)_auto_auto_auto] sm:px-5"
+      >
+        <span className={cn("row-span-2 flex flex-col items-center leading-none sm:row-span-1", date?.past && "text-adm-faint")}>
+          <span className="font-display text-[26px]">{date ? date.day : "—"}</span>
+          <span className="mt-1 text-[11px] text-adm-muted">{date ? date.label : "brez datuma"}</span>
+        </span>
+
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="truncate text-[17px] font-semibold">{data.name}</span>
+          <span className="truncate text-sm text-adm-muted">{summary}</span>
+          {inquiry.note && (
+            <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-adm-sub">
+              <StickyNote className="size-3.5 shrink-0 text-adm-accent" aria-hidden />
+              <span className="truncate">{inquiry.note}</span>
+            </span>
+          )}
+        </span>
+
+        <motion.span
+          animate={{ rotate: open ? 180 : 0 }}
+          transition={{ duration: 0.2 }}
+          className="row-span-2 grid size-9 place-items-center self-center rounded-full text-adm-muted sm:order-last sm:row-span-1"
+          aria-hidden
+        >
+          <ChevronDown className="size-5" />
+        </motion.span>
+
+        {steps.length > 0 && (
+          <span className="col-start-2 flex flex-wrap gap-1.5 sm:col-start-auto sm:justify-end">
+            {steps.map((step) => (
+              <span key={step.label} className={cn("whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium", toneClass[step.tone])}>
+                {step.label}
+              </span>
+            ))}
+          </span>
+        )}
+
+        {price && (
+          <span className="hidden min-w-[92px] flex-col items-end leading-tight sm:flex">
+            <span className="font-display text-lg tabular">{formatEur(price.value)}</span>
+            <span className="text-[11px] text-adm-faint">{price.estimate ? "okvirno" : "ponudba"}</span>
+          </span>
+        )}
+      </button>
+
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            id={bodyId}
+            key="body"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.25, ease }}
+          >
+            <InquiryDetails inquiry={inquiry} onGenerate={onGenerate} crewLists={crewLists} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </StaggerItem>
+  );
+}
+
+function InquiryDetails({ inquiry, onGenerate, crewLists }: Omit<Props, "open" | "onToggle">) {
   const data = inquiry.formData;
   const [deleting, startDelete] = useTransition();
 
@@ -109,29 +207,22 @@ export function InquiryCard({ inquiry, onGenerate, crewLists }: Props) {
   ].filter(([, value]) => Boolean(value));
 
   return (
-    <StaggerItem
-      id={`povprasevanje-${inquiry.id}`}
-      layout
-      whileHover={{ y: -3, boxShadow: "0 14px 34px rgba(28,24,20,.10)" }}
-      transition={{ type: "spring", stiffness: 300, damping: 26 }}
-      className="flex scroll-mt-6 flex-col gap-[18px] rounded-2xl border border-adm-ink bg-adm-card px-5 py-6 sm:px-[26px]"
-    >
+    <div className="flex flex-col gap-[18px] border-t border-adm-rule px-4 pb-6 pt-5 sm:px-5 sm:pl-[96px]">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1.5 [overflow-wrap:anywhere]">
-          <span className="text-xs uppercase tracking-[.06em] text-adm-muted">
-            #{inquiry.id} · {formatReceived(inquiry.createdAt)} · {typeLabels[data.type] ?? data.type}
-            {data.source === "manual" && " · ročni vnos"}
-          </span>
-          <span className="text-xl font-semibold">{data.name}</span>
-          <span className="text-sm text-adm-muted">
+        <div className="flex min-w-0 flex-col gap-1 [overflow-wrap:anywhere]">
+          <span className="text-sm">
             {contacts.map((contact, index) => (
               <span key={contact.href}>
-                {index > 0 && " · "}
-                <a href={contact.href} className="transition-colors hover:!text-adm-accent">
+                {index > 0 && <span className="text-adm-faint"> · </span>}
+                <a href={contact.href} className="underline decoration-adm-soft underline-offset-4 transition-colors hover:!text-adm-accent hover:decoration-adm-accent">
                   {contact.label}
                 </a>
               </span>
             ))}
+          </span>
+          <span className="text-xs text-adm-muted">
+            #{inquiry.id} · prejeto {formatReceived(inquiry.createdAt)}
+            {data.source === "manual" && " · ročni vnos"}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -153,14 +244,14 @@ export function InquiryCard({ inquiry, onGenerate, crewLists }: Props) {
             disabled={deleting}
             aria-label="Izbriši povpraševanje"
             title="Izbriši povpraševanje"
-            className="flex size-[42px] items-center justify-center rounded-full border border-adm-ink text-adm-muted transition-colors hover:border-red-700 hover:bg-red-700 hover:text-white disabled:opacity-50"
+            className="flex size-[42px] items-center justify-center rounded-full border border-adm-soft text-adm-muted transition-colors hover:border-red-700 hover:bg-red-700 hover:text-white disabled:opacity-50"
           >
             <Trash2 className="size-4" />
           </button>
         </div>
       </div>
 
-      <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))] gap-x-8 gap-y-2.5 text-sm">
+      <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-x-8 gap-y-2.5 text-sm">
         {details.map(([label, value]) => (
           <div key={label} className="flex min-w-0 gap-2">
             <dt className="shrink-0 text-adm-muted">{label}:</dt>
@@ -178,7 +269,7 @@ export function InquiryCard({ inquiry, onGenerate, crewLists }: Props) {
       {data.message && <p className="m-0 whitespace-pre-line rounded-xl bg-adm-side px-4 py-3.5 text-sm leading-relaxed [overflow-wrap:anywhere] [text-wrap:pretty]">{data.message}</p>}
 
       {inquiry.offers.length > 0 && (
-        <div className="flex flex-wrap items-start gap-2.5 border-t border-adm-ink pt-3.5 text-sm">
+        <div className="flex flex-wrap items-start gap-2.5 border-t border-adm-rule pt-3.5 text-sm">
           <span className="py-1 text-adm-muted">Ponudbe:</span>
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {inquiry.offers.map((offer) => (
@@ -194,7 +285,7 @@ export function InquiryCard({ inquiry, onGenerate, crewLists }: Props) {
         </div>
       )}
 
-      <div className="flex flex-col gap-3.5 border-t border-adm-ink pt-3.5 text-sm">
+      <div className="flex flex-col gap-3.5 border-t border-adm-rule pt-3.5 text-sm">
         <InquiryStatusControl id={inquiry.id} status={inquiry.status} note={inquiry.note} />
         <InquiryNote id={inquiry.id} note={inquiry.note} />
         {inquiry.status === "confirmed" && (
@@ -216,6 +307,6 @@ export function InquiryCard({ inquiry, onGenerate, crewLists }: Props) {
           />
         )}
       </div>
-    </StaggerItem>
+    </div>
   );
 }

@@ -57,7 +57,7 @@ const toneClass: Record<Tone, string> = {
 };
 
 const cellInput =
-  "h-[44px] w-full min-w-0 border border-transparent bg-transparent px-2.5 text-sm outline-none transition-colors hover:border-adm-line focus:rounded-md focus:border-adm-ink focus:bg-adm-card focus:shadow-[0_0_0_3px_#E7DCCB] sm:px-3.5";
+  "h-[44px] w-full min-w-0 border border-transparent bg-transparent px-2.5 text-sm outline-none transition-colors hover:border-adm-line focus:rounded-md focus:border-adm-ink focus:bg-adm-card focus:shadow-[0_0_0_3px_#E9DAD5] sm:px-3.5";
 
 function toInput(value: Value, type: string) {
   if (value === null || value === undefined) return "";
@@ -137,7 +137,7 @@ export function LedgerGrid<R extends GridRow>({ table, rows, setRows, columns, a
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-[14px] border border-adm-ink bg-adm-card">
+      <div className="overflow-hidden rounded-[20px] border border-adm-line bg-adm-card">
         <Table containerClassName="max-h-[70vh] overscroll-x-contain" className="w-max min-w-full border-collapse tabular">
           <TableHeader className="sticky top-0 z-20 bg-adm-sand [&_tr]:border-b-adm-ink">
             <TableRow className="hover:bg-transparent">
@@ -190,7 +190,7 @@ export function LedgerGrid<R extends GridRow>({ table, rows, setRows, columns, a
                 <motion.tr
                   key={row.id}
                   initial={{ opacity: 0, y: -6 }}
-                  animate={{ opacity: 1, y: 0, backgroundColor: highlight === row.id ? ["#F3E3C4", "rgba(0,0,0,0)"] : "rgba(0,0,0,0)" }}
+                  animate={{ opacity: 1, y: 0, backgroundColor: highlight === row.id ? ["#F6E7C8", "rgba(0,0,0,0)"] : "rgba(0,0,0,0)" }}
                   exit={{ opacity: 0, transition: { duration: 0.15 } }}
                   transition={{ duration: 0.3, backgroundColor: { duration: 1.6 } }}
                   className="group border-b border-adm-rule transition-colors hover:!bg-adm-hover"
@@ -201,7 +201,7 @@ export function LedgerGrid<R extends GridRow>({ table, rows, setRows, columns, a
                       style={{ width: column.width, minWidth: column.width, maxWidth: column.width }}
                       className={cn(
                         "p-0",
-                        index === 0 && "z-10 bg-adm-card group-hover:bg-adm-hover md:sticky md:left-0 md:shadow-[1px_0_0_#EDE5D8]",
+                        index === 0 && "z-10 bg-adm-card group-hover:bg-adm-hover md:sticky md:left-0 md:shadow-[1px_0_0_#EEE3DD]",
                         column.type === "computed" && column.numeric && "bg-adm-hi/70",
                       )}
                     >
@@ -270,7 +270,7 @@ const isNumeric = <R extends GridRow>(column: GridColumn<R>) =>
   column.type === "money" || column.type === "number" || (column.type === "computed" && Boolean(column.numeric));
 
 const cellBox = "flex h-[44px] items-center px-2.5 sm:px-3.5";
-const empty = <span className="text-[#A89D90]">—</span>;
+const empty = <span className="text-[#A6939C]">—</span>;
 
 function Cell<R extends GridRow>({ column, row, onSave }: { column: GridColumn<R>; row: R; onSave: (value: Value) => void }) {
   const value = row[column.key];
@@ -336,7 +336,7 @@ function SelectCell({ options, value, onSave }: { options: Option[]; value: Valu
         <span className="min-w-0 truncate">{label ?? empty}</span>
         <ChevronDown className="size-3.5 shrink-0 text-adm-muted opacity-0 transition-opacity group-hover:opacity-70 max-md:opacity-50 [[data-state=open]_&]:opacity-70" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="admin-root max-h-72 min-w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto rounded-xl border-adm-ink bg-adm-card p-1 shadow-[0_12px_30px_rgba(28,24,20,.18)]">
+      <DropdownMenuContent align="start" className="admin-root max-h-72 min-w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto rounded-xl border-adm-line bg-adm-card p-1 shadow-[0_12px_30px_rgba(28,13,23,.18)]">
         <DropdownMenuRadioGroup value={current || NONE} onValueChange={(v) => v !== (current || NONE) && onSave(v === NONE ? null : v)}>
           <DropdownMenuRadioItem value={NONE} className="rounded-lg text-adm-faint focus:bg-adm-sand">
             —
@@ -413,7 +413,7 @@ function TextCell({ type, value, onSave }: { type: "text" | "number" | "money"; 
           requestAnimationFrame(() => (event.target as HTMLInputElement).blur());
         }
       }}
-      className={cn(cellInput, "text-ellipsis placeholder:text-[#A89D90]", (type === "number" || type === "money") && "text-right", type === "money" && "font-medium")}
+      className={cn(cellInput, "text-ellipsis placeholder:text-[#A6939C]", (type === "number" || type === "money") && "text-right", type === "money" && "font-medium")}
     />
   );
 }

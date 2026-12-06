@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Sparkles } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -76,8 +76,8 @@ export function ManualInquiryButton({ onActiveView }: { onActiveView: boolean })
         whileTap={{ scale: 0.96 }}
         className="group flex items-center gap-2 rounded-full bg-adm-ink px-[18px] py-[11px] text-sm text-adm-bg transition-colors hover:bg-adm-accent"
       >
-        <Sparkles className="size-4 transition-transform duration-300 group-hover:rotate-12" />
-        Zgeneriraj ponudbo
+        <Plus className="size-4 transition-transform duration-300 group-hover:rotate-90" />
+        Novo povpraševanje
       </motion.button>
 
       <FormDialog

@@ -2,6 +2,7 @@
 
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import { ChevronDown, LogOut, Menu, Settings2 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -51,23 +52,23 @@ export function AdminShell({ user, inquiryCount, years, counts, children }: Prop
   return (
     // overflow-x-clip: a too-wide table or long e-mail must never let the whole page pan sideways on mobile.
     <div className="overflow-x-clip lg:grid lg:min-h-screen lg:grid-cols-[252px_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-screen flex-col gap-7 overflow-y-auto border-r border-adm-line bg-adm-side px-3.5 pb-4 pt-7 lg:flex">
+      <aside className="adm-on-night sticky top-0 hidden h-screen flex-col gap-7 overflow-y-auto bg-adm-night px-3.5 pb-4 pt-6 text-adm-bg [scrollbar-color:#3A1F30_#1C0D17] lg:flex">
         {nav("desktop")}
       </aside>
 
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-adm-line bg-adm-side/90 px-4 py-3 backdrop-blur lg:hidden">
+      <header className="adm-on-night sticky top-0 z-30 flex items-center justify-between bg-adm-night px-4 py-2.5 text-adm-bg lg:hidden">
         <Brand compact />
         <button
           type="button"
           onClick={() => setMenuOpen(true)}
           aria-label="Odpri meni"
-          className="grid size-10 place-items-center rounded-full border border-adm-soft transition-colors hover:border-adm-ink"
+          className="grid size-11 place-items-center rounded-full border border-white/20 transition-colors hover:border-adm-champagne hover:text-adm-champagne"
         >
           <Menu className="size-5" />
         </button>
       </header>
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent side="left" className="admin-root flex w-[280px] flex-col gap-7 overflow-y-auto border-adm-line bg-adm-side px-3.5 pb-4 pt-7">
+        <SheetContent side="left" className="admin-root adm-on-night flex w-[280px] flex-col gap-7 overflow-y-auto border-0 !bg-adm-night px-3.5 pb-4 pt-6 !text-adm-bg">
           <SheetTitle className="sr-only">Meni</SheetTitle>
           {nav("mobile")}
         </SheetContent>
@@ -82,11 +83,12 @@ export function AdminShell({ user, inquiryCount, years, counts, children }: Prop
 
 function Brand({ compact }: { compact?: boolean }) {
   return (
-    <Link href="/admin" className="flex flex-col gap-1 px-3 hover:!text-adm-ink">
-      <span className={cn("font-display leading-none tracking-[-0.01em]", compact ? "text-2xl" : "text-[28px]")}>
-        eventaj<span className="text-[#8E8276]">.si</span>
+    <Link href="/admin" className="flex items-center gap-3 rounded-[10px] px-2 transition-opacity hover:opacity-85">
+      <Image src="/application/logo.svg" alt="" width={40} height={40} priority className={compact ? "size-9" : "size-10"} />
+      <span className="flex flex-col gap-1">
+        <span className="font-display text-[22px] leading-none">Eventaj</span>
+        {!compact && <span className="text-xs leading-none text-adm-mist">Interni dashboard</span>}
       </span>
-      {!compact && <span className="text-xs text-adm-muted">Interni dashboard</span>}
     </Link>
   );
 }
@@ -106,7 +108,7 @@ function SidebarNav({ user, inquiryCount, years, counts, pathname }: Omit<Props,
       <div className="flex flex-col gap-0.5">
         <NavItem href="/admin" active={activeKey === "inquiries"} label="Povpraševanja">
           {inquiryCount > 0 && (
-            <span className="rounded-full bg-adm-accent px-2 py-0.5 text-[11px] font-semibold text-adm-card">{inquiryCount}</span>
+            <span className="rounded-full bg-adm-accent px-2 py-0.5 text-[11px] font-semibold tabular text-adm-card">{inquiryCount}</span>
           )}
         </NavItem>
         <NavItem href="/admin/koledar" active={activeKey === "calendar"} label="Koledar" />
@@ -114,7 +116,7 @@ function SidebarNav({ user, inquiryCount, years, counts, pathname }: Omit<Props,
 
       <div className="flex flex-col gap-0.5">
         <div className="flex items-center justify-between px-3 pb-2">
-          <span className="text-[11px] uppercase tracking-[.08em] text-adm-muted">Poslovanje</span>
+          <span className="text-[11px] font-medium uppercase tracking-[.14em] text-adm-mist/80">Poslovanje</span>
           {year && <YearPicker year={year} years={years} tab={here.section === "ledger" ? here.tab : ""} />}
         </div>
         {year ? (
@@ -138,29 +140,29 @@ function SidebarNav({ user, inquiryCount, years, counts, pathname }: Omit<Props,
         <Link
           href="/admin/poslovanje/nastavitve"
           className={cn(
-            "flex items-center gap-2 rounded-[10px] px-3 py-2 text-sm transition-colors hover:bg-adm-card/60",
-            here.section === "settings" && "bg-adm-card shadow-[inset_0_0_0_1px_#CFC4B6]",
+            "flex items-center gap-2 rounded-[10px] px-3 py-2 text-sm text-adm-mist transition-colors hover:bg-white/[.06] hover:text-adm-bg",
+            here.section === "settings" && "bg-white/10 text-adm-bg",
           )}
         >
-          <Settings2 className="size-4 text-adm-muted" /> Nastavitve
+          <Settings2 className="size-4" /> Nastavitve
         </Link>
         <Link
           href="/admin/profil"
           className={cn(
-            "group flex items-center gap-2.5 rounded-[14px] border p-2.5 text-left transition-colors hover:border-adm-ink hover:!text-adm-ink",
-            here.section === "profile" ? "border-adm-ink bg-adm-card" : "border-adm-line",
+            "group flex items-center gap-2.5 rounded-[14px] border p-2.5 text-left transition-colors hover:border-adm-champagne/60",
+            here.section === "profile" ? "border-adm-champagne bg-white/[.06]" : "border-white/15",
           )}
         >
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-adm-ink font-display text-lg text-adm-bg transition-transform duration-300 group-hover:scale-105">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-adm-champagne font-display text-lg text-adm-night transition-transform duration-300 group-hover:scale-105">
             {user.name.charAt(0).toUpperCase()}
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-sm font-semibold">{user.name}</span>
-            <span className="truncate text-xs text-adm-muted">{user.email}</span>
+            <span className="truncate text-xs text-adm-mist">{user.email}</span>
           </span>
         </Link>
         <form action={logout}>
-          <button type="submit" className="flex items-center gap-1.5 px-3 py-1 text-[13px] text-adm-muted transition-colors hover:text-adm-accent">
+          <button type="submit" className="flex items-center gap-1.5 px-3 py-1 text-[13px] text-adm-mist transition-colors hover:text-adm-champagne">
             <LogOut className="size-3.5" /> Odjava
           </button>
         </form>
@@ -176,13 +178,13 @@ function NavItem({ href, active, label, small, children }: { href: string; activ
       className={cn(
         "relative flex items-center justify-between rounded-[10px] px-3 text-sm transition-[color,box-shadow] duration-200",
         small ? "py-[9px]" : "py-2.5",
-        active ? "!text-adm-bg" : "hover:shadow-[inset_0_0_0_1px_#CFC4B6]",
+        active ? "font-medium !text-adm-night" : "text-adm-mist hover:bg-white/[.06] hover:text-adm-bg",
       )}
     >
       {active && (
         <motion.span
           layoutId="admin-nav-pill"
-          className="absolute inset-0 rounded-[10px] bg-adm-ink"
+          className="absolute inset-0 rounded-[10px] bg-adm-champagne"
           transition={{ type: "spring", stiffness: 420, damping: 36 }}
         />
       )}
@@ -201,7 +203,7 @@ function Count({ value, active }: { value: number; active: boolean }) {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 6 }}
         transition={{ duration: 0.2 }}
-        className={cn("inline-block text-xs tabular", active ? "text-adm-soft" : "text-[#8E8276]")}
+        className={cn("inline-block text-xs tabular", active ? "text-adm-night/65" : "text-adm-mist/70")}
       >
         {value}
       </motion.span>
@@ -212,11 +214,11 @@ function Count({ value, active }: { value: number; active: boolean }) {
 function YearPicker({ year, years, tab }: { year: number; years: number[]; tab: string }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex items-center gap-1 rounded-full bg-adm-ink py-0.5 pl-2.5 pr-1.5 text-xs text-adm-bg outline-none transition-opacity hover:opacity-85">
+      <DropdownMenuTrigger className="flex items-center gap-1 rounded-full bg-white/10 py-0.5 pl-2.5 pr-1.5 text-xs tabular text-adm-bg transition-colors hover:bg-white/[.16]">
         {year}
         <ChevronDown className="size-3" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="admin-root min-w-[7rem] rounded-xl border-adm-ink bg-adm-card p-1">
+      <DropdownMenuContent align="end" className="admin-root min-w-[7rem] rounded-xl border-adm-line bg-adm-card p-1 shadow-[0_12px_30px_rgba(28,13,23,.18)]">
         {years.map((y) => (
           <DropdownMenuItem key={y} asChild className={cn("rounded-lg tabular", y === year && "bg-adm-sand")}>
             <Link href={`/admin/poslovanje/${y}${tab ? `/${tab}` : ""}`}>{y}</Link>

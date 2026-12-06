@@ -68,6 +68,30 @@
    "decision": "allow",
    "reason": "no page was found in C:\\Users\\pmitj\\Documents\\Projects\\eventaj; told once, stop allowed",
    "stopHookActive": false
+  },
+  {
+   "at": "2026-12-06T14:05:31.781Z",
+   "mode": "hook",
+   "host": "claude",
+   "decision": "allow",
+   "reason": "a build is active here, held by another session; stop allowed",
+   "stopHookActive": false
+  },
+  {
+   "at": "2026-12-06T14:10:35.462Z",
+   "mode": "hook",
+   "host": "claude",
+   "decision": "allow",
+   "reason": "a build is active here, held by another session; stop allowed",
+   "stopHookActive": false
+  },
+  {
+   "at": "2026-12-06T14:17:58.328Z",
+   "mode": "hook",
+   "host": "claude",
+   "decision": "allow",
+   "reason": "a build is active here, held by another session; stop allowed",
+   "stopHookActive": false
   }
  ],
  "max": 3,

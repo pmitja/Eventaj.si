@@ -24,7 +24,13 @@ export default async function AdminPage({ searchParams }: Props) {
   const subtitle =
     view.slug === "ozadja"
       ? `${stageCount("no-link")} brez poslane povezave · ${stageCount("waiting")} čaka na želje stranke · ${stageCount("to-make")} za izdelavo · ${stageCount("ready")} pripravljenih`
-      : `${inquiries.length} prejetih${view.status === "new" && withoutOffer ? ` · ${withoutOffer} aktivnih brez ponudbe` : ""}`;
+      : [
+          `${shown.length} v prikazu »${view.label}«`,
+          view.status === "new" && withoutOffer ? `${withoutOffer} brez ponudbe` : null,
+          `${inquiries.length} prejetih skupaj`,
+        ]
+          .filter(Boolean)
+          .join(" · ");
 
   return (
     <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-5">

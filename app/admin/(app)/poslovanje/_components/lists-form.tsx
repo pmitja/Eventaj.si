@@ -29,7 +29,7 @@ export function ListsForm({ lists }: { lists: LedgerLists }) {
               name={key}
               defaultValue={lists[key].join("\n")}
               rows={Math.max(lists[key].length + 1, 5)}
-              className="resize-y rounded-xl border-adm-line bg-adm-bg text-sm leading-relaxed focus-visible:border-adm-ink focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:shadow-[0_0_0_3px_#E7DCCB]"
+              className="resize-y rounded-xl border-adm-line bg-adm-bg text-sm leading-relaxed focus-visible:border-adm-ink focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:shadow-[0_0_0_3px_#E9DAD5]"
             />
           </StaggerItem>
         ))}

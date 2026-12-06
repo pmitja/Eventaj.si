@@ -61,7 +61,7 @@ export function WorkspaceHeader({ year, title, addLabel, onAdd }: { year: number
           onClick={onAdd}
           whileHover={{ y: -2 }}
           whileTap={{ scale: 0.96 }}
-          className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-adm-ink px-[18px] py-[11px] text-sm text-adm-bg shadow-[0_6px_16px_rgba(28,24,20,.18)]"
+          className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-adm-ink px-[18px] py-[11px] text-sm text-adm-bg shadow-[0_6px_16px_rgba(28,13,23,.18)]"
         >
           <Plus className="size-4" /> {addLabel}
         </motion.button>

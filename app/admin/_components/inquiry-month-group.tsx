@@ -15,9 +15,11 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   onGenerate: (inquiry: InquiryWithOffers) => void;
   crewLists: CrewLists;
+  isExpanded: (id: number) => boolean;
+  onToggleInquiry: (id: number) => void;
 };
 
-export function InquiryMonthGroup({ group, open, onOpenChange, onGenerate, crewLists }: Props) {
+export function InquiryMonthGroup({ group, open, onOpenChange, onGenerate, crewLists, isExpanded, onToggleInquiry }: Props) {
   return (
     <Collapsible open={open} onOpenChange={onOpenChange} asChild>
       <section aria-label={group.label} className="flex flex-col">
@@ -30,13 +32,20 @@ export function InquiryMonthGroup({ group, open, onOpenChange, onGenerate, crewL
           <motion.span animate={{ rotate: open ? 90 : 0 }} transition={{ duration: 0.2 }} className="text-adm-muted">
             <ChevronRight className="size-5" />
           </motion.span>
-          <span className="font-display text-2xl font-normal">{group.label}</span>
+          <span className="font-display text-[22px]">{group.label}</span>
           <span className="text-sm tabular text-adm-faint">{group.inquiries.length}</span>
         </CollapsibleTrigger>
         <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
-          <div className="flex flex-col gap-5 pb-2 pt-4">
+          <div className="flex flex-col gap-2.5 pb-2 pt-3">
             {group.inquiries.map((inquiry) => (
-              <InquiryCard key={inquiry.id} inquiry={inquiry} onGenerate={() => onGenerate(inquiry)} crewLists={crewLists} />
+              <InquiryCard
+                key={inquiry.id}
+                inquiry={inquiry}
+                open={isExpanded(inquiry.id)}
+                onToggle={() => onToggleInquiry(inquiry.id)}
+                onGenerate={() => onGenerate(inquiry)}
+                crewLists={crewLists}
+              />
             ))}
           </div>
         </CollapsibleContent>

@@ -18,7 +18,7 @@ export function TimeMark({ className }: { className?: string }) {
 
 export function AbsentMark({ className }: { className?: string }) {
   return (
-    <span className={cn(badge, "bg-violet-600", className)}>
+    <span className={cn(badge, "bg-[#6E3A5A]", className)}>
       <UserX className="size-2.5" strokeWidth={3} />
     </span>
   );
@@ -26,7 +26,30 @@ export function AbsentMark({ className }: { className?: string }) {
 
 // Notification-style badges pinned to the top-left corner of the parent (which must be `relative`):
 // red "!" when nobody is set to work the event, amber clock when an upcoming event has no start time,
-// violet when someone set to work it has an absence entered that day (absent = their names).
+// plum when someone set to work it has an absence entered that day (absent = their names).
+// The same three warnings as words, for lists where a corner badge would float away from its row.
+export function EntryFlagChips({ entry, today, absent = [] }: { entry: Entry; today: string; absent?: string[] }) {
+  const crew = missingCrew(entry);
+  const time = missingTime(entry, today);
+  if (!crew && !time && absent.length === 0) return null;
+  const chip = "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium";
+  return (
+    <span className="flex flex-wrap gap-1.5 pt-0.5">
+      {crew && <span className={cn(chip, "bg-red-50 text-red-700")}>Izvedba ni določena</span>}
+      {absent.length > 0 && (
+        <span className={cn(chip, "bg-adm-sand text-[#6E3A5A]")}>
+          <UserX className="size-3" aria-hidden /> Odsoten: {absent.join(", ")}
+        </span>
+      )}
+      {time && (
+        <span className={cn(chip, "bg-adm-warn text-adm-warn-fg")}>
+          <Clock className="size-3" aria-hidden /> Začetna ura ni vpisana
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function EntryFlags({ entry, today, absent = [], className }: { entry: Entry; today: string; absent?: string[]; className?: string }) {
   const crew = missingCrew(entry);
   const time = missingTime(entry, today);

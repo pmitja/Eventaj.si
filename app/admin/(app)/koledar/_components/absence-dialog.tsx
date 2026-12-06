@@ -32,7 +32,7 @@ export function AbsenceDialog({ absence, onClose }: { absence: Absence; onClose:
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="admin-root block max-h-[92dvh] w-[calc(100vw-24px)] max-w-md overflow-y-auto overscroll-contain rounded-[20px] border border-adm-ink bg-adm-bg p-5 shadow-[0_24px_60px_rgba(28,24,20,.25)] sm:rounded-[20px] sm:p-7 [&>button:last-child]:hidden">
+      <DialogContent className="admin-root block max-h-[92dvh] w-[calc(100vw-24px)] max-w-md overflow-y-auto overscroll-contain rounded-[20px] border-0 bg-adm-bg p-5 shadow-[0_24px_60px_rgba(28,13,23,.25)] sm:rounded-[20px] sm:p-7 [&>button:last-child]:hidden">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <DialogDescription className="flex items-center gap-2 text-xs uppercase tracking-[.08em] text-adm-muted">

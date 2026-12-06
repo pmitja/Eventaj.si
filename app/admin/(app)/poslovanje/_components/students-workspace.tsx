@@ -108,7 +108,7 @@ export function StudentsWorkspace({
 
   return (
     <>
-      <WorkspaceHeader year={year} title="Študenti" addLabel="Dodaj študenta" onAdd={() => setAdding(true)} />
+      <WorkspaceHeader year={year} title="Študenti" addLabel="Vpiši delo študenta" onAdd={() => setAdding(true)} />
 
       <Strip>
         <KpiCard size="md" label="Ure študentov" value={rows.reduce((s, r) => s + hours(r), 0)} />
@@ -145,13 +145,13 @@ export function StudentsWorkspace({
         </Panel>
       </ChartRow>
 
-      <LedgerGrid table="students" rows={rows} setRows={setRows} columns={columns} addLabel="Dodaj študenta" onAdd={() => setAdding(true)} highlight={highlight} />
+      <LedgerGrid table="students" rows={rows} setRows={setRows} columns={columns} addLabel="Vpiši delo študenta" onAdd={() => setAdding(true)} highlight={highlight} />
 
       <FormDialog
         open={adding}
         onOpenChange={setAdding}
         eyebrow="Nov vnos · Študenti"
-        title="Dodaj študenta"
+        title="Vpiši delo študenta"
         fields={fields}
         summary={(v) => {
           const refund = studentPairRefund({ amount: v.amount ? parseAmount(v.amount) : null, paid: v.paid === "DA", payer: v.payer || null });

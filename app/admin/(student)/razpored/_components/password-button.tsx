@@ -13,7 +13,7 @@ export function PasswordButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 text-[13px] text-adm-muted transition-colors hover:text-adm-ink"
+        className="flex items-center gap-1.5 text-[13px] text-adm-mist transition-colors hover:text-adm-champagne"
       >
         <KeyRound className="size-3.5" /> Geslo
       </button>

@@ -2,13 +2,13 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn("text-xs uppercase tracking-[.08em] text-adm-muted", className)}>{children}</span>;
+  return <span className={cn("text-xs font-medium uppercase tracking-[.12em] text-adm-muted", className)}>{children}</span>;
 }
 
 // Soft-bordered card used for charts and lists.
 export function Panel({ title, note, children, className }: { title?: ReactNode; note?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("flex min-w-0 flex-col gap-6 rounded-2xl border border-adm-line bg-adm-card p-5 sm:p-6", className)}>
+    <section className={cn("flex min-w-0 flex-col gap-6 rounded-[20px] border border-adm-line bg-adm-card p-5 sm:p-6", className)}>
       {(title || note) && (
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           {title && <Eyebrow>{title}</Eyebrow>}

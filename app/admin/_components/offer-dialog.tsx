@@ -154,7 +154,7 @@ export function OfferDialog({ inquiry, onClose }: Props) {
     <Dialog open onOpenChange={(open) => !open && !loading && onClose()}>
       <DialogContent
         onInteractOutside={(event) => loading && event.preventDefault()}
-        className="admin-root block max-h-[92dvh] w-[calc(100vw-24px)] max-w-2xl overflow-y-auto overscroll-contain rounded-[20px] border border-adm-ink bg-adm-bg p-5 shadow-[0_24px_60px_rgba(28,24,20,.25)] sm:rounded-[20px] sm:p-7 [&>button:last-child]:hidden"
+        className="admin-root block max-h-[92dvh] w-[calc(100vw-24px)] max-w-2xl overflow-y-auto overscroll-contain rounded-[20px] border-0 bg-adm-bg p-5 shadow-[0_24px_60px_rgba(28,13,23,.25)] sm:rounded-[20px] sm:p-7 [&>button:last-child]:hidden"
       >
         <div className="flex items-start justify-between gap-4">
           <div>

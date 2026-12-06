@@ -8,9 +8,9 @@ import { formatNumber } from "@/lib/ledger/compute";
 import { cn } from "@/lib/utils";
 import { ease, useAppear } from "./motion";
 
-// "Topla" palette from the dashboard design.
-export const PALETTE = ["#1C1814", "#B5694A", "#7F8455", "#CDB594", "#8E8276", "#E0D3C0", "#5E6E73"] as const;
-export const EMPTY_COLOR = "#E0D3C0";
+// Night, wine and champagne from the public site, then a sage, stone and light tone for the rest.
+export const PALETTE = ["#1C0D17", "#B0255A", "#6F7D5C", "#D9AE5F", "#8A7580", "#EADDD7", "#6E3A5A"] as const;
+export const EMPTY_COLOR = "#EADDD7";
 
 export type Segment = { label: string; value: number; color: string; display: string };
 

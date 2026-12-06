@@ -1,7 +1,7 @@
 import { plural } from "@/app/admin/_components/charts";
 import { formatPlain } from "@/lib/ledger/compute";
 import { cn } from "@/lib/utils";
-import { EntryFlags } from "./entry-flags";
+import { EntryFlagChips } from "./entry-flags";
 import { bookedFacts, crewText, doneFacts, isDone, plannedFacts, rentalFacts, rentalWho, startTimeOf, whoText, type Entry } from "./calendar-entries";
 
 function dayLabel(date: string) {
@@ -44,9 +44,8 @@ export function MonthList({ entries, today, absentFor, onOpen }: ListProps) {
   return (
     <ul className="m-0 flex list-none flex-col divide-y divide-adm-rule p-0 text-sm">
       {entries.map((entry) => (
-        <li key={entry.key} className="relative">
-          <EntryFlags entry={entry} today={today} absent={absentFor(entry)} className="-left-2 top-1.5" />
-          <button type="button" onClick={() => onOpen(entry)} className="grid w-full grid-cols-1 text-left gap-x-4 gap-y-1 py-3 [overflow-wrap:anywhere] hover:!text-adm-ink sm:grid-cols-[112px_minmax(0,1fr)_auto]">
+        <li key={entry.key}>
+          <button type="button" onClick={() => onOpen(entry)} className="-mx-3 grid w-[calc(100%+1.5rem)] grid-cols-1 gap-x-4 gap-y-1 rounded-xl px-3 py-3 text-left transition-colors [overflow-wrap:anywhere] hover:bg-adm-hover hover:!text-adm-ink sm:grid-cols-[112px_minmax(0,1fr)_auto]">
             <span className="flex items-center gap-2 tabular font-semibold">
               <span
                 className={cn("size-2.5 shrink-0 rounded-full", isDone(entry, today) ? "bg-adm-ink" : "bg-adm-ok-fg")}
@@ -63,6 +62,7 @@ export function MonthList({ entries, today, absentFor, onOpen }: ListProps) {
                     <span className="font-semibold">{entry.title}</span>
                     <span className="text-adm-muted"> · {entry.event.location || "lokacija ni znana"}</span>
                   </span>
+                  <EntryFlagChips entry={entry} today={today} absent={absentFor(entry)} />
                   <span className={rentalWho(entry.event) ? "text-adm-muted" : "text-adm-faint"}>
                     Kdo gre: {rentalWho(entry.event) ?? "ni določeno"}
                   </span>
@@ -80,6 +80,7 @@ export function MonthList({ entries, today, absentFor, onOpen }: ListProps) {
                     <span className="font-semibold">{entry.title}</span>
                     <span className="text-adm-muted"> · {whoText(entry.event)}</span>
                   </span>
+                  <EntryFlagChips entry={entry} today={today} absent={absentFor(entry)} />
                   <ContactLine contact={entry.event.contact} />
                   <NoteLine note={entry.event.notes} />
                 </span>
@@ -94,6 +95,7 @@ export function MonthList({ entries, today, absentFor, onOpen }: ListProps) {
                     <span className="font-semibold">{entry.title}</span>
                     <span className="text-adm-muted"> · {entry.event.location || "lokacija ni znana"}</span>
                   </span>
+                  <EntryFlagChips entry={entry} today={today} absent={absentFor(entry)} />
                   <span className={entry.event.crew || entry.event.crewStudents.length ? "text-adm-muted" : "text-adm-faint"}>
                     Kdo gre: {crewText(entry.event.crew, entry.event.crewStudents) ?? "ni določeno"}
                   </span>

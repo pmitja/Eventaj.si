@@ -16,9 +16,10 @@ const config: Config = {
   				'var(--font-baloo2)'
   			],
   			display: [
-  				'var(--font-newsreader)',
-  				'Georgia',
-  				'serif'
+  				'var(--font-ev-display)',
+  				'Red Hat Display',
+  				'system-ui',
+  				'sans-serif'
   			]
   		},
   		container: {
@@ -44,29 +45,36 @@ const config: Config = {
   			sm: 'calc(var(--radius) - 4px)'
   		},
   		colors: {
+  			// Dashboard palette: the public site's night / porcelain / wine / champagne world (redesign.css).
   			adm: {
-  				bg: '#FAF6EE',
-  				side: '#F2ECE2',
-  				line: '#E3D9CA',
-  				card: '#FFFDF8',
-  				ink: '#1C1814',
-  				muted: '#6E6359',
-  				sub: '#5E544B',
-  				faint: '#9A8F84',
-  				soft: '#CFC4B6',
-  				accent: '#B5694A',
-  				sand: '#EFE7DB',
-  				track: '#F1EADF',
-  				rule: '#EDE5D8',
-  				hover: '#F8F2E8',
-  				hi: '#F6EFE3',
-  				ring: '#E7DCCB',
-  				ok: '#E3E8D6',
-  				'ok-fg': '#3E4A22',
-  				no: '#F4DED3',
-  				'no-fg': '#8A3A1E',
-  				warn: '#F3E7C9',
-  				'warn-fg': '#6B5214'
+  				bg: '#F8F1EA',
+  				side: '#F3E7E1',
+  				line: '#E6D9D3',
+  				card: '#FFFAF5',
+  				ink: '#1C0D17',
+  				muted: '#5E4A54',
+  				sub: '#4A3842',
+  				faint: '#8A7580',
+  				soft: '#D6C3C9',
+  				accent: '#B0255A',
+  				sand: '#F2E3DD',
+  				track: '#F2E7E2',
+  				rule: '#EEE3DD',
+  				hover: '#FBF4EF',
+  				hi: '#F8ECE6',
+  				ring: '#E9DAD5',
+  				night: '#1C0D17',
+  				'night-2': '#2A1522',
+  				'night-3': '#3A1F30',
+  				mist: '#D6C3C9',
+  				champagne: '#E8C27A',
+  				'champagne-hi': '#F2D398',
+  				ok: '#E3ECDD',
+  				'ok-fg': '#2F5132',
+  				no: '#F7DDE6',
+  				'no-fg': '#8C1D47',
+  				warn: '#F6E9CC',
+  				'warn-fg': '#6B4E12'
   			},
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',

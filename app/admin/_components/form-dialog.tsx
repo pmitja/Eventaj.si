@@ -62,7 +62,7 @@ export function FormDialog(props: Props) {
         onEscapeKeyDown={(e) => {
           if (e.target instanceof HTMLElement && e.target.getAttribute("aria-expanded") === "true") e.preventDefault();
         }}
-        className="admin-root flex max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] max-w-[640px] flex-col gap-0 overflow-hidden rounded-[20px] border border-adm-ink bg-adm-bg p-0 shadow-[0_24px_60px_rgba(28,24,20,.25)] sm:rounded-[20px] [&>button:last-child]:hidden">
+        className="admin-root flex max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] max-w-[640px] flex-col gap-0 overflow-hidden rounded-[20px] border-0 bg-adm-bg p-0 shadow-[0_24px_60px_rgba(28,13,23,.25)] sm:rounded-[20px] [&>button:last-child]:hidden">
         {props.open && <FormBody {...props} />}
       </DialogContent>
     </Dialog>
@@ -148,7 +148,7 @@ function FormBody({ eyebrow, title, fields, summary, validate, onSubmit, submitL
             className="mx-6 flex flex-col rounded-[14px] bg-adm-sand px-4 py-1.5 sm:mx-7"
           >
             {rows.map(([label, value], i) => (
-              <div key={label} className={cn("flex justify-between gap-3 py-2 text-sm", i > 0 && "border-t border-[#DDD2C2]")}>
+              <div key={label} className={cn("flex justify-between gap-3 py-2 text-sm", i > 0 && "border-t border-[#E6D6CF]")}>
                 <span className="text-adm-sub">{label}</span>
                 <span className="text-right font-semibold tabular">{value}</span>
               </div>
@@ -176,7 +176,7 @@ function FormBody({ eyebrow, title, fields, summary, validate, onSubmit, submitL
   );
 }
 
-const control = "h-[42px] rounded-xl border-adm-ink bg-adm-card px-3.5 text-sm text-adm-ink ring-offset-0 transition-shadow placeholder:text-[#A89D90] focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:shadow-[0_0_0_3px_#E7DCCB] focus:ring-0 focus:ring-offset-0 focus:shadow-[0_0_0_3px_#E7DCCB]";
+const control = "h-[42px] rounded-xl border-adm-line bg-adm-card px-3.5 text-sm text-adm-ink ring-offset-0 transition-shadow placeholder:text-[#A6939C] focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:shadow-[0_0_0_3px_#E9DAD5] focus:ring-0 focus:ring-offset-0 focus:shadow-[0_0_0_3px_#E9DAD5]";
 
 function Field({ field, value, invalid, onChange }: { field: FieldSpec; value: string; invalid: boolean; onChange: (value: string) => void }) {
   const border = invalid && "border-adm-accent";
@@ -214,10 +214,10 @@ function Field({ field, value, invalid, onChange }: { field: FieldSpec; value: s
   if (field.kind === "select") {
     return (
       <Select value={value || undefined} onValueChange={onChange}>
-        <SelectTrigger className={cn(control, !value && "text-[#A89D90]", border)}>
+        <SelectTrigger className={cn(control, !value && "text-[#A6939C]", border)}>
           <SelectValue placeholder={field.placeholder ?? "Izberi"} />
         </SelectTrigger>
-        <SelectContent className="admin-root max-h-64 rounded-xl border-adm-ink bg-adm-card shadow-[0_12px_30px_rgba(28,24,20,.18)]">
+        <SelectContent className="admin-root max-h-64 rounded-xl border-adm-line bg-adm-card shadow-[0_12px_30px_rgba(28,13,23,.18)]">
           {(field.options ?? []).map((o) => (
             <SelectItem key={optionValue(o)} value={optionValue(o)} className="rounded-lg focus:bg-adm-sand">
               {optionLabel(o)}
@@ -255,7 +255,7 @@ function Field({ field, value, invalid, onChange }: { field: FieldSpec; value: s
               {active && (
                 <motion.span
                   layoutId={`seg-${field.key}`}
-                  className="absolute inset-0 rounded-[9px] bg-adm-card shadow-[0_1px_2px_rgba(28,24,20,.15)]"
+                  className="absolute inset-0 rounded-[9px] bg-adm-card shadow-[0_1px_2px_rgba(28,13,23,.15)]"
                   transition={{ type: "spring", stiffness: 500, damping: 38 }}
                 />
               )}
@@ -364,7 +364,7 @@ function Combo({ field, value, border, onChange }: { field: FieldSpec; value: st
         <ul
           ref={listRef}
           role="listbox"
-          className="max-h-64 overflow-y-auto overscroll-contain rounded-xl border border-adm-ink bg-adm-card p-1 shadow-[0_12px_30px_rgba(28,24,20,.18)]"
+          className="max-h-64 overflow-y-auto overscroll-contain rounded-xl border border-adm-line bg-adm-card p-1 shadow-[0_12px_30px_rgba(28,13,23,.18)]"
         >
           {matches.length === 0 && <li className="px-2.5 py-2 text-sm text-adm-muted">Ni zadetkov</li>}
           {matches.map((o, i) => (

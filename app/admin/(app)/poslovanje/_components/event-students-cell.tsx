@@ -41,12 +41,12 @@ export function EventStudentsCell({ eventId, value, options, onChange }: Props) 
           pending && "opacity-60",
         )}
       >
-        <span className="min-w-0 truncate">{value.length ? value.join(", ") : <span className="text-[#A89D90]">—</span>}</span>
+        <span className="min-w-0 truncate">{value.length ? value.join(", ") : <span className="text-[#A6939C]">—</span>}</span>
         <ChevronDown className="size-3.5 shrink-0 text-adm-muted opacity-0 transition-opacity group-hover:opacity-70 max-md:opacity-50 [[data-state=open]_&]:opacity-70" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
-        className="admin-root max-h-72 min-w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto rounded-xl border-adm-ink bg-adm-card p-1 shadow-[0_12px_30px_rgba(28,24,20,.18)]"
+        className="admin-root max-h-72 min-w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto rounded-xl border-adm-line bg-adm-card p-1 shadow-[0_12px_30px_rgba(28,13,23,.18)]"
       >
         {listed.length === 0 && <p className="m-0 px-2 py-1.5 text-sm text-adm-muted">Seznam študentov je prazen (Nastavitve)</p>}
         {listed.map((student) => (

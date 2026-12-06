@@ -13,10 +13,10 @@ export function AdminToaster() {
         unstyled: true,
         classNames: {
           toast:
-            "flex items-center gap-2.5 rounded-full bg-adm-ink px-5 py-3 text-sm text-adm-bg shadow-[0_12px_30px_rgba(28,24,20,.25)] font-[Instrument_Sans,system-ui,sans-serif]",
+            "flex items-center gap-2.5 rounded-full bg-adm-ink px-5 py-3 text-sm text-adm-bg shadow-[0_12px_30px_rgba(28,13,23,.25)]",
           icon: "[&>svg]:size-4",
-          success: "[&_[data-icon]]:text-[#9FB27A]",
-          error: "[&_[data-icon]]:text-[#E8A487]",
+          success: "[&_[data-icon]]:text-[#A9C29A]",
+          error: "[&_[data-icon]]:text-[#F0A3BD]",
         },
       }}
     />

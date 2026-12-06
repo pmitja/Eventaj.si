@@ -46,7 +46,7 @@ export function YearAmountInput({ value, onSave, label, saved, suffix = "€", d
           aria-label={label}
           title="Ročni vnos"
           className={cn(
-            "w-28 rounded-lg border border-dashed border-adm-soft bg-adm-hi px-2 py-0.5 text-right tabular outline-none transition-shadow focus:border-adm-ink focus:shadow-[0_0_0_3px_#E7DCCB] disabled:opacity-60",
+            "w-28 rounded-lg border border-dashed border-adm-soft bg-adm-hi px-2 py-0.5 text-right tabular outline-none transition-shadow focus:border-adm-ink focus:shadow-[0_0_0_3px_#E9DAD5] disabled:opacity-60",
             error && "border-adm-accent",
           )}
           disabled={pending}

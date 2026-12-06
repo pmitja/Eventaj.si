@@ -1,6 +1,6 @@
 "use client";
 
-import { Inbox, Search, X } from "lucide-react";
+import { ChevronsDownUp, ChevronsUpDown, Inbox, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { InquiryWithOffers } from "@/lib/db/inquiries";
 import { plural } from "./charts";
@@ -10,7 +10,8 @@ import { InquiryMonthGroup } from "./inquiry-month-group";
 import { Reveal, Stagger } from "./motion";
 import { OfferDialog } from "./offer-dialog";
 
-const PAGE = 3;
+// Rows are short now, so a page holds more months.
+const PAGE = 6;
 
 type Props = { inquiries: InquiryWithOffers[]; empty: string; viewLabel: string; crewLists: CrewLists; byBackground?: boolean };
 
@@ -20,6 +21,15 @@ export function InquiryList({ inquiries, empty, viewLabel, crewLists, byBackgrou
   const [shown, setShown] = useState(PAGE);
   // Only groups the admin toggled are stored; the rest use their default (past/undated start closed).
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  // Inquiries start as one-line rows; these are the ones opened to their full card.
+  const [expanded, setExpanded] = useState<Set<number>>(() => new Set());
+  const toggleInquiry = (id: number) =>
+    setExpanded((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   const searching = query.trim().length > 0;
   const groups = useMemo(() => {
@@ -29,6 +39,8 @@ export function InquiryList({ inquiries, empty, viewLabel, crewLists, byBackgrou
   const visible = searching ? groups : groups.slice(0, shown);
   const hidden = groups.slice(shown);
   const isOpen = (key: string, muted?: boolean) => (searching ? true : toggled[key] ?? !muted);
+  const visibleIds = visible.filter((group) => isOpen(group.key, group.muted)).flatMap((group) => group.inquiries.map((inquiry) => inquiry.id));
+  const allExpanded = visibleIds.length > 0 && visibleIds.every((id) => expanded.has(id));
 
   // Links from the calendar point at a card that may sit in a closed or not yet loaded month.
   useEffect(() => {
@@ -38,6 +50,7 @@ export function InquiryList({ inquiries, empty, viewLabel, crewLists, byBackgrou
     if (index < 0) return;
     setShown((current) => Math.max(current, index + 1));
     setToggled((current) => ({ ...current, [groups[index].key]: true }));
+    setExpanded((current) => new Set(current).add(id));
     const timer = window.setTimeout(
       () => document.getElementById(`povprasevanje-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }),
       150,
@@ -58,7 +71,8 @@ export function InquiryList({ inquiries, empty, viewLabel, crewLists, byBackgrou
 
   return (
     <>
-      <label className="flex items-center gap-2.5 rounded-full border border-adm-soft bg-adm-card px-4 py-2.5 text-sm transition-colors focus-within:border-adm-ink">
+      <div className="flex items-center gap-2">
+      <label className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full border border-adm-soft bg-adm-card px-4 py-2.5 text-sm transition-colors focus-within:border-adm-ink">
         <Search className="size-4 shrink-0 text-adm-muted" />
         <input
           type="search"
@@ -79,6 +93,18 @@ export function InquiryList({ inquiries, empty, viewLabel, crewLists, byBackgrou
           </>
         )}
       </label>
+      {visibleIds.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setExpanded(allExpanded ? new Set() : new Set(visibleIds))}
+          aria-label={allExpanded ? "Skrči vse" : "Razširi vse"}
+          className="flex shrink-0 items-center gap-1.5 rounded-full border border-adm-soft px-4 py-2.5 text-sm text-adm-muted transition-colors hover:border-adm-ink hover:text-adm-ink"
+        >
+          {allExpanded ? <ChevronsDownUp className="size-4" /> : <ChevronsUpDown className="size-4" />}
+          <span className="hidden sm:inline">{allExpanded ? "Skrči vse" : "Razširi vse"}</span>
+        </button>
+      )}
+      </div>
 
       {groups.length === 0 ? (
         <p className="m-0 rounded-2xl border border-dashed border-adm-soft px-6 py-10 text-center text-adm-muted">
@@ -94,6 +120,8 @@ export function InquiryList({ inquiries, empty, viewLabel, crewLists, byBackgrou
               onOpenChange={(open) => setToggled((current) => ({ ...current, [group.key]: open }))}
               onGenerate={setActive}
               crewLists={crewLists}
+              isExpanded={(id) => expanded.has(id)}
+              onToggleInquiry={toggleInquiry}
             />
           ))}
         </Stagger>
