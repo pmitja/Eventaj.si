@@ -100,6 +100,14 @@
    "decision": "allow",
    "reason": "a build is active here, held by another session; stop allowed",
    "stopHookActive": false
+  },
+  {
+   "at": "2026-12-06T14:34:37.839Z",
+   "mode": "hook",
+   "host": "claude",
+   "decision": "allow",
+   "reason": "a build is active here, held by another session; stop allowed",
+   "stopHookActive": false
   }
  ],
  "max": 3,
