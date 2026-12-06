@@ -18,7 +18,9 @@ import { YearAmountInput } from "./year-amount-input";
 
 const [C0, C1, C2, C3, , C5] = PALETTE;
 
-export function OverviewDashboard({ ledger, services, equipment }: { ledger: LedgerYear; services: string[]; equipment: string[] }) {
+type Props = { ledger: LedgerYear; services: string[]; equipment: string[]; showUnpaid?: boolean };
+
+export function OverviewDashboard({ ledger, services, equipment, showUnpaid = true }: Props) {
   const o = computeOverview(ledger);
   const dated = <T extends { date: string | null }>(rows: T[]) => rows.filter((r) => r.date);
   const events = dated(ledger.events);
@@ -84,7 +86,7 @@ export function OverviewDashboard({ ledger, services, equipment }: { ledger: Led
         <KpiCard label="Denar trenutno v fondu" value={o.fundNow} format="eur" sub={`Po vseh povračilih ${formatEur(o.fundAfterRefunds)}`} />
       </Stagger>
 
-      <UnpaidAlert amount={o.unpaid} what={unpaidWhat} />
+      {showUnpaid && <UnpaidAlert amount={o.unpaid} what={unpaidWhat} />}
 
       <Row>
         <MonthRevenue months={months} revenue={o.revenue} className="flex-[2_1_560px]" />

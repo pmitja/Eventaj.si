@@ -1,6 +1,6 @@
 import type { CalendarEvent } from "@/lib/db/inquiries";
 import type { DoneEvent, TableRentalEvent } from "@/lib/db/ledger";
-import { plural } from "@/app/admin/_components/charts";
+import { plural } from "@/app/admin/_components/plural";
 import { formatPlain } from "@/lib/ledger/compute";
 import { NO_DELIVERY, splitPeople } from "@/lib/ledger/lists";
 
@@ -10,6 +10,9 @@ export type Entry =
   | { kind: "planned"; key: string; date: string; title: string; href: string; event: CalendarEvent }
   | { kind: "done" | "booked"; key: string; date: string; title: string; href: string; event: DoneEvent }
   | { kind: "rental"; key: string; date: string; title: string; href: string; event: TableRentalEvent };
+
+// An inquiry still waiting for an answer, shown dashed so a date that is already asked for is visible.
+export type OpenInquiry = { id: number; date: string; name: string; type: string; location: string };
 
 // Done = shown dark. A table rental counts as done once its day has passed.
 export const isDone = (entry: Entry, today: string) => entry.kind === "done" || (entry.kind === "rental" && entry.date < today);

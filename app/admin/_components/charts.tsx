@@ -211,8 +211,5 @@ export function monthOf(date: string | null) {
   return date ? Number(date.slice(5, 7)) - 1 : -1;
 }
 
-// Slovenian plural forms: 1 dogodek, 2 dogodka, 3-4 dogodki, 5+ dogodkov.
-export function plural(n: number, one: string, two: string, few: string, many: string) {
-  const m = n % 100;
-  return `${n} ${m === 1 ? one : m === 2 ? two : m === 3 || m === 4 ? few : many}`;
-}
+// Lives in plural.ts so server code can call it; re-exported for the components that import it from here.
+export { plural } from "./plural";
