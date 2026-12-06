@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { Donut, HBars, PALETTE } from "@/app/admin/_components/charts";
 import { FormDialog, type FieldSpec } from "@/app/admin/_components/form-dialog";
-import { KpiCard } from "@/app/admin/_components/kpi-card";
 import { Panel } from "@/app/admin/_components/panel";
-import { costRemaining, costSource, formatEur, FUND, payerPair } from "@/lib/ledger/compute";
+import { costRemaining, costSource, formatEur, FUND, PAIRS, payerPair } from "@/lib/ledger/compute";
 import type { LedgerLists } from "@/lib/ledger/lists";
 import type { CostRow } from "@/lib/ledger/schema";
 import { FilterChips, LedgerGrid, type GridColumn, type GridRow } from "./ledger-grid";
-import { ChartRow, parseAmount, SheetHint, Strip, useLedgerRows, WorkspaceHeader } from "./workspace";
+import { formatDate } from "./format";
+import { ChartsSection, Facts, matches, SearchBox, WaitingNotice } from "./ledger-kit";
+import { ChartRow, parseAmount, SheetHint, useLedgerRows, WorkspaceHeader } from "./workspace";
 
 type Row = CostRow & GridRow;
 
@@ -18,6 +19,20 @@ const isFund = (payer: string | null) => (payer ?? "").toLowerCase() === FUND.to
 export function CostsWorkspace({ year, rows: initial, lists }: { year: number; rows: CostRow[]; lists: LedgerLists }) {
   const { rows, setRows, highlight, adding, setAdding, create } = useLedgerRows("costs", year, initial as Row[]);
   const [filter, setFilter] = useState("Vse");
+  const [query, setQuery] = useState("");
+  const [onlyRefunds, setOnlyRefunds] = useState(false);
+  // Personally paid and not yet returned, per pair: what the fund still owes Maja + Jan and Julija + Mitja.
+  const owed = (row: Row) => (costRemaining(row) ?? 0) > 0;
+  const refundByPair = PAIRS.map((pair) => ({
+    pair,
+    amount: rows.filter((row) => owed(row) && payerPair(row.payer) === pair).reduce((sum, row) => sum + (costRemaining(row) ?? 0), 0),
+  })).filter((entry) => entry.amount > 0);
+  const refundTotal = refundByPair.reduce((sum, entry) => sum + entry.amount, 0);
+  const shown = (row: Row) =>
+    (filter === "Vse" || row.category === filter) &&
+    (!onlyRefunds || owed(row)) &&
+    matches(query, [row.description, row.category, row.payer, row.date && formatDate(row.date), row.amount]);
+  const newestFirst = [...rows].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "") || b.id - a.id);
 
   const total = rows.reduce((s, c) => s + (c.amount ?? 0), 0);
   const fromFund = rows.filter((c) => isFund(c.payer)).reduce((s, c) => s + (c.amount ?? 0), 0);
@@ -62,33 +77,50 @@ export function CostsWorkspace({ year, rows: initial, lists }: { year: number; r
     <>
       <WorkspaceHeader year={year} title="Stroški" addLabel="Dodaj strošek" onAdd={() => setAdding(true)} />
 
-      <Strip>
-        <KpiCard size="md" label="Vsi stroški" value={total} format="eur" />
-        <KpiCard size="md" label="Iz skupnega fonda" value={fromFund} format="eur" />
-        <KpiCard size="md" label="Osebno plačano" value={personal} format="eur" />
-        <KpiCard size="md" label="Vnosi" value={rows.length} format="int" />
-      </Strip>
+      {refundTotal > 0 && (
+        <WaitingNotice
+          label="Še za povračilo"
+          value={formatEur(refundTotal)}
+          text={refundByPair.map((entry) => `${entry.pair}: ${formatEur(entry.amount)}`).join(" · ")}
+          active={onlyRefunds}
+          onShow={() => setOnlyRefunds(!onlyRefunds)}
+          showLabel="Prikaži za povračilo"
+        />
+      )}
 
-      <ChartRow>
-        <Panel title="Kdo je plačal" note="osebna plačila se povrnejo paroma" className="flex-[3_1_520px]">
-          <HBars rows={payers.map((p) => ({ label: p.payer, value: p.value, color: p.color, display: formatEur(p.value) }))} />
-        </Panel>
-        <Panel title="Stroški po kategorijah" className="flex-[2_1_360px]">
-          <Donut size={170} segments={categorySegments} center={formatEur(total)} sub="vsi stroški" />
-        </Panel>
-      </ChartRow>
+      <SearchBox value={query} onChange={setQuery} placeholder="Išči – opis, kategorija, kdo je plačal, datum …" found={rows.filter(shown).length} />
 
       <LedgerGrid
         table="costs"
-        rows={rows}
+        rows={newestFirst}
         setRows={setRows}
         columns={columns}
         addLabel="Dodaj strošek"
         onAdd={() => setAdding(true)}
         highlight={highlight}
-        visible={filter === "Vse" ? undefined : (row) => row.category === filter}
+        empty={query ? `Ni zadetkov za »${query.trim()}«.` : undefined}
+        visible={shown}
         toolbar={<FilterChips options={["Vse", ...categories.map(([c]) => c)]} value={filter} onChange={setFilter} />}
       />
+
+      <ChartsSection note={`${formatEur(total)} v letu ${year}`}>
+        <Facts
+          items={[
+            { label: "Vsi stroški", value: total, format: "eur" },
+            { label: "Iz skupnega fonda", value: fromFund, format: "eur" },
+            { label: "Osebno plačano", value: personal, format: "eur" },
+            { label: "Vnosi", value: rows.length, format: "int" },
+          ]}
+        />
+        <ChartRow>
+          <Panel title="Kdo je plačal" note="osebna plačila se povrnejo paroma" className="flex-[3_1_520px]">
+            <HBars rows={payers.map((p) => ({ label: p.payer, value: p.value, color: p.color, display: formatEur(p.value) }))} />
+          </Panel>
+          <Panel title="Stroški po kategorijah" className="flex-[2_1_360px]">
+            <Donut size={170} segments={categorySegments} center={formatEur(total)} sub="vsi stroški" />
+          </Panel>
+        </ChartRow>
+      </ChartsSection>
 
       <SheetHint title="Logika stroškov">
         <p className="m-0">Par 1: Maja + Jan. Par 2: Julija + Mitja.</p>

@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, ChevronDown, FileText, Send, Sparkles, StickyNote, Trash2 } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, FileText, Send, Sparkles, StickyNote, Trash2 } from "lucide-react";
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { markOfferSent, removeInquiry } from "../(app)/actions";
@@ -14,19 +14,21 @@ import { cn } from "@/lib/utils";
 import { EventDetailsPanel } from "./event-details-panel";
 import { formatReceived } from "./format-received";
 import { InquiryCrewControl, type CrewLists } from "./inquiry-crew";
+import type { DayInfo } from "./inquiry-day-info";
+import { DateCheck, nextAction, NextAction, sectionId } from "./inquiry-next-action";
 import { nextSteps, rowPrice, shortDate, type StepTone } from "./inquiry-next-step";
 import { InquiryNote } from "./inquiry-note";
 import { InquiryStatusControl } from "./inquiry-status";
 import { ease, StaggerItem } from "./motion";
 
-const typeLabels: Record<string, string> = {
+export const typeLabels: Record<string, string> = {
   basic: "Photo Booth",
   "360": "360° Booth",
   both: "Photo Booth + 360° Booth",
   equipment: "Oprema za dogodke",
 };
 
-const toneClass: Record<StepTone, string> = {
+export const toneClass: Record<StepTone, string> = {
   todo: "bg-adm-no text-adm-no-fg",
   warn: "bg-adm-warn text-adm-warn-fg",
   wait: "bg-adm-side text-adm-sub",
@@ -85,13 +87,23 @@ function OfferRow({ offer, otherService }: { offer: OfferSummary; otherService: 
   );
 }
 
-type Props = { inquiry: InquiryWithOffers; open: boolean; onToggle: () => void; onGenerate: () => void; crewLists: CrewLists };
+type Props = {
+  inquiry: InquiryWithOffers;
+  // "expand" opens the details under the row (phones, tablets); "select" shows them in the side panel (wide screens).
+  mode?: "expand" | "select";
+  open: boolean;
+  onToggle: () => void;
+  onGenerate: () => void;
+  crewLists: CrewLists;
+  dayInfo?: DayInfo;
+};
 
 /**
  * One inquiry as a row that reads like a to-do item: when, who, what, the next step and the amount.
  * Clicking it opens everything else (details, message, offers, status, note, crew, event form).
  */
-export function InquiryCard({ inquiry, open, onToggle, onGenerate, crewLists }: Props) {
+export function InquiryCard({ inquiry, mode = "expand", open, onToggle, onGenerate, crewLists, dayInfo }: Props) {
+  const select = mode === "select";
   const data = inquiry.formData;
   const date = shortDate(data.date);
   const steps = nextSteps(inquiry);
@@ -105,17 +117,27 @@ export function InquiryCard({ inquiry, open, onToggle, onGenerate, crewLists }: 
       id={`povprasevanje-${inquiry.id}`}
       className={cn(
         "scroll-mt-6 overflow-hidden rounded-[20px] border bg-adm-card transition-[border-color,box-shadow] duration-200",
-        open ? "border-adm-soft shadow-[0_14px_34px_rgba(28,13,23,.08)]" : "border-adm-line hover:border-adm-soft",
+        select && open
+          ? "border-adm-accent bg-adm-hi shadow-[0_10px_26px_rgba(28,13,23,.07)]"
+          : open
+            ? "border-adm-soft shadow-[0_14px_34px_rgba(28,13,23,.08)]"
+            : "border-adm-line hover:border-adm-soft",
       )}
     >
       <button
         type="button"
         onClick={onToggle}
-        aria-expanded={open}
-        aria-controls={bodyId}
-        className="grid w-full grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3.5 text-left transition-colors hover:bg-adm-hover sm:grid-cols-[60px_minmax(0,1fr)_auto_auto_auto] sm:px-5"
+        aria-expanded={select ? undefined : open}
+        aria-controls={select ? undefined : bodyId}
+        aria-current={select && open ? "true" : undefined}
+        data-inquiry-row={inquiry.id}
+        className={cn(
+          "grid w-full scroll-my-4 items-center gap-x-4 gap-y-2 px-4 py-3.5 text-left transition-colors hover:bg-adm-hover sm:px-5",
+          // Beside the panel the row is narrow: the steps go under the name instead of their own column.
+          select ? "grid-cols-[60px_minmax(0,1fr)_auto_auto]" : "grid-cols-[52px_minmax(0,1fr)_auto] sm:grid-cols-[60px_minmax(0,1fr)_auto_auto_auto]",
+        )}
       >
-        <span className={cn("row-span-2 flex flex-col items-center leading-none sm:row-span-1", date?.past && "text-adm-faint")}>
+        <span className={cn("row-span-2 flex flex-col items-center leading-none", !select && "sm:row-span-1", date?.past && "text-adm-faint")}>
           <span className="font-display text-[26px]">{date ? date.day : "—"}</span>
           <span className="mt-1 text-[11px] text-adm-muted">{date ? date.label : "brez datuma"}</span>
         </span>
@@ -131,17 +153,26 @@ export function InquiryCard({ inquiry, open, onToggle, onGenerate, crewLists }: 
           )}
         </span>
 
-        <motion.span
-          animate={{ rotate: open ? 180 : 0 }}
-          transition={{ duration: 0.2 }}
-          className="row-span-2 grid size-9 place-items-center self-center rounded-full text-adm-muted sm:order-last sm:row-span-1"
-          aria-hidden
-        >
-          <ChevronDown className="size-5" />
-        </motion.span>
+        {select ? (
+          <span
+            className={cn("col-start-4 row-span-2 row-start-1 -mr-2 grid size-9 place-items-center self-center", open ? "text-adm-accent" : "text-adm-faint")}
+            aria-hidden
+          >
+            <ChevronRight className="size-5" />
+          </span>
+        ) : (
+          <motion.span
+            animate={{ rotate: open ? 180 : 0 }}
+            transition={{ duration: 0.2 }}
+            className="row-span-2 grid size-9 place-items-center self-center rounded-full text-adm-muted sm:order-last sm:row-span-1"
+            aria-hidden
+          >
+            <ChevronDown className="size-5" />
+          </motion.span>
+        )}
 
         {steps.length > 0 && (
-          <span className="col-start-2 flex flex-wrap gap-1.5 sm:col-start-auto sm:justify-end">
+          <span className={cn("col-start-2 flex flex-wrap gap-1.5", select ? "row-start-2" : "sm:col-start-auto sm:justify-end")}>
             {steps.map((step) => (
               <span key={step.label} className={cn("whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium", toneClass[step.tone])}>
                 {step.label}
@@ -151,7 +182,7 @@ export function InquiryCard({ inquiry, open, onToggle, onGenerate, crewLists }: 
         )}
 
         {price && (
-          <span className="hidden min-w-[92px] flex-col items-end leading-tight sm:flex">
+          <span className={cn("hidden min-w-[92px] flex-col items-end leading-tight sm:flex", select && "col-start-3 row-span-2 row-start-1")}>
             <span className="font-display text-lg tabular">{formatEur(price.value)}</span>
             <span className="text-[11px] text-adm-faint">{price.estimate ? "okvirno" : "ponudba"}</span>
           </span>
@@ -159,7 +190,7 @@ export function InquiryCard({ inquiry, open, onToggle, onGenerate, crewLists }: 
       </button>
 
       <AnimatePresence initial={false}>
-        {open && (
+        {open && !select && (
           <motion.div
             id={bodyId}
             key="body"
@@ -168,7 +199,7 @@ export function InquiryCard({ inquiry, open, onToggle, onGenerate, crewLists }: 
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.25, ease }}
           >
-            <InquiryDetails inquiry={inquiry} onGenerate={onGenerate} crewLists={crewLists} />
+            <InquiryDetails inquiry={inquiry} onGenerate={onGenerate} crewLists={crewLists} dayInfo={dayInfo} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -176,7 +207,10 @@ export function InquiryCard({ inquiry, open, onToggle, onGenerate, crewLists }: 
   );
 }
 
-function InquiryDetails({ inquiry, onGenerate, crewLists }: Omit<Props, "open" | "onToggle">) {
+type DetailsProps = { inquiry: InquiryWithOffers; onGenerate: () => void; crewLists: CrewLists; dayInfo?: DayInfo; variant?: "row" | "panel" };
+
+/** Everything about one inquiry: under its row on small screens, in the side panel on wide ones. */
+export function InquiryDetails({ inquiry, onGenerate, crewLists, dayInfo, variant = "row" }: DetailsProps) {
   const data = inquiry.formData;
   const [deleting, startDelete] = useTransition();
 
@@ -191,10 +225,9 @@ function InquiryDetails({ inquiry, onGenerate, crewLists }: Omit<Props, "open" |
     });
   }
 
-  const contacts = [
-    data.email && { href: `mailto:${data.email}`, label: data.email },
-    data.phone && { href: `tel:${data.phone}`, label: data.phone },
-  ].filter((contact) => Boolean(contact)) as { href: string; label: string }[];
+  const contacts = [data.email && { href: `mailto:${data.email}`, label: data.email }, data.phone && { href: `tel:${data.phone}`, label: data.phone }].filter(
+    (contact) => Boolean(contact),
+  ) as { href: string; label: string }[];
   const album = data.albumSize ? `${albumSizeLabels[data.albumSize]}${data.albumColor ? `, ${albumColorLabels[data.albumColor]}` : ""}` : null;
   const details = [
     ["Datum dogodka", formatSlovenianDate(data.date)],
@@ -207,14 +240,17 @@ function InquiryDetails({ inquiry, onGenerate, crewLists }: Omit<Props, "open" |
   ].filter(([, value]) => Boolean(value));
 
   return (
-    <div className="flex flex-col gap-[18px] border-t border-adm-rule px-4 pb-6 pt-5 sm:px-5 sm:pl-[96px]">
+    <div className={cn("flex flex-col gap-[18px]", variant === "row" ? "border-t border-adm-rule px-4 pb-6 pt-5 sm:px-5 sm:pl-[96px]" : "")}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1 [overflow-wrap:anywhere]">
           <span className="text-sm">
             {contacts.map((contact, index) => (
               <span key={contact.href}>
                 {index > 0 && <span className="text-adm-faint"> · </span>}
-                <a href={contact.href} className="underline decoration-adm-soft underline-offset-4 transition-colors hover:!text-adm-accent hover:decoration-adm-accent">
+                <a
+                  href={contact.href}
+                  className="underline decoration-adm-soft underline-offset-4 transition-colors hover:!text-adm-accent hover:decoration-adm-accent"
+                >
                   {contact.label}
                 </a>
               </span>
@@ -226,7 +262,7 @@ function InquiryDetails({ inquiry, onGenerate, crewLists }: Omit<Props, "open" |
           </span>
         </div>
         <div className="flex items-center gap-2">
-          {serviceForInquiry(data) && (
+          {serviceForInquiry(data) && nextAction(inquiry)?.action?.kind !== "generate" && (
             <motion.button
               type="button"
               onClick={onGenerate}
@@ -251,6 +287,9 @@ function InquiryDetails({ inquiry, onGenerate, crewLists }: Omit<Props, "open" |
         </div>
       </div>
 
+      <NextAction inquiry={inquiry} onGenerate={onGenerate} />
+      <DateCheck info={dayInfo} />
+
       <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-x-8 gap-y-2.5 text-sm">
         {details.map(([label, value]) => (
           <div key={label} className="flex min-w-0 gap-2">
@@ -266,7 +305,11 @@ function InquiryDetails({ inquiry, onGenerate, crewLists }: Omit<Props, "open" |
         ) : null}
       </dl>
 
-      {data.message && <p className="m-0 whitespace-pre-line rounded-xl bg-adm-side px-4 py-3.5 text-sm leading-relaxed [overflow-wrap:anywhere] [text-wrap:pretty]">{data.message}</p>}
+      {data.message && (
+        <p className="m-0 whitespace-pre-line rounded-xl bg-adm-side px-4 py-3.5 text-sm leading-relaxed [overflow-wrap:anywhere] [text-wrap:pretty]">
+          {data.message}
+        </p>
+      )}
 
       {inquiry.offers.length > 0 && (
         <div className="flex flex-wrap items-start gap-2.5 border-t border-adm-rule pt-3.5 text-sm">
@@ -276,9 +319,9 @@ function InquiryDetails({ inquiry, onGenerate, crewLists }: Omit<Props, "open" |
               <OfferRow
                 key={offer.id}
                 offer={offer}
-                otherService={offer.service && offer.service !== serviceForInquiry(data) && offer.service in services
-                  ? services[offer.service as BoothService].label
-                  : null}
+                otherService={
+                  offer.service && offer.service !== serviceForInquiry(data) && offer.service in services ? services[offer.service as BoothService].label : null
+                }
               />
             ))}
           </ul>
@@ -289,22 +332,26 @@ function InquiryDetails({ inquiry, onGenerate, crewLists }: Omit<Props, "open" |
         <InquiryStatusControl id={inquiry.id} status={inquiry.status} note={inquiry.note} />
         <InquiryNote id={inquiry.id} note={inquiry.note} />
         {inquiry.status === "confirmed" && (
-          <InquiryCrewControl
-            id={inquiry.id}
-            crew={inquiry.crew}
-            students={inquiry.crewStudents}
-            needed={inquiry.studentsNeeded}
-            lists={crewLists}
-            tables={serviceForInquiry(data) === "tables"}
-          />
+          <div id={sectionId(inquiry.id, "ekipa")} className="scroll-mt-4">
+            <InquiryCrewControl
+              id={inquiry.id}
+              crew={inquiry.crew}
+              students={inquiry.crewStudents}
+              needed={inquiry.studentsNeeded}
+              lists={crewLists}
+              tables={serviceForInquiry(data) === "tables"}
+            />
+          </div>
         )}
         {inquiry.status === "confirmed" && (data.type === "basic" || data.type === "both") && (
-          <EventDetailsPanel
-            inquiryId={inquiry.id}
-            request={inquiry.eventDetails}
-            backgroundReadyAt={inquiry.backgroundReadyAt}
-            combo={data.type === "both"}
-          />
+          <div id={sectionId(inquiry.id, "obrazec")} className="scroll-mt-4">
+            <EventDetailsPanel
+              inquiryId={inquiry.id}
+              request={inquiry.eventDetails}
+              backgroundReadyAt={inquiry.backgroundReadyAt}
+              combo={data.type === "both"}
+            />
+          </div>
         )}
       </div>
     </div>

@@ -1,21 +1,10 @@
-import type { InquiryStatus, InquiryWithOffers } from "@/lib/db/inquiries";
+import type { InquiryWithOffers } from "@/lib/db/inquiries";
 import { getSlovenianDateString, toDateKey } from "@/lib/slovenian-date";
 
 // Not imported from charts.tsx: that is a client module and this one is also used by the server page.
 const MONTH_NAMES = ["Januar", "Februar", "Marec", "April", "Maj", "Junij", "Julij", "Avgust", "September", "Oktober", "November", "December"];
 
-export const INQUIRY_VIEWS = [
-  { slug: "aktivna", status: "new", label: "Aktivna", empty: "Ni aktivnih povpraševanj." },
-  { slug: "potrjena", status: "confirmed", label: "Potrjena", empty: "Ni še potrjenih dogodkov." },
-  { slug: "zavrnjena", status: "declined", label: "Zavrnjena", empty: "Ni zavrnjenih povpraševanj." },
-  { slug: "ozadja", status: "confirmed", label: "Ozadja", empty: "Ni prihajajočih dogodkov s photo boothom." },
-] as const satisfies readonly { slug: string; status: InquiryStatus; label: string; empty: string }[];
-
-export type InquiryView = (typeof INQUIRY_VIEWS)[number];
-
-export function findView(slug: string | string[] | undefined): InquiryView {
-  return INQUIRY_VIEWS.find((view) => view.slug === slug) ?? INQUIRY_VIEWS[0];
-}
+// The views (tabs and stages) live in inquiry-views.ts, which also needs nextSteps.
 
 // Only photo booth events print photos in a frame, so only they need a background made.
 // Past events are left out: nothing to prepare for them any more.
@@ -26,15 +15,6 @@ export function needsBackground(inquiry: InquiryWithOffers, today = getSlovenian
     (inquiry.formData.type === "basic" || inquiry.formData.type === "both") &&
     (!date || date >= today)
   );
-}
-
-export function inView(view: InquiryView, inquiry: InquiryWithOffers) {
-  return view.slug === "ozadja" ? needsBackground(inquiry) : inquiry.status === view.status;
-}
-
-// The tab badge: for Ozadja only the ones still waiting to be made.
-export function countInView(view: InquiryView, inquiries: InquiryWithOffers[]) {
-  return inquiries.filter((inquiry) => inView(view, inquiry) && (view.slug !== "ozadja" || !inquiry.backgroundReadyAt)).length;
 }
 
 export type BackgroundStage = "no-link" | "waiting" | "to-make" | "ready";

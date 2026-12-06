@@ -1,15 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import { Donut, HBars, PALETTE, plural } from "@/app/admin/_components/charts";
 import { FormDialog, type FieldSpec } from "@/app/admin/_components/form-dialog";
-import { KpiCard } from "@/app/admin/_components/kpi-card";
 import { Panel } from "@/app/admin/_components/panel";
 import { formatEur, formatHours, formatPlain, payerPair, studentPairRefund } from "@/lib/ledger/compute";
 import type { LedgerLists } from "@/lib/ledger/lists";
 import type { EventRow, StudentRow, TableRentalRow } from "@/lib/ledger/schema";
 import { formatDate } from "./format";
 import { LedgerGrid, type GridColumn, type GridRow } from "./ledger-grid";
-import { ChartRow, parseAmount, Strip, useLedgerRows, WorkspaceHeader } from "./workspace";
+import { ChartsSection, Facts, matches, SearchBox } from "./ledger-kit";
+import { ChartRow, parseAmount, SheetHint, useLedgerRows, WorkspaceHeader } from "./workspace";
 
 type Row = StudentRow & GridRow;
 
@@ -31,6 +32,7 @@ export function StudentsWorkspace({
   lists: LedgerLists;
 }) {
   const { rows, setRows, highlight, adding, setAdding, create } = useLedgerRows("students", year, initial as Row[]);
+  const [query, setQuery] = useState("");
   // A student works either a photo booth event or a table rental (rentals have no hours).
   const targets: Target[] = [
     ...events.map((e) => ({ link: `e:${e.id}`, code: e.code ?? `#${e.id}`, date: e.date, client: e.client, hours: e.hours })),
@@ -52,6 +54,7 @@ export function StudentsWorkspace({
   const isDue = (row: Row) => !row.paid && (row.link === null || (dateOf(row) ?? "9999") <= today);
   const isAhead = (row: Row) => !row.paid && !isDue(row);
   const isPaid = (row: Row) => Boolean(row.paid);
+  const found = (row: Row) => matches(query, [row.student, event(row)?.code, event(row)?.client, row.payer, row.note, dateOf(row) && formatDate(dateOf(row))]);
   const byDate = (dir: 1 | -1) => (a: Row, b: Row) => dir * (dateOf(a) ?? "9999").localeCompare(dateOf(b) ?? "9999");
   const due = rows.filter(isDue);
   const ahead = rows.filter(isAhead);
@@ -128,47 +131,7 @@ export function StudentsWorkspace({
     <>
       <WorkspaceHeader year={year} title="Študenti" addLabel="Vpiši delo študenta" onAdd={() => setAdding(true)} />
 
-      <Strip>
-        <KpiCard size="md" label="Ure študentov" value={rows.reduce((s, r) => s + hours(r), 0)} />
-        <KpiCard
-          size="md"
-          label="Km študentov"
-          value={totalKm}
-          sub={missingReports ? `${missingReports} × ure/km še niso vpisani` : "vse vpisano"}
-        />
-        <KpiCard
-          size="md"
-          label="Izplačano"
-          value={paid.reduce((s, r) => s + (r.amount ?? 0), 0)}
-          format="eur"
-          sub={due.length ? `Še za izplačilo ${formatEur(dueAmount)}` : "vse opravljeno je plačano"}
-        />
-        <KpiCard size="md" label="Povračilo paru" value={rows.reduce((s, r) => s + (studentPairRefund(r) ?? 0), 0)} format="eur" />
-      </Strip>
-
-      <p className="m-0 rounded-lg border border-adm-line px-4 py-3 text-sm text-adm-muted">
-        Ko je študent plačan (<b>Plačano? = DA</b> z zneskom) iz <b>osebnih sredstev ali s kartice</b>, se plačilo samodejno
-        zapiše v Stroške, zato ga tam ne vpisuj še enkrat. Plačilo iz <b>Skupnega fonda</b> se v Stroške ne zapiše, ker se od
-        fonda ne sme odšteti.
-      </p>
-
-      <ChartRow>
-        <Panel title="Ure po študentih" className="flex-[3_1_520px]">
-          <HBars rows={students.map(studentBar)} />
-        </Panel>
-        <Panel title="Plačila študentom" className="flex-[2_1_360px]">
-          <Donut
-            size={170}
-            segments={[
-              { label: "Plačano", value: paidCount, color: PALETTE[2], display: String(paidCount) },
-              { label: "Za izplačilo", value: due.length, color: PALETTE[1], display: String(due.length) },
-              { label: "Dogodek še prihaja", value: ahead.length, color: PALETTE[5], display: String(ahead.length) },
-            ]}
-            center={String(rows.length)}
-            sub="vnosov"
-          />
-        </Panel>
-      </ChartRow>
+      <SearchBox value={query} onChange={setQuery} placeholder="Išči – študent, naročnik, ID dogodka …" found={rows.filter(found).length} />
 
       <LedgerGrid
         table="students"
@@ -182,7 +145,7 @@ export function StudentsWorkspace({
         rows={[...rows].sort(byDate(-1))}
         setRows={setRows}
         columns={columns}
-        visible={isDue}
+        visible={(row) => isDue(row) && found(row)}
         highlight={highlight}
       />
 
@@ -194,7 +157,7 @@ export function StudentsWorkspace({
         rows={[...rows].sort(byDate(-1))}
         setRows={setRows}
         columns={columns}
-        visible={isAhead}
+        visible={(row) => isAhead(row) && found(row)}
         highlight={highlight}
         addLabel="Vpiši delo študenta"
         onAdd={() => setAdding(true)}
@@ -203,15 +166,59 @@ export function StudentsWorkspace({
       <LedgerGrid
         table="students"
         title="Plačano"
-        collapsed
+        collapsed={!query}
         note={paid.length ? sectionNote(paid) : undefined}
         empty="Ni še plačanih vnosov."
         rows={[...rows].sort(byDate(-1))}
         setRows={setRows}
         columns={columns}
-        visible={isPaid}
+        visible={(row) => isPaid(row) && found(row)}
         highlight={highlight}
       />
+
+      <ChartsSection note={`${formatHours(rows.reduce((s, r) => s + hours(r), 0))} h v letu ${year}`}>
+        <Facts
+          items={[
+            { label: "Ure študentov", value: rows.reduce((s, r) => s + hours(r), 0) },
+            { label: "Km študentov", value: totalKm, sub: missingReports ? `${missingReports} × ure/km še niso vpisani` : "vse vpisano" },
+            {
+              label: "Izplačano",
+              value: paid.reduce((s, r) => s + (r.amount ?? 0), 0),
+              format: "eur",
+              sub: due.length ? `Še za izplačilo ${formatEur(dueAmount)}` : "vse opravljeno je plačano",
+            },
+            { label: "Povračilo paru", value: rows.reduce((s, r) => s + (studentPairRefund(r) ?? 0), 0), format: "eur" },
+          ]}
+        />
+        <ChartRow>
+          <Panel title="Ure po študentih" className="flex-[3_1_520px]">
+            <HBars rows={students.map(studentBar)} />
+          </Panel>
+          <Panel title="Plačila študentom" className="flex-[2_1_360px]">
+            <Donut
+              size={170}
+              segments={[
+                { label: "Plačano", value: paidCount, color: PALETTE[2], display: String(paidCount) },
+                { label: "Za izplačilo", value: due.length, color: PALETTE[1], display: String(due.length) },
+                { label: "Dogodek še prihaja", value: ahead.length, color: PALETTE[5], display: String(ahead.length) },
+              ]}
+              center={String(rows.length)}
+              sub="vnosov"
+            />
+          </Panel>
+        </ChartRow>
+      </ChartsSection>
+
+      <SheetHint title="Plačila študentom in Stroški">
+        <p className="m-0">
+          Ko je študent plačan (<b>Plačano? = DA</b> z zneskom) iz <b>osebnih sredstev ali s kartice</b>, se plačilo samodejno zapiše v Stroške, zato ga tam
+          ne vpisuj še enkrat.
+        </p>
+        <p className="m-0">
+          Plačilo iz <b>Skupnega fonda</b> se v Stroške ne zapiše, ker se od fonda ne sme odšteti.
+        </p>
+        <p className="m-0">Ure in km vpiše študent sam v Mojem razporedu po dogodku; do takrat štejejo ure dogodka.</p>
+      </SheetHint>
 
       <FormDialog
         open={adding}

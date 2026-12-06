@@ -29,10 +29,8 @@ export function StudentAccounts({ accounts, students }: { accounts: StudentAccou
   };
 
   return (
-    <Panel
-      title="Dostopi za študente"
-      note="Študent se prijavi na isti strani in vidi samo svoje dogodke, podatke za izvedbo in svoj zaslužek."
-    >
+    // Title and note come from the Nastavitve section around it.
+    <Panel>
       {accounts.length > 0 && (
         <div className="flex flex-col">
           {accounts.map((account) => (

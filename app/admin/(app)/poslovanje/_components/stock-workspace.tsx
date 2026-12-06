@@ -1,21 +1,29 @@
 "use client";
 
-import { Donut, HBars, PALETTE } from "@/app/admin/_components/charts";
+import { useState } from "react";
+import { Donut, HBars, PALETTE, plural } from "@/app/admin/_components/charts";
 import { FormDialog, type FieldSpec } from "@/app/admin/_components/form-dialog";
-import { KpiCard } from "@/app/admin/_components/kpi-card";
 import { Panel } from "@/app/admin/_components/panel";
 import { formatPlain, stockLine } from "@/lib/ledger/compute";
 import type { LedgerLists } from "@/lib/ledger/lists";
 import type { EventRow, StockRow } from "@/lib/ledger/schema";
 import { LedgerGrid, type GridColumn, type GridRow } from "./ledger-grid";
 import { StockStatus } from "./stock-status";
-import { ChartRow, parseAmount, Strip, useLedgerRows, WorkspaceHeader } from "./workspace";
+import { ChartsSection, Facts, matches, SearchBox, WaitingNotice } from "./ledger-kit";
+import { ChartRow, parseAmount, useLedgerRows, WorkspaceHeader } from "./workspace";
 
 type Row = StockRow & GridRow;
 
 export function StockWorkspace({ year, rows: initial, events, lists }: { year: number; rows: StockRow[]; events: EventRow[]; lists: LedgerLists }) {
   const { rows, setRows, highlight, adding, setAdding, create } = useLedgerRows("stock", year, initial as Row[]);
   const lines = rows.map((row) => stockLine(row, events));
+  const [query, setQuery] = useState("");
+  const [onlyOrder, setOnlyOrder] = useState(false);
+  const toOrder = (row: Row) => stockLine(row, events).status === "NAROČI";
+  const orderCount = rows.filter(toOrder).length;
+  const shown = (row: Row) => (!onlyOrder || toOrder(row)) && matches(query, [row.name, row.type]);
+  // What has to be ordered first, then the rest by type and name.
+  const ordered = [...rows].sort((a, b) => Number(toOrder(b)) - Number(toOrder(a)) || (a.type ?? "").localeCompare(b.type ?? "") || (a.name ?? "").localeCompare(b.name ?? "", "sl"));
 
   const columns: GridColumn<Row>[] = [
     { key: "name", label: "Artikel", type: "text", width: 270 },
@@ -50,39 +58,65 @@ export function StockWorkspace({ year, rows: initial, events, lists }: { year: n
     <>
       <WorkspaceHeader year={year} title="Zaloga" addLabel="Dodaj artikel" onAdd={() => setAdding(true)} />
 
-      <Strip>
-        <KpiCard size="md" label="Artikli" value={rows.length} format="int" />
-        <KpiCard size="md" label="Na zalogi" value={lines.reduce((s, l) => s + (l.current ?? 0), 0)} />
-        <KpiCard size="md" label="Porabljeno na dogodkih" value={lines.reduce((s, l) => s + l.used, 0)} />
-        <KpiCard size="md" label="Za naročiti" value={lines.filter((l) => l.status === "NAROČI").length} format="int" />
-      </Strip>
+      {orderCount > 0 && (
+        <WaitingNotice
+          label="Za naročiti"
+          value={plural(orderCount, "artikel", "artikla", "artikli", "artiklov")}
+          text="Trenutna zaloga je na minimalni ali pod njo."
+          active={onlyOrder}
+          onShow={() => setOnlyOrder(!onlyOrder)}
+          showLabel="Prikaži samo te"
+        />
+      )}
 
-      <ChartRow>
-        <Panel title="Trenutna zaloga" note="črta = minimalna zaloga" className="flex-[3_1_520px]">
-          <HBars
-            labelWidth="minmax(130px,240px)"
-            valueWidth="minmax(90px,auto)"
-            rows={lines.map((l) => ({
-              label: l.name ?? "—",
-              value: Math.max(l.current ?? 0, 0),
-              mark: l.minimum ?? undefined,
-              color: l.status === "NAROČI" ? PALETTE[1] : PALETTE[0],
-              markColor: PALETTE[1],
-              display: `${l.current === null ? "—" : formatPlain(l.current)} / min ${formatPlain(l.minimum ?? 0)}`,
-            }))}
-          />
-        </Panel>
-        <Panel title="Poraba po artiklih" className="flex-[2_1_360px]">
-          <Donut
-            size={170}
-            segments={lines.map((l, i) => ({ label: l.name ?? "—", value: l.used, color: PALETTE[i % PALETTE.length], display: formatPlain(l.used) }))}
-            center={formatPlain(lines.reduce((s, l) => s + l.used, 0))}
-            sub="porabljenih"
-          />
-        </Panel>
-      </ChartRow>
+      {rows.length > 6 && <SearchBox value={query} onChange={setQuery} placeholder="Išči artikel …" found={rows.filter(shown).length} />}
 
-      <LedgerGrid table="stock" rows={rows} setRows={setRows} columns={columns} addLabel="Dodaj artikel" onAdd={() => setAdding(true)} highlight={highlight} />
+      <LedgerGrid
+        table="stock"
+        rows={ordered}
+        setRows={setRows}
+        columns={columns}
+        addLabel="Dodaj artikel"
+        onAdd={() => setAdding(true)}
+        highlight={highlight}
+        visible={shown}
+        empty={query ? `Ni artikla »${query.trim()}«.` : undefined}
+      />
+
+      <ChartsSection note={`${formatPlain(lines.reduce((s, l) => s + l.used, 0))} porabljenih na dogodkih`}>
+        <Facts
+          items={[
+            { label: "Artikli", value: rows.length, format: "int" },
+            { label: "Na zalogi", value: lines.reduce((s, l) => s + (l.current ?? 0), 0) },
+            { label: "Porabljeno na dogodkih", value: lines.reduce((s, l) => s + l.used, 0) },
+            { label: "Za naročiti", value: orderCount, format: "int" },
+          ]}
+        />
+        <ChartRow>
+          <Panel title="Trenutna zaloga" note="črta = minimalna zaloga" className="flex-[3_1_520px]">
+            <HBars
+              labelWidth="minmax(130px,240px)"
+              valueWidth="minmax(90px,auto)"
+              rows={lines.map((l) => ({
+                label: l.name ?? "—",
+                value: Math.max(l.current ?? 0, 0),
+                mark: l.minimum ?? undefined,
+                color: l.status === "NAROČI" ? PALETTE[1] : PALETTE[0],
+                markColor: PALETTE[1],
+                display: `${l.current === null ? "—" : formatPlain(l.current)} / min ${formatPlain(l.minimum ?? 0)}`,
+              }))}
+            />
+          </Panel>
+          <Panel title="Poraba po artiklih" className="flex-[2_1_360px]">
+            <Donut
+              size={170}
+              segments={lines.map((l, i) => ({ label: l.name ?? "—", value: l.used, color: PALETTE[i % PALETTE.length], display: formatPlain(l.used) }))}
+              center={formatPlain(lines.reduce((s, l) => s + l.used, 0))}
+              sub="porabljenih"
+            />
+          </Panel>
+        </ChartRow>
+      </ChartsSection>
 
       <FormDialog
         open={adding}

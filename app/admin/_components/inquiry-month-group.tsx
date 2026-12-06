@@ -7,6 +7,7 @@ import type { InquiryWithOffers } from "@/lib/db/inquiries";
 import { cn } from "@/lib/utils";
 import { InquiryCard } from "./inquiry-card";
 import type { CrewLists } from "./inquiry-crew";
+import type { DayInfo } from "./inquiry-day-info";
 import type { InquiryGroup } from "./inquiry-groups";
 
 type Props = {
@@ -15,11 +16,13 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   onGenerate: (inquiry: InquiryWithOffers) => void;
   crewLists: CrewLists;
+  mode: "expand" | "select";
+  dayInfo: Record<number, DayInfo>;
   isExpanded: (id: number) => boolean;
   onToggleInquiry: (id: number) => void;
 };
 
-export function InquiryMonthGroup({ group, open, onOpenChange, onGenerate, crewLists, isExpanded, onToggleInquiry }: Props) {
+export function InquiryMonthGroup({ group, open, onOpenChange, onGenerate, crewLists, mode, dayInfo, isExpanded, onToggleInquiry }: Props) {
   return (
     <Collapsible open={open} onOpenChange={onOpenChange} asChild>
       <section aria-label={group.label} className="flex flex-col">
@@ -41,6 +44,8 @@ export function InquiryMonthGroup({ group, open, onOpenChange, onGenerate, crewL
               <InquiryCard
                 key={inquiry.id}
                 inquiry={inquiry}
+                mode={mode}
+                dayInfo={dayInfo[inquiry.id]}
                 open={isExpanded(inquiry.id)}
                 onToggle={() => onToggleInquiry(inquiry.id)}
                 onGenerate={() => onGenerate(inquiry)}

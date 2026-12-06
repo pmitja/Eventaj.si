@@ -7,7 +7,8 @@ export function YearsPanel({ years }: { years: number[] }) {
   const next = years.length ? years[years.length - 1] + 1 : new Date().getFullYear();
 
   return (
-    <Panel title="Poslovna leta" note="Novo leto prevzame artikle z zalogo (trenutna zaloga postane začetna) in denar v fondu kot začetno stanje.">
+    // Title and note come from the Nastavitve section around it.
+    <Panel>
       {years.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {years.map((year) => (

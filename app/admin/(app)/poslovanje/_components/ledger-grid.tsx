@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronRight, LoaderCircle, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronRight, LoaderCircle, PanelRightOpen, Plus, Trash2 } from "lucide-react";
 import { useState, useTransition, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { toast } from "sonner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -54,7 +54,42 @@ type Props<R extends GridRow> = {
   empty?: string;
   /** A titled section that starts closed and opens like an accordion (closed, already paid rows). */
   collapsed?: boolean;
+  /** How many leading columns stay put while the table scrolls sideways (from md up). */
+  frozen?: number;
+  /** Adds a button at the end of each row that opens the whole row (a drawer). */
+  onOpen?: (row: R) => void;
 };
+
+/**
+ * Saves one cell. Numbers and dates are only applied once the server has parsed them, so computed
+ * columns never see raw input like "12,5". Shared by the grid and the row drawer.
+ */
+export function useLedgerSave<R extends GridRow>(table: LedgerTableName, setRows: Dispatch<SetStateAction<R[]>>) {
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(0);
+
+  const save = async (row: R, key: string, value: Value, optimistic: boolean) => {
+    const previous = row[key];
+    if (optimistic) setRows((current) => current.map((r) => (r.id === row.id ? { ...r, [key]: value } : r)));
+    setSaving((n) => n + 1);
+    const result = await updateField(table, row.id, key, value);
+    setSaving((n) => n - 1);
+    if (result.ok) {
+      setError(null);
+      setRows((current) => current.map((r) => (r.id === row.id ? { ...r, [key]: result.value } : r)));
+    } else {
+      setError(result.error);
+      toast.error(result.error);
+      setRows((current) => current.map((r) => (r.id === row.id ? { ...r, [key]: previous } : r)));
+    }
+    return result.ok;
+  };
+
+  return { save, saving: saving > 0, error, setError };
+}
+
+/** Text and choices show at once; numbers and dates wait for the server (see useLedgerSave). */
+export const isOptimistic = <R extends GridRow>(column: GridColumn<R>) => column.type === "select" || column.type === "bool" || column.type === "text";
 
 const toneClass: Record<Tone, string> = {
   ok: "bg-adm-ok text-adm-ok-fg",
@@ -79,11 +114,29 @@ export function rowCountLabel(n: number) {
 }
 
 // Spreadsheet-style table: every cell saves on its own as soon as it changes.
-export function LedgerGrid<R extends GridRow>({ table, rows, setRows, columns, addLabel, onAdd, visible, toolbar, highlight, title, note, empty, collapsed = false }: Props<R>) {
+export function LedgerGrid<R extends GridRow>({
+  table,
+  rows,
+  setRows,
+  columns,
+  addLabel,
+  onAdd,
+  visible,
+  toolbar,
+  highlight,
+  title,
+  note,
+  empty,
+  collapsed = false,
+  frozen = 1,
+  onOpen,
+}: Props<R>) {
   const [open, setOpen] = useState(!collapsed);
-  const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const [saving, setSaving] = useState(0);
+  const { save, saving, error, setError } = useLedgerSave(table, setRows);
+  // Left offsets of the frozen columns: each sits right after the ones before it.
+  const lefts = columns.map((_, index) => columns.slice(0, index).reduce((sum, column) => sum + (column.width ?? 0), 0));
+  const isFrozen = (index: number) => index < frozen;
   const [sort, setSort] = useState<{ key: string; dir: SortDir } | null>(null);
   const filtered = visible ? rows.filter(visible) : rows;
   const sortColumn = sort ? columns.find((c) => c.key === sort.key) : undefined;
@@ -92,24 +145,6 @@ export function LedgerGrid<R extends GridRow>({ table, rows, setRows, columns, a
 
   const toggleSort = (key: string) =>
     setSort((current) => (current?.key !== key ? { key, dir: "asc" } : current.dir === "asc" ? { key, dir: "desc" } : null));
-
-  // Numbers and dates are only applied once the server has parsed them, so computed columns
-  // never see raw input like "12,5".
-  const save = async (row: R, key: string, value: Value, optimistic: boolean) => {
-    const previous = row[key];
-    if (optimistic) setRows((current) => current.map((r) => (r.id === row.id ? { ...r, [key]: value } : r)));
-    setSaving((n) => n + 1);
-    const result = await updateField(table, row.id, key, value);
-    setSaving((n) => n - 1);
-    if (result.ok) {
-      setError(null);
-      setRows((current) => current.map((r) => (r.id === row.id ? { ...r, [key]: result.value } : r)));
-    } else {
-      setError(result.error);
-      toast.error(result.error);
-      setRows((current) => current.map((r) => (r.id === row.id ? { ...r, [key]: previous } : r)));
-    }
-  };
 
   const remove = (row: R) => {
     if (!window.confirm("Izbrišem to vrstico?")) return;
@@ -122,7 +157,7 @@ export function LedgerGrid<R extends GridRow>({ table, rows, setRows, columns, a
     });
   };
 
-  const busy = saving > 0 || pending;
+  const busy = saving || pending;
 
   return (
     <div className="flex flex-col gap-3">
@@ -182,10 +217,10 @@ export function LedgerGrid<R extends GridRow>({ table, rows, setRows, columns, a
                     key={column.key}
                     title={column.hint ?? column.label}
                     aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : undefined}
-                    style={{ width: column.width, minWidth: column.width }}
+                    style={{ width: column.width, minWidth: column.width, left: isFrozen(index) ? lefts[index] : undefined }}
                     className={cn(
                       "h-11 whitespace-nowrap px-2.5 text-[11px] font-semibold uppercase tracking-[.06em] text-adm-sub sm:px-3.5",
-                      index === 0 && "z-10 bg-adm-sand md:sticky md:left-0",
+                      isFrozen(index) && "z-10 bg-adm-sand md:sticky",
                       isNumeric(column) && "text-right",
                     )}
                   >
@@ -214,7 +249,7 @@ export function LedgerGrid<R extends GridRow>({ table, rows, setRows, columns, a
                   </TableHead>
                 );
               })}
-              <TableHead className="w-10" />
+              <TableHead className={onOpen ? "z-10 w-[76px] bg-adm-sand md:sticky md:right-0" : "w-10"} />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -231,21 +266,39 @@ export function LedgerGrid<R extends GridRow>({ table, rows, setRows, columns, a
                   {columns.map((column, index) => (
                     <TableCell
                       key={column.key}
-                      style={{ width: column.width, minWidth: column.width, maxWidth: column.width }}
+                      style={{ width: column.width, minWidth: column.width, maxWidth: column.width, left: isFrozen(index) ? lefts[index] : undefined }}
                       className={cn(
                         "p-0",
-                        index === 0 && "z-10 bg-adm-card group-hover:bg-adm-hover md:sticky md:left-0 md:shadow-[1px_0_0_#EEE3DD]",
+                        isFrozen(index) && "z-10 bg-adm-card group-hover:bg-adm-hover md:sticky",
+                        index === frozen - 1 && "md:shadow-[1px_0_0_#EEE3DD]",
                         column.type === "computed" && column.numeric && "bg-adm-hi/70",
                       )}
                     >
-                      <Cell
+                      <LedgerCell
                         column={column}
                         row={row}
-                        onSave={(value) => save(row, column.key, value, column.type === "select" || column.type === "bool" || column.type === "text")}
+                        onSave={(value) => save(row, column.key, value, isOptimistic(column))}
                       />
                     </TableCell>
                   ))}
-                  <TableCell className="p-0 px-1 text-center">
+                  <TableCell
+                    className={cn(
+                      "whitespace-nowrap p-0 px-1 text-center",
+                      // With a drawer the row actions stay at the right edge, so they are never scrolled out of reach.
+                      onOpen && "z-10 bg-adm-card group-hover:bg-adm-hover md:sticky md:right-0 md:shadow-[-1px_0_0_#EEE3DD]",
+                    )}
+                  >
+                    {onOpen && (
+                      <button
+                        type="button"
+                        onClick={() => onOpen(row)}
+                        aria-label="Odpri vse podatke"
+                        title="Odpri vse podatke"
+                        className="rounded-full p-1.5 text-adm-muted transition-colors hover:bg-adm-sand hover:text-adm-ink"
+                      >
+                        <PanelRightOpen className="size-4" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => remove(row)}
@@ -310,7 +363,7 @@ const isNumeric = <R extends GridRow>(column: GridColumn<R>) =>
 const cellBox = "flex h-[44px] items-center px-2.5 sm:px-3.5";
 const empty = <span className="text-[#A6939C]">—</span>;
 
-function Cell<R extends GridRow>({ column, row, onSave }: { column: GridColumn<R>; row: R; onSave: (value: Value) => void }) {
+export function LedgerCell<R extends GridRow>({ column, row, onSave }: { column: GridColumn<R>; row: R; onSave: (value: Value) => void }) {
   const value = row[column.key];
 
   if (column.type === "computed") {
