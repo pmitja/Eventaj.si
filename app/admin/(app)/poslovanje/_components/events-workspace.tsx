@@ -28,9 +28,10 @@ type Props = {
   albums: string[];
   studentsByEvent: Record<number, string[]>;
   forms: Record<number, EventDetailsRequest>;
+  today: string;
 };
 
-export function EventsWorkspace({ year, rows: initial, lists, albums, studentsByEvent, forms }: Props) {
+export function EventsWorkspace({ year, rows: initial, lists, albums, studentsByEvent, forms, today }: Props) {
   const { rows, setRows, highlight, adding, setAdding, create } = useLedgerRows("events", year, initial as Row[]);
   const [crew, setCrew] = useState(studentsByEvent);
   const setStudents = (id: number, students: string[]) => setCrew((current) => ({ ...current, [id]: students }));
@@ -47,6 +48,21 @@ export function EventsWorkspace({ year, rows: initial, lists, albums, studentsBy
     const key = e.albumUsed && e.album ? e.album : NO_ALBUM;
     albumCounts.set(key, (albumCounts.get(key) ?? 0) + 1);
   }
+  // Three sections, newest first (December at the top): still ahead, done but not paid, and closed (done and paid).
+  // An event without a date is still being arranged, so it counts as ahead.
+  const past = (row: Row) => row.date !== null && row.date < today;
+  const isAhead = (row: Row) => !past(row);
+  const isAwaiting = (row: Row) => past(row) && !isPaid(row);
+  const isClosed = (row: Row) => past(row) && isPaid(row);
+  const byFilter = (row: Row) => (filter === "Vsi" ? true : filter === "Neplačano" ? !isPaid(row) : paymentMethod(row) === filter);
+  const newestFirst = [...rows].sort((a, b) => (b.date ?? "9999").localeCompare(a.date ?? "9999") || (b.code ?? "").localeCompare(a.code ?? ""));
+  const shownIn = (section: (row: Row) => boolean) => rows.filter((row) => section(row) && byFilter(row));
+  const sectionNote = (list: Row[], money: (row: Row) => number | null) => {
+    if (!list.length) return undefined;
+    const total = list.reduce((s, e) => s + (money(e) ?? 0), 0);
+    return [plural(list.length, "dogodek", "dogodka", "dogodki", "dogodkov"), total ? formatEur(total) : null].filter(Boolean).join(" · ");
+  };
+
   let colorIndex = 0;
   const albumSegments = [...albumCounts.entries()]
     .sort((a, b) => b[1] - a[1])
@@ -173,16 +189,47 @@ export function EventsWorkspace({ year, rows: initial, lists, albums, studentsBy
         </Panel>
       </ChartRow>
 
+      <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0 [&>button]:shrink-0 [&>button]:whitespace-nowrap">
+        <FilterChips options={[...FILTERS]} value={filter} onChange={setFilter} />
+      </div>
+
       <LedgerGrid
         table="events"
-        rows={rows}
+        title="Prihajajoči"
+        note={sectionNote(shownIn(isAhead), (e) => (e.transfer ?? 0) + (e.cash ?? 0))}
+        empty="Ni prihajajočih dogodkov."
+        rows={newestFirst}
         setRows={setRows}
         columns={columns}
         addLabel="Dodaj dogodek"
         onAdd={() => setAdding(true)}
         highlight={highlight}
-        visible={filter === "Vsi" ? undefined : filter === "Neplačano" ? (row) => !isPaid(row) : (row) => paymentMethod(row) === filter}
-        toolbar={<FilterChips options={[...FILTERS]} value={filter} onChange={setFilter} />}
+        visible={(row) => isAhead(row) && byFilter(row)}
+      />
+
+      <LedgerGrid
+        table="events"
+        title="Opravljeni, čaka plačilo"
+        note={sectionNote(shownIn(isAwaiting), unpaidAmount)}
+        empty="Vsi opravljeni dogodki so plačani."
+        rows={newestFirst}
+        setRows={setRows}
+        columns={columns}
+        highlight={highlight}
+        visible={(row) => isAwaiting(row) && byFilter(row)}
+      />
+
+      <LedgerGrid
+        table="events"
+        title="Zaključeni"
+        collapsed
+        note={sectionNote(shownIn(isClosed), rowTotal)}
+        empty="Ni še zaključenih dogodkov."
+        rows={newestFirst}
+        setRows={setRows}
+        columns={columns}
+        highlight={highlight}
+        visible={(row) => isClosed(row) && byFilter(row)}
       />
 
       <SheetHint title="Kako beležiti izvedbo">

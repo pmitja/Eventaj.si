@@ -1,6 +1,6 @@
 "use client";
 
-import { Donut, HBars, PALETTE } from "@/app/admin/_components/charts";
+import { Donut, HBars, PALETTE, plural } from "@/app/admin/_components/charts";
 import { FormDialog, type FieldSpec } from "@/app/admin/_components/form-dialog";
 import { KpiCard } from "@/app/admin/_components/kpi-card";
 import { Panel } from "@/app/admin/_components/panel";
@@ -46,7 +46,25 @@ export function StudentsWorkspace({
   const totalKm = rows.reduce((s, r) => s + (r.km ?? 0), 0);
   const eventOptions = targets.map((t) => ({ value: t.link, label: t.code }));
 
-  const paidCount = rows.filter((r) => r.paid).length;
+  // Three piles: work already done but not paid yet, work still ahead, and paid.
+  // A row without an event is unfinished bookkeeping, so it lands with what needs attention.
+  const dateOf = (row: Row) => event(row)?.date ?? null;
+  const isDue = (row: Row) => !row.paid && (row.link === null || (dateOf(row) ?? "9999") <= today);
+  const isAhead = (row: Row) => !row.paid && !isDue(row);
+  const isPaid = (row: Row) => Boolean(row.paid);
+  const byDate = (dir: 1 | -1) => (a: Row, b: Row) => dir * (dateOf(a) ?? "9999").localeCompare(dateOf(b) ?? "9999");
+  const due = rows.filter(isDue);
+  const ahead = rows.filter(isAhead);
+  const paid = rows.filter(isPaid);
+  const dueAmount = due.reduce((sum, r) => sum + (r.amount ?? 0), 0);
+  const dueWithoutAmount = due.filter((r) => r.amount === null).length;
+  // "3 vnosi · 120,00 €", leaving the amount out while none is entered yet.
+  const sectionNote = (list: Row[], extra?: string | null) => {
+    const total = list.reduce((sum, r) => sum + (r.amount ?? 0), 0);
+    return [plural(list.length, "vnos", "vnosa", "vnosi", "vnosov"), total ? formatEur(total) : null, extra].filter(Boolean).join(" · ");
+  };
+
+  const paidCount = paid.length;
   const hoursBy = new Map<string, number>();
   const kmBy = new Map<string, number>();
   for (const r of rows) {
@@ -118,7 +136,13 @@ export function StudentsWorkspace({
           value={totalKm}
           sub={missingReports ? `${missingReports} × ure/km še niso vpisani` : "vse vpisano"}
         />
-        <KpiCard size="md" label="Izplačano" value={rows.filter((r) => r.paid).reduce((s, r) => s + (r.amount ?? 0), 0)} format="eur" />
+        <KpiCard
+          size="md"
+          label="Izplačano"
+          value={paid.reduce((s, r) => s + (r.amount ?? 0), 0)}
+          format="eur"
+          sub={due.length ? `Še za izplačilo ${formatEur(dueAmount)}` : "vse opravljeno je plačano"}
+        />
         <KpiCard size="md" label="Povračilo paru" value={rows.reduce((s, r) => s + (studentPairRefund(r) ?? 0), 0)} format="eur" />
       </Strip>
 
@@ -132,12 +156,13 @@ export function StudentsWorkspace({
         <Panel title="Ure po študentih" className="flex-[3_1_520px]">
           <HBars rows={students.map(studentBar)} />
         </Panel>
-        <Panel title="Plačano?" className="flex-[2_1_360px]">
+        <Panel title="Plačila študentom" className="flex-[2_1_360px]">
           <Donut
             size={170}
             segments={[
               { label: "Plačano", value: paidCount, color: PALETTE[2], display: String(paidCount) },
-              { label: "Ni plačano", value: rows.length - paidCount, color: PALETTE[1], display: String(rows.length - paidCount) },
+              { label: "Za izplačilo", value: due.length, color: PALETTE[1], display: String(due.length) },
+              { label: "Dogodek še prihaja", value: ahead.length, color: PALETTE[5], display: String(ahead.length) },
             ]}
             center={String(rows.length)}
             sub="vnosov"
@@ -145,7 +170,48 @@ export function StudentsWorkspace({
         </Panel>
       </ChartRow>
 
-      <LedgerGrid table="students" rows={rows} setRows={setRows} columns={columns} addLabel="Vpiši delo študenta" onAdd={() => setAdding(true)} highlight={highlight} />
+      <LedgerGrid
+        table="students"
+        title="Za izplačilo"
+        note={
+          due.length
+            ? sectionNote(due, dueWithoutAmount ? `${dueWithoutAmount} brez zneska` : null)
+            : "dogodek je že bil, študent še ni plačan"
+        }
+        empty="Vsi študenti za opravljene dogodke so plačani."
+        rows={[...rows].sort(byDate(-1))}
+        setRows={setRows}
+        columns={columns}
+        visible={isDue}
+        highlight={highlight}
+      />
+
+      <LedgerGrid
+        table="students"
+        title="Prihajajoči dogodki"
+        note={ahead.length ? sectionNote(ahead) : "plačilo pride na vrsto po dogodku"}
+        empty="Ni prihajajočih dogodkov s študenti."
+        rows={[...rows].sort(byDate(-1))}
+        setRows={setRows}
+        columns={columns}
+        visible={isAhead}
+        highlight={highlight}
+        addLabel="Vpiši delo študenta"
+        onAdd={() => setAdding(true)}
+      />
+
+      <LedgerGrid
+        table="students"
+        title="Plačano"
+        collapsed
+        note={paid.length ? sectionNote(paid) : undefined}
+        empty="Ni še plačanih vnosov."
+        rows={[...rows].sort(byDate(-1))}
+        setRows={setRows}
+        columns={columns}
+        visible={isPaid}
+        highlight={highlight}
+      />
 
       <FormDialog
         open={adding}

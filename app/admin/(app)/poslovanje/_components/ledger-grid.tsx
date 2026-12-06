@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, LoaderCircle, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronRight, LoaderCircle, Plus, Trash2 } from "lucide-react";
 import { useState, useTransition, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { toast } from "sonner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -42,11 +42,18 @@ type Props<R extends GridRow> = {
   rows: R[];
   setRows: Dispatch<SetStateAction<R[]>>;
   columns: GridColumn<R>[];
-  addLabel: string;
-  onAdd: () => void;
+  /** Without both, the grid has no add button (a second grid on the same rows, say). */
+  addLabel?: string;
+  onAdd?: () => void;
   visible?: (row: R) => boolean;
   toolbar?: ReactNode;
   highlight?: number | null;
+  /** Section heading when one table is split into several grids (Študenti: za izplačilo / prihajajoči / plačano). */
+  title?: ReactNode;
+  note?: ReactNode;
+  empty?: string;
+  /** A titled section that starts closed and opens like an accordion (closed, already paid rows). */
+  collapsed?: boolean;
 };
 
 const toneClass: Record<Tone, string> = {
@@ -72,7 +79,8 @@ export function rowCountLabel(n: number) {
 }
 
 // Spreadsheet-style table: every cell saves on its own as soon as it changes.
-export function LedgerGrid<R extends GridRow>({ table, rows, setRows, columns, addLabel, onAdd, visible, toolbar, highlight }: Props<R>) {
+export function LedgerGrid<R extends GridRow>({ table, rows, setRows, columns, addLabel, onAdd, visible, toolbar, highlight, title, note, empty, collapsed = false }: Props<R>) {
+  const [open, setOpen] = useState(!collapsed);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [saving, setSaving] = useState(0);
@@ -118,6 +126,31 @@ export function LedgerGrid<R extends GridRow>({ table, rows, setRows, columns, a
 
   return (
     <div className="flex flex-col gap-3">
+      {title && !collapsed && (
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 className="m-0 font-display text-[24px] leading-tight">{title}</h2>
+          {note && <span className="text-sm text-adm-muted">{note}</span>}
+        </div>
+      )}
+      {title && collapsed && (
+        <h2 className="m-0">
+          <button
+            type="button"
+            onClick={() => setOpen((current) => !current)}
+            aria-expanded={open}
+            className="group flex w-full flex-wrap items-baseline gap-x-3 gap-y-1 rounded-[14px] border border-adm-line bg-adm-card px-4 py-3 text-left transition-colors hover:border-adm-soft"
+          >
+            <motion.span animate={{ rotate: open ? 90 : 0 }} transition={{ duration: 0.2 }} className="self-center text-adm-muted">
+              <ChevronRight className="size-5" />
+            </motion.span>
+            <span className="font-display text-[24px] leading-tight">{title}</span>
+            {note && <span className="text-sm font-normal text-adm-muted">{note}</span>}
+            <span className="ml-auto self-center text-sm font-normal text-adm-muted group-hover:text-adm-ink">{open ? "Skrij" : "Prikaži"}</span>
+          </button>
+        </h2>
+      )}
+      {open && (
+      <>
       <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
         <div className="no-scrollbar -mx-4 flex min-w-0 max-w-[100vw] gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0 [&>button]:shrink-0 [&>button]:whitespace-nowrap">{toolbar}</div>
         <div className="flex items-center gap-4 text-xs text-adm-muted">
@@ -227,9 +260,13 @@ export function LedgerGrid<R extends GridRow>({ table, rows, setRows, columns, a
             </AnimatePresence>
           </TableBody>
         </Table>
-        {shown.length === 0 && <p className="m-0 px-4 py-10 text-center text-sm text-adm-muted">Ni vrstic za ta pogled.</p>}
+        {shown.length === 0 && <p className="m-0 px-4 py-10 text-center text-sm text-adm-muted">{empty ?? "Ni vrstic za ta pogled."}</p>}
       </div>
 
+      </>
+      )}
+
+      {addLabel && onAdd && (
       <motion.button
         type="button"
         onClick={onAdd}
@@ -238,6 +275,7 @@ export function LedgerGrid<R extends GridRow>({ table, rows, setRows, columns, a
       >
         <Plus className="size-4" /> {addLabel}
       </motion.button>
+      )}
     </div>
   );
 }
