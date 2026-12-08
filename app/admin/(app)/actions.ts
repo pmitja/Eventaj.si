@@ -10,6 +10,7 @@ import { getLists } from "@/lib/db/ledger";
 import { dropInquiryFromLedger, syncInquiryNoteToLedger, syncInquiryToLedger } from "@/lib/db/ledger-sync";
 import { setOfferSent } from "@/lib/db/offers";
 import { standingTable } from "@/content/eventaj/equipment";
+import { PHOTOGRAPHER_FULL_DAY } from "@/content/eventaj/photographer";
 import { NO_DELIVERY, splitPeople } from "@/lib/ledger/lists";
 import { serviceForInquiry, tableRental } from "@/lib/offers/services";
 import { formatSlovenianDate } from "@/lib/slovenian-date";
@@ -35,7 +36,7 @@ export async function removeInquiry(id: number) {
 }
 
 export type ManualInquiryInput = {
-  type: "basic" | "360" | "both" | "tables";
+  type: "basic" | "360" | "both" | "photographer" | "tables";
   name: string;
   email: string;
   phone: string;
@@ -58,20 +59,22 @@ export async function addManualInquiry(input: ManualInquiryInput) {
     if (!name) throw new Error("Manjka ime stranke");
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("E-naslov ni veljaven");
     if (input.date && !/^\d{4}-\d{2}-\d{2}$/.test(input.date)) throw new Error("Datum ni veljaven");
-    if (!["basic", "360", "both", "tables"].includes(input.type)) throw new Error("Neznana storitev");
+    if (!["basic", "360", "both", "photographer", "tables"].includes(input.type)) throw new Error("Neznana storitev");
 
     const tables = input.type === "tables";
     const tableCount = Math.round(Number(input.tableCount));
     if (tables && !(tableCount >= 1 && tableCount <= tableRental.maxTables)) {
       throw new Error(`Število miz mora biti med 1 in ${tableRental.maxTables}`);
     }
+    // Photography can be booked for a full day, as on the inquiry form.
+    const fullDay = input.type === "photographer" && input.hours === PHOTOGRAPHER_FULL_DAY;
     const hours = Math.round(Number(input.hours));
-    if (!tables && !(hours >= 1 && hours <= 12)) throw new Error("Trajanje mora biti med 1 in 12 ur");
+    if (!tables && !fullDay && !(hours >= 1 && hours <= 12)) throw new Error("Trajanje mora biti med 1 in 12 ur");
 
     const formData: StoredFormData = {
       source: "manual",
       type: input.type === "tables" ? "equipment" : input.type,
-      hours: tables ? "1 dan" : String(hours),
+      hours: tables ? "1 dan" : fullDay ? PHOTOGRAPHER_FULL_DAY : String(hours),
       name,
       email,
       phone: input.phone.trim(),

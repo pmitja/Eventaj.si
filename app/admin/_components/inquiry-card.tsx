@@ -8,7 +8,7 @@ import { markOfferSent, removeInquiry } from "../(app)/actions";
 import { albumColorLabels, albumSizeLabels } from "@/content/eventaj/album-pricing";
 import type { InquiryWithOffers, OfferSummary } from "@/lib/db/inquiries";
 import { formatEur } from "@/lib/offers/pricing";
-import { serviceForInquiry, services, type BoothService } from "@/lib/offers/services";
+import { offerServiceLabel, serviceForInquiry, services, type EventService } from "@/lib/offers/services";
 import { formatSlovenianDate } from "@/lib/slovenian-date";
 import { cn } from "@/lib/utils";
 import { EventDetailsPanel } from "./event-details-panel";
@@ -320,7 +320,9 @@ export function InquiryDetails({ inquiry, onGenerate, crewLists, dayInfo, varian
                 key={offer.id}
                 offer={offer}
                 otherService={
-                  offer.service && offer.service !== serviceForInquiry(data) && offer.service in services ? services[offer.service as BoothService].label : null
+                  offer.service && offer.service !== serviceForInquiry(data) && (offer.service in services || offer.service === "photographer")
+                    ? offerServiceLabel(offer.service as EventService)
+                    : null
                 }
               />
             ))}

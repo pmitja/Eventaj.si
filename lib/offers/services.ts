@@ -263,13 +263,21 @@ export function showsInCalendar(data: { type: string; equipmentSummary?: string 
   return service !== null && service !== "photographer";
 }
 
+export type EventService = BoothService | "photographer";
+
+/** Booths and photography are offered for an event, so an inquiry for one may get an offer for another. */
+export function isEventService(service: OfferService): service is EventService {
+  return isBoothService(service) || service === "photographer";
+}
+
 /**
- * The service an offer is made for. A booth inquiry may be offered any booth (the client can ask for the
- * 360° Booth or the combo after an offer for the Photo Booth); other inquiries keep their own service.
+ * The service an offer is made for. A booth or photography inquiry may be offered any booth or photography
+ * (the client can ask for the 360° Booth or a photographer after an offer for the Photo Booth); table
+ * rentals keep their own service.
  */
 export function offerServiceFor(inquiryService: OfferService | null, requested: OfferService): OfferService | null {
   if (!inquiryService) return null;
-  return isBoothService(inquiryService) && isBoothService(requested) ? requested : inquiryService;
+  return isEventService(inquiryService) && isEventService(requested) ? requested : inquiryService;
 }
 
 /** Reads "Stoječa barska miza: 6, Črn prt" from the inquiry's equipment summary. */

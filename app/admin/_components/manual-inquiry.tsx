@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { PHOTOGRAPHER_FULL_DAY } from "@/content/eventaj/photographer";
 import type { InquiryWithOffers } from "@/lib/db/inquiries";
 import { addManualInquiry, type ManualInquiryInput } from "../(app)/actions";
 import { FormDialog, type FieldSpec, type FormValues } from "./form-dialog";
@@ -14,11 +15,14 @@ const SERVICES = [
   { value: "basic", label: "Photo Booth" },
   { value: "360", label: "360° Booth" },
   { value: "both", label: "Photo + 360°" },
+  { value: "photographer", label: "Fotografiranje" },
   { value: "tables", label: "Mize" },
 ];
 
 const isTables = (values: FormValues) => values.type === "tables";
-const isBooth = (values: FormValues) => !isTables(values);
+const isPhotographer = (values: FormValues) => values.type === "photographer";
+const isBooth = (values: FormValues) => !isTables(values) && !isPhotographer(values);
+const isEvent = (values: FormValues) => !isTables(values);
 
 const fields: FieldSpec[] = [
   { key: "type", label: "Storitev", kind: "seg", wide: true, options: SERVICES },
@@ -28,7 +32,14 @@ const fields: FieldSpec[] = [
   { key: "date", label: "Datum dogodka", kind: "date" },
   { key: "location", label: "Lokacija", kind: "text", wide: true, placeholder: "Kraj ali prizorišče" },
   { key: "hours", label: "Trajanje", kind: "seg", options: ["2", "3", "4", "5", "6"].map((h) => ({ value: h, label: `${h} h` })), initial: "3", when: isBooth },
-  { key: "eventType", label: "Vrsta dogodka", kind: "text", placeholder: "Poroka, rojstni dan …", when: isBooth },
+  {
+    key: "photoHours",
+    label: "Trajanje fotografiranja",
+    kind: "seg",
+    options: [{ value: "2", label: "2 uri" }, { value: "4", label: "4 ure" }, { value: PHOTOGRAPHER_FULL_DAY, label: "Cel dan" }],
+    when: isPhotographer,
+  },
+  { key: "eventType", label: "Vrsta dogodka", kind: "text", placeholder: "Poroka, rojstni dan …", when: isEvent },
   { key: "tableCount", label: "Št. miz", kind: "number", required: true, placeholder: "npr. 6", when: isTables },
   { key: "tablecloth", label: "Prti", kind: "seg", options: ["Bel prt", "Črn prt", "Beli in črni prti"], when: isTables },
   { key: "fulfillment", label: "Prevzem", kind: "seg", wide: true, options: ["Dostava", "Osebni prevzem"], when: isTables },
@@ -51,7 +62,7 @@ export function ManualInquiryButton({ onActiveView }: { onActiveView: boolean })
       phone: values.phone,
       date: values.date,
       location: values.location,
-      hours: tables ? "" : values.hours,
+      hours: tables ? "" : isPhotographer(values) ? values.photoHours : values.hours,
       eventType: tables ? "" : values.eventType,
       tableCount: tables ? values.tableCount : "",
       tablecloth: tables ? values.tablecloth : "",

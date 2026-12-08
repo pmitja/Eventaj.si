@@ -10,12 +10,14 @@ import { buildOfferVariants, defaultPricePerKm, formatEur, type PackageHours } f
 import type { OfferOptions } from "@/lib/offers/schema";
 import {
   isBoothService,
+  isEventService,
+  offerServiceLabel,
   photographerPackageFromHours,
   serviceForInquiry,
   services,
   tableRental,
   tableSelectionFromInquiry,
-  type BoothService,
+  type EventService,
   type OfferService,
 } from "@/lib/offers/services";
 import { CustomItemsEditor } from "./custom-items-editor";
@@ -23,11 +25,17 @@ import { OfferFormFields } from "./offer-form-fields";
 import { OfferItemsEditor } from "./offer-items-editor";
 import { OfferResult, type GeneratedOffer } from "./offer-result";
 
-const boothChoices: { value: BoothService; label: string }[] = [
+const serviceChoices: { value: EventService; label: string }[] = [
   { value: "photo", label: services.photo.label },
   { value: "360", label: services["360"].label },
   { value: "combo", label: "Photo + 360° (combo)" },
+  { value: "photographer", label: "Fotografiranje" },
 ];
+
+/** Quick-add custom lines; photography has none. */
+function presetsFor(service: OfferService) {
+  return isBoothService(service) ? services[service].presets : [];
+}
 
 /** The album the inquiry asked for, or none when the service has no album. */
 function albumFor(inquiry: InquiryWithOffers, service: OfferService): Pick<OfferOptions, "albumSize" | "albumColor"> {
@@ -87,10 +95,11 @@ export function OfferDialog({ inquiry, onClose }: Props) {
   const update = <K extends keyof OfferOptions>(key: K, value: OfferOptions[K]) =>
     setOptions((current) => ({ ...current, [key]: value }));
 
-  // A booth inquiry can be offered another booth, e.g. when the client asks for the 360° Booth after a Photo Booth offer.
+  // A booth or photography inquiry can be offered another of them, e.g. when the client asks for the
+  // 360° Booth or a photographer after a Photo Booth offer.
   const inquiryService = serviceForInquiry(inquiry.formData);
-  const boothInquiry = inquiryService !== null && isBoothService(inquiryService) ? inquiryService : null;
-  const changeService = (service: BoothService) => {
+  const eventInquiry = inquiryService !== null && isEventService(inquiryService) ? inquiryService : null;
+  const changeService = (service: EventService) => {
     if (service === options.service) return;
     setPrefillNotes([]);
     setOptions((current) => ({
@@ -99,10 +108,10 @@ export function OfferDialog({ inquiry, onClose }: Props) {
       ...albumFor(inquiry, service),
       // Edited lines belong to the old service's items.
       itemOverrides: {},
-      // Drop presets that only fit the other booth; keep the admin's own lines.
+      // Drop presets that only fit the other service; keep the admin's own lines.
       customItems: current.customItems.filter((item) => {
-        const isPreset = boothChoices.some((choice) => services[choice.value].presets.some((p) => p.description === item.description));
-        return !isPreset || services[service].presets.some((p) => p.description === item.description);
+        const isPreset = serviceChoices.some((choice) => presetsFor(choice.value).some((p) => p.description === item.description));
+        return !isPreset || presetsFor(service).some((p) => p.description === item.description);
       }),
     }));
   };
@@ -182,11 +191,11 @@ export function OfferDialog({ inquiry, onClose }: Props) {
           <OfferResult offer={result} onAnother={() => setResult(null)} />
         ) : (
           <form onSubmit={submit} className="mt-5 space-y-5">
-            {boothInquiry && (
+            {eventInquiry && (
               <div>
                 <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-adm-muted">Storitev ponudbe</span>
                 <div className="flex flex-wrap gap-1.5">
-                  {boothChoices.map((choice) => (
+                  {serviceChoices.map((choice) => (
                     <button
                       key={choice.value}
                       type="button"
@@ -196,13 +205,13 @@ export function OfferDialog({ inquiry, onClose }: Props) {
                       }`}
                     >
                       {choice.label}
-                      {choice.value === boothInquiry && <span className="opacity-60"> · izbrala stranka</span>}
+                      {choice.value === eventInquiry && <span className="opacity-60"> · izbrala stranka</span>}
                     </button>
                   ))}
                 </div>
-                {options.service !== boothInquiry && isBoothService(options.service) && (
+                {options.service !== eventInquiry && (
                   <p className="mt-1.5 text-xs text-adm-muted">
-                    Stranka je v obrazcu izbrala {services[boothInquiry].label}, ponudba bo za {services[options.service].label}.
+                    Stranka je v obrazcu izbrala {offerServiceLabel(eventInquiry)}, ponudba bo za {offerServiceLabel(options.service)}.
                   </p>
                 )}
               </div>
@@ -231,7 +240,7 @@ export function OfferDialog({ inquiry, onClose }: Props) {
                 {variantIndex === 0 && (
                   <CustomItemsEditor
                     items={options.customItems}
-                    presets={isBoothService(options.service) ? services[options.service].presets : []}
+                    presets={presetsFor(options.service)}
                     onChange={(value) => update("customItems", value)}
                   />
                 )}
