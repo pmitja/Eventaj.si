@@ -10,6 +10,7 @@ import { buildOfferVariants, defaultPricePerKm, formatEur, type PackageHours } f
 import type { OfferOptions } from "@/lib/offers/schema";
 import {
   isBoothService,
+  photographerPackageFromHours,
   serviceForInquiry,
   services,
   tableRental,
@@ -45,6 +46,8 @@ function initialOptions(inquiry: InquiryWithOffers): OfferOptions {
   return {
     service,
     hours: packageHours,
+    photoPackage: photographerPackageFromHours(data.hours),
+    photoComparePackage: "",
     eventDate: data.date ?? "",
     extraHours: Math.max(hours - 4, 0),
     days: 1,

@@ -5,7 +5,18 @@ import { getOffer, insertOffer, nextOfferNumber } from "@/lib/db/offers";
 import { formatNumericSlovenianDate, getSlovenianDateString } from "@/lib/slovenian-date";
 import { buildOfferVariants, daysLabel, type PackageHours } from "./pricing";
 import { buildOfferSystemPrompt, buildOfferUserPrompt } from "./prompt";
-import { offerServiceFor, serviceForInquiry, services, tableRental, type BoothService, type OfferService, type ServicePackage } from "./services";
+import {
+  isBoothService,
+  offerServiceFor,
+  offerServiceLabel,
+  photographerOffer,
+  serviceForInquiry,
+  services,
+  tableRental,
+  type BoothService,
+  type OfferService,
+  type ServicePackage,
+} from "./services";
 import { claudeClient, MODEL, OfferGenerationError } from "./claude";
 import { offerContentSchema, type OfferOptions } from "./schema";
 
@@ -19,7 +30,9 @@ export function describeInquiry(formData: StoredFormData, createdAt: string, ser
     `E-pošta: ${formData.email}`,
     `Telefon: ${formData.phone}`,
     `Storitev: ${serviceLabel}`,
-    formData.type === "equipment" ? `Trajanje: ${formData.hours}` : `Trajanje (izbrano v obrazcu): ${formData.hours} h`,
+    formData.type === "equipment"
+      ? `Trajanje: ${formData.hours}`
+      : `Trajanje (izbrano v obrazcu): ${formData.hours}${Number(formData.hours) ? " h" : ""}`,
     formData.eventType ? `Vrsta dogodka: ${formData.eventType}` : "",
     `Datum dogodka: ${formatNumericSlovenianDate(formData.date)}`,
     `Lokacija: ${formData.location || "ni navedena"}`,
@@ -35,7 +48,7 @@ export function describeInquiry(formData: StoredFormData, createdAt: string, ser
 }
 
 export function serviceLabel(service: OfferService) {
-  return service === "tables" ? tableRental.label : services[service].label;
+  return offerServiceLabel(service);
 }
 
 /** Tells Claude the offer is for another booth than the one picked in the inquiry form, or "" when it is the same. */
@@ -59,6 +72,21 @@ function describePackages(service: BoothService, options: OfferOptions) {
   return names.length > 1 ? `dve možnosti za primerjavo: ${names.join(" ALI ")}${days}` : `${names[0]}${days}`;
 }
 
+function describePhotographerPackages(options: OfferOptions) {
+  const keys = options.photoComparePackage && options.photoComparePackage !== options.photoPackage
+    ? [options.photoPackage, options.photoComparePackage]
+    : [options.photoPackage];
+  const names = keys.map((key) => photographerOffer.packages[key].name);
+  const days = options.days > 1 ? `, za vsak dan (${daysLabel(options.days)})` : "";
+  return names.length > 1 ? `dve možnosti za primerjavo: ${names.join(" ALI ")}${days}` : `${names[0]}${days}`;
+}
+
+function packageName(service: OfferService, options: OfferOptions) {
+  if (service === "tables") return `${tableRental.name}: ${options.tableCount} × ${tableRental.unitPrice} €`;
+  if (service === "photographer") return describePhotographerPackages(options);
+  return describePackages(service, options);
+}
+
 function addDays(dateString: string, days: number) {
   const [year, month, day] = dateString.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day + days));
@@ -72,12 +100,13 @@ export async function generateOffer(inquiryId: number, options: OfferOptions) {
   const inquiryService = serviceForInquiry(inquiry.formData);
   const service = offerServiceFor(inquiryService, options.service);
   if (!inquiryService || !service) {
-    throw new OfferGenerationError("Ponudbo je mogoče generirati samo za Photo Booth, 360° Booth, kombinacijo obeh ali stoječe mize");
+    throw new OfferGenerationError("Ponudbo je mogoče generirati samo za Photo Booth, 360° Booth, kombinacijo obeh, fotografiranje ali stoječe mize");
   }
-  const hasAlbum = service !== "tables" && services[service].hasAlbum;
+  const hasAlbum = isBoothService(service) && services[service].hasAlbum;
   options = { ...options, service, eventDate: inquiry.formData.date ?? "", ...(hasAlbum ? {} : { albumSize: "", albumColor: "" }) };
 
   if (service === "tables") options = { ...options, days: 1, compareHours: "" };
+  if (service === "photographer") options = { ...options, compareHours: "", qrGalleryPromo: false };
   const draftVariants = buildOfferVariants(options);
   const date = getSlovenianDateString();
   const validUntil = addDays(date, options.validityDays);
@@ -101,9 +130,7 @@ export async function generateOffer(inquiryId: number, options: OfferOptions) {
           validUntil: formatNumericSlovenianDate(validUntil),
           days: options.days,
           variants: draftVariants,
-          packageName: service === "tables"
-            ? `${tableRental.name}: ${options.tableCount} × ${tableRental.unitPrice} €`
-            : describePackages(service, options),
+          packageName: packageName(service, options),
           instructions: options.instructions,
         }),
       },

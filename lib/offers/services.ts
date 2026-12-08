@@ -1,9 +1,10 @@
 import { standingTable } from "@/content/eventaj/equipment";
+import { PHOTOGRAPHER_FULL_DAY, photographerExtraHourPrice, photographerPackages, photographerQrLivePrice } from "@/content/eventaj/photographer";
 import { photoBoothQrGalleryPrice, qrGalleryPrice } from "@/content/eventaj/qr-gallery-pricing";
 import { toDateKey } from "@/lib/slovenian-date";
 
 export type BoothService = "photo" | "360" | "combo";
-export type OfferService = BoothService | "tables";
+export type OfferService = BoothService | "tables" | "photographer";
 export type PackageHours = "2" | "3" | "4";
 
 export type ServicePackage = {
@@ -195,16 +196,71 @@ export const tableRental = {
   ],
 };
 
+export type PhotographerPackageKey = "2" | "4" | "day";
+
+export type PhotographerPackage = { name: string; shortName: string; price: number; included: string[] };
+
+const photographerKeys: Record<(typeof photographerPackages)[number]["hours"], PhotographerPackageKey> = {
+  "2": "2",
+  "4": "4",
+  [PHOTOGRAPHER_FULL_DAY]: "day",
+};
+
+/** Event photography. Prices come from the /fotografiranje-dogodkov content, so the page and offers always match. */
+export const photographerOffer = {
+  label: "Fotografiranje dogodka",
+  subtitle: "Fotografiranje dogodka z urejanjem fotografij",
+  extraHourPrice: photographerExtraHourPrice,
+  qrLivePrice: photographerQrLivePrice,
+  qrLiveItem: "Fotografije takoj prek QR kode (gostje jih vidijo že med dogodkom)",
+  packages: Object.fromEntries(photographerPackages.map((pkg) => {
+    const key = photographerKeys[pkg.hours];
+    return [key, {
+      name: key === "day" ? "Fotografiranje dogodka – cel dan" : `Fotografiranje dogodka (${pkg.name})`,
+      shortName: key === "day" ? "Cel dan" : pkg.name,
+      price: pkg.price,
+      included: [
+        key === "day"
+          ? "celodnevno fotografiranje dogodka"
+          : `fotografiranje dogodka v trajanju ${pkg.name} (možnost podaljšanja za ${photographerExtraHourPrice} € na dodatno uro)`,
+        "urejanje fotografij, vključeno v ceno",
+        "urejene fotografije z rojstnih dni, poslovnih in športnih dogodkov še isti dan, s porok v 5–8 dneh",
+      ],
+    }];
+  })) as Record<PhotographerPackageKey, PhotographerPackage>,
+};
+
+export const photographerPackageKeys = ["2", "4", "day"] as const satisfies readonly PhotographerPackageKey[];
+
+/** The photographer package an inquiry asked for ("2", "4" or "Cel dan" in the form). */
+export function photographerPackageFromHours(hours = ""): PhotographerPackageKey {
+  return photographerKeys[hours as keyof typeof photographerKeys] ?? (Number(hours) >= 4 ? "4" : "2");
+}
+
 export function isBoothService(service: OfferService): service is BoothService {
-  return service !== "tables";
+  return service === "photo" || service === "360" || service === "combo";
+}
+
+/** Label of any offer service, e.g. for the note that the offer is for another service than the inquiry. */
+export function offerServiceLabel(service: OfferService) {
+  if (service === "tables") return tableRental.label;
+  if (service === "photographer") return photographerOffer.label;
+  return services[service].label;
 }
 
 export function serviceForInquiry(data: { type: string; equipmentSummary?: string }): OfferService | null {
+  if (data.type === "photographer") return "photographer";
   if (data.type === "basic") return "photo";
   if (data.type === "360") return "360";
   if (data.type === "both") return "combo";
   if (data.type === "equipment" && data.equipmentSummary?.includes(standingTable.name)) return "tables";
   return null;
+}
+
+/** Koledar shows booths and table rentals only; photography gets offers but stays out of it. */
+export function showsInCalendar(data: { type: string; equipmentSummary?: string }) {
+  const service = serviceForInquiry(data);
+  return service !== null && service !== "photographer";
 }
 
 /**

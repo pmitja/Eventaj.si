@@ -3,7 +3,7 @@ import { requireAdminPage } from "@/lib/admin-auth";
 import { listAbsences } from "@/lib/db/absences";
 import { listLedgerEventForms } from "@/lib/db/event-details";
 import { listConfirmedEvents, listInquiries } from "@/lib/db/inquiries";
-import { serviceForInquiry } from "@/lib/offers/services";
+import { showsInCalendar } from "@/lib/offers/services";
 import { toDateKey } from "@/lib/slovenian-date";
 import type { OpenInquiry } from "./_components/calendar-entries";
 import { getLists, listDoneEvents, listTableRentalEvents } from "@/lib/db/ledger";
@@ -26,7 +26,7 @@ export default async function CalendarPage() {
   // visible before it is confirmed. Only what the calendar needs goes to the browser.
   const inquiries: OpenInquiry[] = allInquiries.flatMap((inquiry) => {
     const date = toDateKey(inquiry.formData.date);
-    if (inquiry.status !== "new" || !date || !serviceForInquiry(inquiry.formData)) return [];
+    if (inquiry.status !== "new" || !date || !showsInCalendar(inquiry.formData)) return [];
     return [{ id: inquiry.id, date, name: inquiry.formData.name, type: inquiry.formData.type, location: inquiry.formData.location ?? "" }];
   });
   // Who can be marked away: the single names in Izvedba dogodka ("Jan + Mitja" → Jan, Mitja), not Študenti.

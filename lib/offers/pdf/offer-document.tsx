@@ -3,7 +3,7 @@ import type { Offer } from "@/lib/db/offers";
 import { formatNumericSlovenianDate } from "@/lib/slovenian-date";
 import { cancellationPolicy, company } from "../company";
 import { formatEur } from "../pricing";
-import { isBoothService, services, tableRental } from "../services";
+import { isBoothService, photographerOffer, services, tableRental } from "../services";
 import { Bullets, MetaCell, Party, PriceNote, PriceTable, Section } from "./offer-parts";
 import { RichText } from "./rich-text";
 import { logoPath, styles } from "./styles";
@@ -12,12 +12,26 @@ export function OfferDocument({ offer }: { offer: Offer }) {
   const { content, variants, options } = offer;
   const compared = variants.length > 1;
   const service = isBoothService(options.service) ? services[options.service] : null;
-  const pkg = service?.packages[options.hours] ?? { name: tableRental.name, included: tableRental.included };
+  const photographer = options.service === "photographer";
+  const pkg: { name: string; included: string[]; parts?: { name: string; included: string[] }[] } = service?.packages[options.hours]
+    ?? (photographer
+      ? photographerOffer.packages[options.photoPackage ?? "2"]
+      : { name: tableRental.name, included: tableRental.included });
+  const subtitle = service?.subtitle ?? (photographer ? photographerOffer.subtitle : tableRental.subtitle);
   const event = content.dogodek;
   const validUntil = formatNumericSlovenianDate(options.validUntil);
   const theme = content.tema.trim();
   // With compared packages the description covers all of them, so it is titled by the booth, not a package.
-  const boothNames = options.service === "combo" ? [services.photo.label, services["360"].label] : [service?.label ?? ""];
+  const boothNames = options.service === "combo"
+    ? [services.photo.label, services["360"].label]
+    : [service?.label ?? (photographer ? photographerOffer.label : "")];
+  const perDay = (options.days ?? 1) > 1 ? " na dan" : "";
+  const priceNote = service
+    ? `Morebitno podaljšanje najema: ${formatEur(service.extraHourPrice)} za vsako dodatno uro${perDay}.`
+    : photographer
+      ? `Morebitno podaljšanje fotografiranja: ${formatEur(photographerOffer.extraHourPrice)} za vsako dodatno uro${perDay}.`
+      : `Cena najema znaša ${formatEur(tableRental.unitPrice)} na mizo za en dan.`;
+  const conditionsTitle = service ? "Prostorski in tehnični pogoji" : photographer ? "Pogoji izvedbe" : "Prevzem in dostava";
   const descriptions = ("parts" in pkg && pkg.parts ? pkg.parts : [pkg]).map((part, index) => {
     // Offers created before combo support have no opis_storitve_360.
     const written = index === 0 ? content.opis_storitve : content.opis_storitve_360 ?? [];
@@ -35,7 +49,7 @@ export function OfferDocument({ offer }: { offer: Offer }) {
           <Image src={logoPath} style={styles.logo} />
           <View style={styles.headerRight}>
             <Text style={styles.title}>PONUDBA</Text>
-            <Text style={styles.subtitle}>{service?.subtitle ?? tableRental.subtitle}</Text>
+            <Text style={styles.subtitle}>{subtitle}</Text>
           </View>
         </View>
 
@@ -79,13 +93,9 @@ export function OfferDocument({ offer }: { offer: Offer }) {
             total={variant.total}
           />
         ))}
-        <PriceNote
-          note={service
-            ? `Morebitno podaljšanje najema: ${formatEur(service.extraHourPrice)} za vsako dodatno uro${(options.days ?? 1) > 1 ? " na dan" : ""}.`
-            : `Cena najema znaša ${formatEur(tableRental.unitPrice)} na mizo za en dan.`}
-        />
+        <PriceNote note={priceNote} />
 
-        <Section title={numbered(!service ? "Prevzem in dostava" : "Prostorski in tehnični pogoji")}>
+        <Section title={numbered(conditionsTitle)}>
           <Bullets items={content.tehnicni_pogoji} />
         </Section>
 

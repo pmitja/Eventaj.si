@@ -1,8 +1,15 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { qrGalleryPromoPrice } from "@/lib/offers/pricing";
-import { isBoothService, services, tableRental, type ServiceConfig } from "@/lib/offers/services";
+import { formatEur, qrGalleryPromoPrice } from "@/lib/offers/pricing";
+import {
+  isBoothService,
+  photographerOffer,
+  photographerPackageKeys,
+  services,
+  tableRental,
+  type ServiceConfig,
+} from "@/lib/offers/services";
 import type { OfferOptions } from "@/lib/offers/schema";
 
 type Props = {
@@ -84,6 +91,62 @@ function TableFields({ options, update }: Props) {
         />
       </Field>
     </div>
+  );
+}
+
+function PhotographerFields({ options, update }: Props) {
+  const label = (key: (typeof photographerPackageKeys)[number]) => {
+    const pkg = photographerOffer.packages[key];
+    return `${pkg.shortName} · ${formatEur(pkg.price).replace(",00", "")}`;
+  };
+  return (
+    <>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Paket">
+          <Segmented
+            value={options.photoPackage}
+            onChange={(value) => update("photoPackage", value)}
+            options={photographerPackageKeys.map((key) => ({ value: key, label: label(key) }))}
+          />
+        </Field>
+        <Field label="Primerjaj s paketom">
+          <Segmented
+            value={options.photoComparePackage === options.photoPackage ? "" : options.photoComparePackage}
+            onChange={(value) => update("photoComparePackage", value)}
+            options={[
+              { value: "" as const, label: "Brez" },
+              ...photographerPackageKeys
+                .filter((key) => key !== options.photoPackage)
+                .map((key) => ({ value: key, label: label(key) })),
+            ]}
+          />
+        </Field>
+        <Field label="Število dni (paket in prevoz za vsak dan)">
+          <input
+            type="number"
+            min={1}
+            max={7}
+            value={options.days}
+            onChange={(event) => update("days", Math.min(7, Math.max(1, Number(event.target.value) || 1)))}
+            className={inputClass}
+          />
+        </Field>
+        <Field label={`Dodatne ure na dan (${photographerOffer.extraHourPrice} €/h)`}>
+          <input
+            type="number"
+            min={0}
+            max={12}
+            value={options.extraHours}
+            onChange={(event) => update("extraHours", Math.max(0, Number(event.target.value) || 0))}
+            className={inputClass}
+          />
+        </Field>
+      </div>
+
+      <Check checked={options.qrGallery} onChange={(value) => update("qrGallery", value)}>
+        Fotografije takoj prek QR kode (+{photographerOffer.qrLivePrice} €)
+      </Check>
+    </>
   );
 }
 
@@ -177,7 +240,8 @@ function BoothFields({ options, update, service }: Props & { service: ServiceCon
 }
 
 export function OfferFormFields({ options, update, prefill }: Props & { prefill?: PrefillState }) {
-  const isTables = !isBoothService(options.service);
+  const isTables = options.service === "tables";
+  const isPhotographer = options.service === "photographer";
   const noDistance = options.locationUnknown || options.pickup;
   return (
     <>
@@ -223,7 +287,9 @@ export function OfferFormFields({ options, update, prefill }: Props & { prefill?
 
       {isBoothService(options.service)
         ? <BoothFields options={options} update={update} service={services[options.service]} />
-        : <TableFields options={options} update={update} />}
+        : isPhotographer
+          ? <PhotographerFields options={options} update={update} />
+          : <TableFields options={options} update={update} />}
 
       <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
         <div className="space-y-4">
@@ -254,10 +320,14 @@ export function OfferFormFields({ options, update, prefill }: Props & { prefill?
             rows={3}
             value={options.instructions}
             onChange={(event) => update("instructions", event.target.value)}
-            placeholder={isTables ? "npr. 25. 10. je tudi prost, opozori, da sta oba datuma nedelja" : "npr. naročnik je OŠ Lenart, dogodek 17.00–21.00, tema noč čarovnic"}
+            placeholder={isTables
+              ? "npr. 25. 10. je tudi prost, opozori, da sta oba datuma nedelja"
+              : isPhotographer
+                ? "npr. poroka, obred ob 14.00 v cerkvi, nato fotografiranje para in svatov"
+                : "npr. naročnik je OŠ Lenart, dogodek 17.00–21.00, tema noč čarovnic"}
             className={inputClass}
           />
-          {prefill && !isTables && (
+          {prefill && !isTables && !isPhotographer && (
             <div className="mt-2 space-y-2">
               <button
                 type="button"

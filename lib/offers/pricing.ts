@@ -1,7 +1,16 @@
 import { albumColorLabels, getAlbumPrice, type AlbumColor, type AlbumSize } from "@/content/eventaj/album-pricing";
-import { servicesForDate, tableclothLabels, tableRental, type OfferService, type PackageHours, type TableclothColor } from "./services";
+import {
+  photographerOffer,
+  servicesForDate,
+  tableclothLabels,
+  tableRental,
+  type OfferService,
+  type PackageHours,
+  type PhotographerPackageKey,
+  type TableclothColor,
+} from "./services";
 
-export type { OfferService, PackageHours } from "./services";
+export type { OfferService, PackageHours, PhotographerPackageKey } from "./services";
 
 export const defaultPricePerKm = 0.4;
 /** Booths: transport is free up to this many km (one way from Lenart); beyond it the whole distance is charged. */
@@ -21,6 +30,8 @@ export function overrideKey(variantIndex: number, itemKey: string) {
 export type PricingOptions = {
   service: OfferService;
   hours: PackageHours;
+  photoPackage?: PhotographerPackageKey;
+  photoComparePackage?: PhotographerPackageKey | "";
   eventDate?: string;
   extraHours: number;
   days?: number;
@@ -142,8 +153,44 @@ function buildTableItems(options: PricingOptions, labels: ItemLabels, variantInd
   ];
 }
 
+function buildPhotographerItems(options: PricingOptions, labels: ItemLabels, variantIndex: number): OfferItem[] {
+  const apply = overrider(options, variantIndex);
+  const pkg = photographerOffer.packages[options.photoPackage ?? "2"];
+  const days = eventDays(options);
+  // Package, extra hours and transport repeat every day; the QR code and custom items are one-off.
+  const items: OfferItem[] = [days > 1
+    ? { key: "package", description: `${pkg.name} – ${daysLabel(days)} (${days} × ${eur(pkg.price)})`, amount: days * pkg.price }
+    : { key: "package", description: pkg.name, amount: pkg.price }];
+
+  if (options.extraHours > 0) {
+    const perDay = days > 1 ? ` na dan, ${daysLabel(days)}` : "";
+    items.push({
+      key: "extraHours",
+      description: `Podaljšanje fotografiranja (${options.extraHours} × ${eur(photographerOffer.extraHourPrice)} na dodatno uro${perDay})`,
+      amount: days * options.extraHours * photographerOffer.extraHourPrice,
+    });
+  }
+
+  if (options.qrGallery) {
+    items.push({ key: "qrLive", description: photographerOffer.qrLiveItem, amount: photographerOffer.qrLivePrice });
+  }
+
+  items.push(...customItems(options));
+  const charged = apply(items);
+
+  return [
+    ...charged,
+    ...apply(discountItem(options, charged, days)),
+    ...apply([
+      transportItem(options, labels, days),
+      { key: "editing", description: "Urejanje fotografij", amount: null, note: "vključeno" },
+    ]),
+  ];
+}
+
 export function buildOfferItems(options: PricingOptions, labels: ItemLabels = {}, variantIndex = 0): OfferItem[] {
   if (options.service === "tables") return buildTableItems(options, labels, variantIndex);
+  if (options.service === "photographer") return buildPhotographerItems(options, labels, variantIndex);
   const apply = overrider(options, variantIndex);
   const service = servicesForDate(options.eventDate)[options.service];
   const pkg = service.packages[options.hours];
@@ -200,6 +247,7 @@ export function sumItems(items: OfferItem[]) {
 
 /** One variant, or two when a booth offer compares packages of different length. */
 export function buildOfferVariants(options: PricingOptions, labels: ItemLabels = {}): OfferVariant[] {
+  if (options.service === "photographer") return buildPhotographerVariants(options, labels);
   const compare = options.service !== "tables" && options.compareHours && options.compareHours !== options.hours
     ? options.compareHours
     : null;
@@ -208,5 +256,22 @@ export function buildOfferVariants(options: PricingOptions, labels: ItemLabels =
   return hours.map((h, index) => {
     const items = buildOfferItems({ ...options, hours: h }, labels, index);
     return { label: compare ? `Možnost ${index + 1} – ${hoursLabel(h)}${perDay}` : "", items, total: sumItems(items) };
+  });
+}
+
+/** "2 uri", "4 ure" or "cel dan", for variant labels and the prompt. */
+export function photographerPackageLabel(key: PhotographerPackageKey) {
+  return key === "day" ? "cel dan" : hoursLabel(key);
+}
+
+function buildPhotographerVariants(options: PricingOptions, labels: ItemLabels): OfferVariant[] {
+  const main = options.photoPackage ?? "2";
+  const compare = options.photoComparePackage && options.photoComparePackage !== main ? options.photoComparePackage : null;
+  const packages = compare ? [main, compare] : [main];
+  const perDay = eventDays(options) > 1 ? " na dan" : "";
+  return packages.map((key, index) => {
+    const items = buildPhotographerItems({ ...options, photoPackage: key }, labels, index);
+    const label = `Možnost ${index + 1} – ${photographerPackageLabel(key)}${key === "day" ? "" : perDay}`;
+    return { label: compare ? label : "", items, total: sumItems(items) };
   });
 }

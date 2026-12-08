@@ -2,12 +2,15 @@ import { z } from "zod";
 import { tableRental } from "./services";
 
 export const offerOptionsSchema = z.object({
-  service: z.enum(["photo", "360", "combo", "tables"]),
+  service: z.enum(["photo", "360", "combo", "tables", "photographer"]),
   hours: z.enum(["2", "3", "4"]),
+  // Event photography only: its packages are 2 h, 4 h or a full day, so they do not fit `hours`.
+  photoPackage: z.enum(["2", "4", "day"]).default("2"),
+  photoComparePackage: z.enum(["", "2", "4", "day"]).default(""),
   // Picks the price list: booth packages cost more from 2027 on. The server sets it from the inquiry.
   eventDate: z.string().max(40).default(""),
   extraHours: z.number().int().min(0).max(12),
-  // Booths only: the package, extra hours and transport are charged for each day.
+  // Booths and photography: the package, extra hours and transport are charged for each day.
   days: z.number().int().min(1).max(7).default(1),
   // Booths only: a second package priced side by side so the client can compare.
   compareHours: z.enum(["", "2", "3", "4"]).default(""),
@@ -15,6 +18,7 @@ export const offerOptionsSchema = z.object({
   discountPercent: z.number().min(0).max(50).default(0),
   albumSize: z.enum(["", "small", "large"]),
   albumColor: z.enum(["", "black", "white"]),
+  // For event photography: photos for the guests right away through a QR code.
   qrGallery: z.boolean(),
   qrGalleryPromo: z.boolean().default(false),
   // Standing bar tables only.
