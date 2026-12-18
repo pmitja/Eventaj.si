@@ -28,7 +28,6 @@ export const ConfirmationEmail = ({ formData }: EmailTemplateProps) => {
     date,
     location,
     hours,
-    message,
     type,
     eventType,
     guests,
@@ -156,11 +155,8 @@ export const ConfirmationEmail = ({ formData }: EmailTemplateProps) => {
                 <strong>Število gostov:</strong> {guests}
               </Text>
             )}
-            {message && (
-              <Text style={detailItem}>
-                <strong>Sporočilo:</strong> {message}
-              </Text>
-            )}
+            {/* The free-text message is left out on purpose: this e-mail goes to whatever address was typed,
+                so it must not carry text of the sender's choosing. We get the message in the notification. */}
           </Section>
           <Hr style={hr} />
           <Section style={details}>

@@ -77,11 +77,24 @@ export async function saveInquiry(formData: unknown, totalPrice: unknown) {
   return rows[0].id;
 }
 
+// How many inquiries came in during the last hour, in all and from one e-mail address: /api/send uses it
+// to stop anyone from mailing the confirmation to address after address.
+export async function recentInquiryCounts(email: string) {
+  const rows = (await sql()`
+    SELECT count(*)::int AS total,
+      count(*) FILTER (WHERE lower(form_data->>'email') = lower(${email}))::int AS "sameEmail"
+    FROM inquiries WHERE created_at > now() - interval '1 hour'
+  `) as { total: number; sameEmail: number }[];
+  return rows[0];
+}
+
 export async function getInquiry(id: number) {
   const rows = (await sql()`SELECT * FROM inquiries WHERE id = ${id}`) as InquiryRow[];
   return rows[0] ? toInquiry(rows[0]) : null;
 }
 
+// Every inquiry, newest first. No limit: the counts on Pregled and in Ozadja, the calendar and the list
+// itself need the old ones too, and a cut-off would make them silently disappear.
 export async function listInquiries(): Promise<InquiryWithOffers[]> {
   const rows = (await sql()`
     SELECT i.*, COALESCE(
@@ -101,7 +114,6 @@ export async function listInquiries(): Promise<InquiryWithOffers[]> {
     LEFT JOIN ledger_events le ON le.inquiry_id = i.id
     GROUP BY i.id, le.id
     ORDER BY i.created_at DESC
-    LIMIT 300
   `) as (InquiryRow & {
     offers: OfferSummary[];
     event_details: Parameters<typeof toEventDetailsRequest>[0] | null;

@@ -18,7 +18,7 @@ export function InquiryDialog({
   onClose: () => void;
   initialData?: Partial<InquiryData>;
 }) {
-  const { step, data, submitted, loading, error, update, canNext, back, submit } =
+  const { step, data, submitted, loading, error, update, canNext, back, submit, honeypotField } =
     useInquiryForm(open, initialData);
 
   if (!open) return null;
@@ -70,6 +70,7 @@ export function InquiryDialog({
           </div>
         ) : (
           <form onSubmit={submit}>
+            {honeypotField}
             <div className="mb-3 text-[11px] uppercase tracking-[0.2em] text-[var(--eventaj-muted)]">
               Korak {step} od 3
             </div>

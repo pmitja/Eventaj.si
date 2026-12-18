@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { useHoneypot } from "@/components/forms/honeypot";
 import { calculateInquiryPrice } from "./inquiry-price";
 import { trackLead } from "@/lib/analytics";
 import { getAlbumPrice } from "@/content/eventaj/album-pricing";
@@ -21,6 +22,7 @@ export function useInquiryForm(
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const honeypot = useHoneypot();
 
   useEffect(() => {
     if (open) {
@@ -176,9 +178,14 @@ export function useInquiryForm(
             fulfillment: fulfillment || undefined,
           },
           totalPrice,
+          website: honeypot.website,
         }),
       });
 
+      if (response.status === 429) {
+        setError("V zadnji uri smo prejeli že več povpraševanj z istimi podatki. Poskusite kasneje ali nas pokličite.");
+        return;
+      }
       if (!response.ok) throw new Error("Pošiljanje ni uspelo");
       setSubmitted(true);
       trackLead({ service: serviceType, value: totalPrice || undefined });
@@ -189,5 +196,5 @@ export function useInquiryForm(
     }
   };
 
-  return { step, data, submitted, loading, error, update, canNext, back, submit };
+  return { step, data, submitted, loading, error, update, canNext, back, submit, honeypotField: honeypot.field };
 }

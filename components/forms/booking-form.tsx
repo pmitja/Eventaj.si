@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { useHoneypot } from "./honeypot";
 import { z } from "zod";
 import { Button } from "../ui/button";
 import {
@@ -82,6 +83,7 @@ export function BookingForm({
   );
   const [selectedLocation, setSelectedLocation] = useState(locations[0]);
   const [isLoading, setIsLoading] = useState(false);
+  const honeypot = useHoneypot();
   const { toast } = useToast();
 
   const form = useForm<FormValues>({
@@ -113,6 +115,7 @@ export function BookingForm({
         body: JSON.stringify({
           formData: values,
           totalPrice,
+          website: honeypot.website,
         }),
       });
 
@@ -231,6 +234,7 @@ export function BookingForm({
               onSubmit={form.handleSubmit(onSubmit)}
               className="space-y-4 pt-4"
             >
+              {honeypot.field}
               <div className="grid grid-cols-1 gap-4">
                 {/* Hours Selection */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
