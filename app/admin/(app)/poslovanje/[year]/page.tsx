@@ -25,7 +25,7 @@ export default async function OverviewPage({ params }: { params: Promise<{ year:
       <PageHeader eyebrow={`Poslovanje ${ledger.year}`} title="Pregled" />
       {attention && <AttentionRow items={attention} />}
       {/* The to-do row already shows what is unpaid; the red banner would say it twice. */}
-      <OverviewDashboard ledger={ledger} services={lists.services} equipment={equipmentItems()} showUnpaid={!attention} />
+      <OverviewDashboard ledger={ledger} services={lists.services} equipment={equipmentItems()} today={today} showUnpaid={!attention} />
     </>
   );
 }

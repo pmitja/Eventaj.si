@@ -6,7 +6,7 @@ import { plural } from "@/app/admin/_components/plural";
 import type { Absence } from "@/lib/db/absences";
 import type { CalendarEvent, InquiryWithOffers } from "@/lib/db/inquiries";
 import type { DoneEvent, TableRentalEvent } from "@/lib/db/ledger";
-import { computeOverview, formatEur, unpaidAmount } from "@/lib/ledger/compute";
+import { computeOverview, formatEur, isOwed } from "@/lib/ledger/compute";
 import type { LedgerYear } from "@/lib/ledger/schema";
 import { toDateKey } from "@/lib/slovenian-date";
 
@@ -74,10 +74,10 @@ export function attentionItems({ today, ledger, inquiries, planned, done, rental
   const noLink = booths.filter((inquiry) => backgroundStage(inquiry) === "no-link").length;
   const nextBackground = toMake[0] ? toDateKey(toMake[0].formData.date) : null;
 
-  // Neplačano: this year's Dogodki and Najem miz rows marked unpaid.
-  const { unpaid } = computeOverview(ledger);
-  const unpaidEvents = ledger.events.filter((row) => row.date && unpaidAmount(row) !== null).length;
-  const unpaidRentals = ledger.tables.filter((row) => row.date && unpaidAmount(row) !== null).length;
+  // Neplačano: this year's Dogodki and Najem miz rows marked unpaid whose day has passed.
+  const { unpaid } = computeOverview(ledger, today);
+  const unpaidEvents = ledger.events.filter((row) => isOwed(row, today)).length;
+  const unpaidRentals = ledger.tables.filter((row) => isOwed(row, today)).length;
   const unpaidWhat = [
     unpaidEvents ? plural(unpaidEvents, "dogodek", "dogodka", "dogodki", "dogodkov") : null,
     unpaidRentals ? plural(unpaidRentals, "najem", "najema", "najemi", "najemov") : null,

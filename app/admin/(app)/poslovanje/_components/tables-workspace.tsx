@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Donut, HBars, PALETTE, plural } from "@/app/admin/_components/charts";
 import { FormDialog, type FieldSpec } from "@/app/admin/_components/form-dialog";
 import { Panel } from "@/app/admin/_components/panel";
-import { formatEur, formatNumber, isPaid, paidCash, paidTransfer, paymentMethod, rentalKm, rowTotal, transportSummary, unpaidAmount } from "@/lib/ledger/compute";
+import { formatEur, formatNumber, isOwed, isPaid, paidCash, paidTransfer, paymentMethod, rentalKm, rowTotal, transportSummary, unpaidAmount } from "@/lib/ledger/compute";
 import { NO_DELIVERY, type LedgerLists } from "@/lib/ledger/lists";
 import type { TableRentalRow } from "@/lib/ledger/schema";
 import { formatDate } from "./format";
@@ -62,7 +62,8 @@ export function TablesWorkspace({
   const drivers = [...lists.tableDrivers, NO_DELIVERY];
   const transfers = rows.reduce((s, r) => s + paidTransfer(r), 0);
   const cash = rows.reduce((s, r) => s + paidCash(r), 0);
-  const unpaidRows = rows.filter((r) => unpaidAmount(r) !== null);
+  // Neplačano: done but not paid. A booked rental's amount is only expected until its day.
+  const unpaidRows = rows.filter((r) => isOwed(r, today));
   const unpaid = unpaidRows.reduce((s, r) => s + (unpaidAmount(r) ?? 0), 0);
   const [onlyUnpaid, setOnlyUnpaid] = useState(false);
   // Like Dogodki: still ahead, done but not paid, and closed. Undated rows are still being arranged.
@@ -71,7 +72,7 @@ export function TablesWorkspace({
   const isAwaiting = (row: Row) => past(row) && !isPaid(row);
   const isClosed = (row: Row) => past(row) && isPaid(row);
   const byFilter = (row: Row) =>
-    (!onlyUnpaid || !isPaid(row)) && matches(query, [row.code, row.client, row.location, row.item, row.notes, row.deliveredBy, row.pickedBy, row.date && formatDate(row.date)]);
+    (!onlyUnpaid || isOwed(row, today)) && matches(query, [row.code, row.client, row.location, row.item, row.notes, row.deliveredBy, row.pickedBy, row.date && formatDate(row.date)]);
   const newestFirst = [...rows].sort((a, b) => (b.date ?? "9999").localeCompare(a.date ?? "9999") || (b.code ?? "").localeCompare(a.code ?? ""));
   const sectionNote = (list: Row[], money: (row: Row) => number | null) => {
     if (!list.length) return undefined;

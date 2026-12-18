@@ -34,6 +34,9 @@ export function unpaidAmount(row: MoneyRow) {
   return blank(row.date) || isPaid(row) ? null : num(row.transfer) + num(row.cash);
 }
 
+// Owed: an unpaid row whose day has passed. Before the event its amount (e.g. from the offer) is only expected.
+export const isOwed = (row: MoneyRow, today: string) => unpaidAmount(row) !== null && (row.date ?? "") < today;
+
 // Dogodki!I / 'Najem miz'!I
 // =IF(B="","",IF(AND(F>0,G>0),"Nakazilo + gotovina",IF(F>0,"Nakazilo",IF(G>0,"Gotovina",""))))
 export function paymentMethod(row: { date: string | null; transfer: number | null; cash: number | null }) {
@@ -148,7 +151,8 @@ export function attendance(events: EventRow[], person: string) {
   };
 }
 
-export function computeOverview(data: LedgerYear) {
+// today: only rows whose day has passed count as Neplačano (left out, every unpaid row does).
+export function computeOverview(data: LedgerYear, today = "9999-12-31") {
   const { events, tables, costs, stock, fundOpening } = data;
 
   // A4  =COUNT(Dogodki!B2:B100)
@@ -160,7 +164,7 @@ export function computeOverview(data: LedgerYear) {
   // G4 / B24  =SUM(Dogodki!G)+SUM('Najem miz'!G)
   const cash = sum(events, paidCash) + sum(tables, paidCash);
   // Not in the spreadsheet: money from rows marked unpaid, kept out of everything above.
-  const unpaidRows = [...events, ...tables].filter((row) => unpaidAmount(row) !== null);
+  const unpaidRows = [...events, ...tables].filter((row) => isOwed(row, today));
   const unpaid = sum(unpaidRows, unpaidAmount);
   // A7 / B25  =SUM('Stroški'!D)
   const allCosts = sum(costs, (c) => c.amount);

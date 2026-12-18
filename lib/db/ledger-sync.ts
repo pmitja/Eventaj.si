@@ -35,11 +35,21 @@ function formAnswers(details: EventDetails | null) {
   };
 }
 
-type Linked = { id: number; year: number; transfer: number | null; cash: number | null };
+type Linked = { id: number; year: number; transfer: number | null; cash: number | null; paid: boolean };
+
+// The offer the customer accepted: the last one sent, else the last one made.
+async function acceptedOffer(inquiryId: number) {
+  const offers = (await sql()`
+    SELECT options, content, total::float8 AS total FROM offers WHERE inquiry_id = ${inquiryId}
+    ORDER BY sent_at IS NULL, sent_at DESC, created_at DESC LIMIT 1
+  `) as { options: OfferOptions; content: { dogodek?: { lokacija?: string } }; total: number }[];
+  return offers[0] ?? null;
+}
 
 // A confirmed booth inquiry keeps one row in Poslovanje → Dogodki, plus a Študenti row per student
-// going. Only what the inquiry knows is written (date, client, hours, service, album, execution);
-// money, km and cartridge stay manual. Kontakt gets the inquiry's e-mail unless someone typed another. The inquiry's note fills Opombe when the row is first made. Rows nobody has touched are removed again when the
+// going. Only what the inquiry knows is written (date, client, hours, service, album, execution) and
+// the accepted offer's total as Nakazilo, marked not paid yet: after the event the row waits in
+// "Opravljeni, čaka plačilo" until someone marks it paid. Km and cartridge stay manual. Kontakt gets the inquiry's e-mail unless someone typed another. The inquiry's note fills Opombe when the row is first made. Rows nobody has touched are removed again when the
 // inquiry stops being confirmed.
 // The event-details form also fills start time, location, event type, on-site contact, background, frame
 // and music. A value typed in Dogodki is kept: a field follows the form only while it is empty or still
@@ -51,15 +61,16 @@ export async function syncInquiryToLedger(inquiryId: number, previous: EventDeta
     WHERE i.id = ${inquiryId}
   `) as { status: string; form_data: StoredFormData; crew: string | null; crew_students: string[]; note: string | null; details: EventDetails | null }[];
   const linked = (await sql()`
-    SELECT id, year, transfer::float8 AS transfer, cash::float8 AS cash FROM ledger_events WHERE inquiry_id = ${inquiryId}
+    SELECT id, year, transfer::float8 AS transfer, cash::float8 AS cash, paid FROM ledger_events WHERE inquiry_id = ${inquiryId}
   `) as Linked[];
   const row = rows[0];
+  const offer = await acceptedOffer(inquiryId);
   if (row && serviceForInquiry(row.form_data) === "tables") return syncTableRental(inquiryId, row);
   const service = row ? SERVICES[row.form_data.type] : undefined;
   const date = row ? toDateKey(row.form_data.date) : null;
 
   if (!row || row.status !== "confirmed" || !service || !date) {
-    if (linked[0]) await removeUntouched(linked[0]);
+    if (linked[0]) await removeUntouched(linked[0], offer?.total ?? null);
     return;
   }
 
@@ -79,6 +90,7 @@ export async function syncInquiryToLedger(inquiryId: number, previous: EventDeta
   const answers = formAnswers(row.details);
   const before = formAnswers(previous);
   const fields = { date, client: row.form_data.name, hours, service, albumUsed: Boolean(albumName), album: albumName, execution: row.crew };
+  const total = offer?.total ?? null;
 
   let eventId: number;
   if (linked[0]) {
@@ -95,11 +107,24 @@ export async function syncInquiryToLedger(inquiryId: number, previous: EventDeta
         frame = CASE WHEN frame IS NULL OR frame = ${before.frame} THEN ${answers.frame} ELSE frame END,
         frame_360 = CASE WHEN frame_360 IS NULL OR frame_360 = ${before.frame360} THEN ${answers.frame360} ELSE frame_360 END,
         music = CASE WHEN music IS NULL OR music = ${before.music} THEN ${answers.music} ELSE music END,
-        album_used = ${fields.albumUsed}, album = ${albumName}, execution = ${row.crew}, updated_by = ${by}, updated_at = now()
+        album_used = ${fields.albumUsed}, album = ${albumName}, execution = ${row.crew},
+        -- A row with no money yet gets the offer's total, still to be paid; an amount already there is kept.
+        paid = CASE WHEN transfer IS NULL AND cash IS NULL AND ${total}::numeric IS NOT NULL THEN false ELSE paid END,
+        transfer = CASE WHEN transfer IS NULL AND cash IS NULL THEN ${total}::numeric ELSE transfer END,
+        updated_by = ${by}, updated_at = now()
       WHERE id = ${eventId}
     `;
   } else {
-    const inserted = await insertLedgerRow("events", year, by, { ...fields, ...answers, contact: row.form_data.email || null, notes: row.note, startTime, location });
+    const inserted = await insertLedgerRow("events", year, by, {
+      ...fields,
+      ...answers,
+      contact: row.form_data.email || null,
+      notes: row.note,
+      startTime,
+      location,
+      transfer: total,
+      paid: total === null ? "DA" : "NE",
+    });
     eventId = Number(inserted.id);
     await sql()`UPDATE ledger_events SET inquiry_id = ${inquiryId} WHERE id = ${eventId}`;
   }
@@ -160,7 +185,8 @@ type LinkedRental = { id: number; updatedBy: string | null };
 
 // A confirmed standing-table inquiry keeps one row in Poslovanje → Najem miz with what the offer
 // knows: date, client, location, number of tables, amount and who delivers (the inquiry's crew).
-// The amount goes to Nakazilo, since offers ask for a bank transfer. Km and pickup stay manual.
+// The amount goes to Nakazilo, since offers ask for a bank transfer, marked not paid yet: it only
+// counts as money in (and in the fund) once someone marks it paid. Km and pickup stay manual.
 async function syncTableRental(inquiryId: number, row: { status: string; form_data: StoredFormData; crew: string | null; note: string | null }) {
   const linked = (await sql()`
     SELECT id, updated_by AS "updatedBy" FROM ledger_table_rentals WHERE inquiry_id = ${inquiryId}
@@ -174,12 +200,7 @@ async function syncTableRental(inquiryId: number, row: { status: string; form_da
     return;
   }
 
-  // The offer the customer accepted: the last one sent, else the last one made.
-  const offers = (await sql()`
-    SELECT options, content, total::float8 AS total FROM offers WHERE inquiry_id = ${inquiryId}
-    ORDER BY sent_at IS NULL, sent_at DESC, created_at DESC LIMIT 1
-  `) as { options: OfferOptions; content: { dogodek?: { lokacija?: string } }; total: number }[];
-  const offer = offers[0];
+  const offer = await acceptedOffer(inquiryId);
 
   const year = Number(date.slice(0, 4));
   const years = (await sql()`SELECT 1 FROM ledger_years WHERE year = ${year}`) as unknown[];
@@ -195,7 +216,9 @@ async function syncTableRental(inquiryId: number, row: { status: string; form_da
     // left alone so a row someone has edited is not mistaken for an untouched one.
     await sql()`
       UPDATE ledger_table_rentals SET year = ${year}, date = ${date}, client = ${row.form_data.name}, location = ${location},
-        table_count = ${tableCount}, delivered_by = ${deliveredBy}, transfer = COALESCE(transfer, ${transfer})
+        table_count = ${tableCount}, delivered_by = ${deliveredBy},
+        paid = CASE WHEN transfer IS NULL AND cash IS NULL AND ${transfer}::numeric IS NOT NULL THEN false ELSE paid END,
+        transfer = CASE WHEN transfer IS NULL AND cash IS NULL THEN ${transfer}::numeric ELSE transfer END
       WHERE id = ${linked[0].id}
     `;
     return;
@@ -206,6 +229,7 @@ async function syncTableRental(inquiryId: number, row: { status: string; form_da
     location,
     tableCount,
     transfer,
+    paid: transfer === null ? "DA" : "NE",
     deliveredBy,
     notes: row.note,
   });
@@ -221,17 +245,19 @@ export async function syncInquiryNoteToLedger(inquiryId: number, note: string | 
 // Before an inquiry is deleted: its Dogodki or Najem miz row goes too, unless it already holds bookkeeping.
 export async function dropInquiryFromLedger(inquiryId: number) {
   const linked = (await sql()`
-    SELECT id, year, transfer::float8 AS transfer, cash::float8 AS cash FROM ledger_events WHERE inquiry_id = ${inquiryId}
+    SELECT id, year, transfer::float8 AS transfer, cash::float8 AS cash, paid FROM ledger_events WHERE inquiry_id = ${inquiryId}
   `) as Linked[];
-  if (linked[0]) await removeUntouched(linked[0]);
+  if (linked[0]) await removeUntouched(linked[0], (await acceptedOffer(inquiryId))?.total ?? null);
   await sql()`
     DELETE FROM ledger_table_rentals WHERE inquiry_id = ${inquiryId} AND updated_by = ${`Povpraševanje #${inquiryId}`}
   `;
 }
 
 // Once money is entered (or a student is paid or has logged hours/km) the row is real bookkeeping and stays.
-async function removeUntouched(event: Linked) {
-  if (event.transfer !== null || event.cash !== null) return;
+// The offer's total that the sync wrote, still unpaid, is not: it is only what we expect to be paid.
+async function removeUntouched(event: Linked, offerTotal: number | null) {
+  const synced = event.transfer !== null && event.transfer === offerTotal && !event.paid;
+  if (event.cash !== null || (event.transfer !== null && !synced)) return;
   const paid = (await sql()`
     SELECT 1 FROM ledger_students WHERE event_id = ${event.id}
       AND (amount IS NOT NULL OR paid OR worked_hours IS NOT NULL OR km IS NOT NULL)

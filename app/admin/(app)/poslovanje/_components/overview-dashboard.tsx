@@ -8,7 +8,7 @@ import { KpiCard } from "@/app/admin/_components/kpi-card";
 import { ease, Stagger, useAppear } from "@/app/admin/_components/motion";
 import { Eyebrow, LegendDot, Panel } from "@/app/admin/_components/panel";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { computeOverview, DUO, formatEur, formatNumber, formatPlain, paidCash, paidTransfer, rowTotal, unpaidAmount } from "@/lib/ledger/compute";
+import { computeOverview, DUO, formatEur, formatNumber, formatPlain, paidCash, paidTransfer, isOwed, rowTotal } from "@/lib/ledger/compute";
 import type { LedgerYear } from "@/lib/ledger/schema";
 import { cn } from "@/lib/utils";
 import { updateFundOpening } from "../actions";
@@ -18,15 +18,15 @@ import { YearAmountInput } from "./year-amount-input";
 
 const [C0, C1, C2, C3, , C5] = PALETTE;
 
-type Props = { ledger: LedgerYear; services: string[]; equipment: string[]; showUnpaid?: boolean };
+type Props = { ledger: LedgerYear; services: string[]; equipment: string[]; today: string; showUnpaid?: boolean };
 
-export function OverviewDashboard({ ledger, services, equipment, showUnpaid = true }: Props) {
-  const o = computeOverview(ledger);
+export function OverviewDashboard({ ledger, services, equipment, today, showUnpaid = true }: Props) {
+  const o = computeOverview(ledger, today);
   const dated = <T extends { date: string | null }>(rows: T[]) => rows.filter((r) => r.date);
   const events = dated(ledger.events);
   const rentals = dated(ledger.tables);
-  const unpaidEvents = events.filter((e) => unpaidAmount(e) !== null).length;
-  const unpaidRentals = rentals.filter((t) => unpaidAmount(t) !== null).length;
+  const unpaidEvents = events.filter((e) => isOwed(e, today)).length;
+  const unpaidRentals = rentals.filter((t) => isOwed(t, today)).length;
   const unpaidWhat =
     [
       unpaidEvents ? plural(unpaidEvents, "dogodek", "dogodka", "dogodki", "dogodkov") : null,

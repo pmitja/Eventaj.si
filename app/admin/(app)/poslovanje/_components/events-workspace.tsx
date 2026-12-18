@@ -7,7 +7,7 @@ import { ColumnBars, Donut, monthOf, MONTHS, PALETTE, plural } from "@/app/admin
 import { EventFormCell } from "@/app/admin/_components/event-form-link";
 import { FormDialog, type FieldSpec } from "@/app/admin/_components/form-dialog";
 import { Panel } from "@/app/admin/_components/panel";
-import { formatEur, isPaid, paymentMethod, rowTotal, unpaidAmount } from "@/lib/ledger/compute";
+import { formatEur, isOwed, isPaid, paymentMethod, rowTotal, unpaidAmount } from "@/lib/ledger/compute";
 import { STUDENTS_NEEDED } from "@/lib/ledger/lists";
 import { cn } from "@/lib/utils";
 import type { EventDetailsRequest } from "@/lib/db/event-details";
@@ -101,7 +101,8 @@ export function EventsWorkspace({ year, rows: initial, lists, albums, cartridges
   const dated = rows.filter((e) => e.date);
   const paidRows = dated.filter(isPaid);
   const revenue = paidRows.reduce((s, e) => s + (rowTotal(e) ?? 0), 0);
-  const unpaidRows = dated.filter((e) => !isPaid(e));
+  // Neplačano: done but not paid. A booked event's amount is only expected until its day.
+  const unpaidRows = dated.filter((e) => isOwed(e, today));
   const unpaid = unpaidRows.reduce((s, e) => s + (unpaidAmount(e) ?? 0), 0);
   const perMonth = MONTHS.map((label, i) => ({ label, value: dated.filter((e) => monthOf(e.date) === i).length }));
   const albumCounts = new Map<string, number>();
@@ -116,7 +117,7 @@ export function EventsWorkspace({ year, rows: initial, lists, albums, cartridges
   const isAwaiting = (row: Row) => past(row) && !isPaid(row);
   const isClosed = (row: Row) => past(row) && isPaid(row);
   const found = (row: Row) => matches(query, [row.code, row.client, row.contact, row.location, row.eventType, row.onsiteContact, row.notes, row.service, row.date && formatDate(row.date)]);
-  const byFilter = (row: Row) => found(row) && (filter === "Vsi" ? true : filter === "Neplačano" ? !isPaid(row) : paymentMethod(row) === filter);
+  const byFilter = (row: Row) => found(row) && (filter === "Vsi" ? true : filter === "Neplačano" ? isOwed(row, today) : paymentMethod(row) === filter);
   const newestFirst = [...rows].sort((a, b) => (b.date ?? "9999").localeCompare(a.date ?? "9999") || (b.code ?? "").localeCompare(a.code ?? ""));
   const shownIn = (section: (row: Row) => boolean) => rows.filter((row) => section(row) && byFilter(row));
   const sectionNote = (list: Row[], money: (row: Row) => number | null) => {
