@@ -11,7 +11,7 @@ import { NO_DELIVERY, type LedgerLists } from "@/lib/ledger/lists";
 import type { TableRentalRow } from "@/lib/ledger/schema";
 import { formatDate } from "./format";
 import { LedgerGrid, useLedgerSave, type GridColumn, type GridRow } from "./ledger-grid";
-import { ChartsSection, Facts, matches, pick, RowDrawer, SearchBox, ViewTabs, type DrawerGroup } from "./ledger-kit";
+import { awaitingColumns, ChartsSection, Facts, matches, pick, RowDrawer, SearchBox, ViewTabs, type DrawerGroup } from "./ledger-kit";
 import { ChartRow, nextCode, parseAmount, SheetHint, UnpaidAlert, useLedgerRows, WorkspaceHeader } from "./workspace";
 
 type Row = TableRentalRow & GridRow;
@@ -131,7 +131,7 @@ export function TablesWorkspace({
         </button>
       ),
   };
-  const awaitingColumns = [...shownColumns.slice(0, 2), markPaid, ...shownColumns.slice(2)];
+  const awaiting = awaitingColumns(shownColumns, columns, markPaid);
   const openRow = openId === null ? null : (rows.find((row) => row.id === openId) ?? null);
 
   const code = nextCode("OPR", rows.map((r) => r.code));
@@ -202,7 +202,7 @@ export function TablesWorkspace({
         empty={query ? "Ni zadetkov med neplačanimi." : "Vsi opravljeni najemi so plačani."}
         rows={newestFirst}
         setRows={setRows}
-        columns={awaitingColumns}
+        columns={awaiting}
         frozen={2}
         onOpen={(row) => setOpenId(row.id)}
         highlight={highlight}

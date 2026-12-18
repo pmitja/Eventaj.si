@@ -17,7 +17,7 @@ import { updateRowStudents } from "../actions";
 import { EventStudentsCell } from "./event-students-cell";
 import { formatDate } from "./format";
 import { FilterChips, LedgerGrid, useLedgerSave, type GridColumn, type GridRow } from "./ledger-grid";
-import { ChartsSection, Facts, matches, pick, RowDrawer, SearchBox, ViewTabs, type DrawerGroup } from "./ledger-kit";
+import { awaitingColumns, ChartsSection, Facts, matches, pick, RowDrawer, SearchBox, ViewTabs, type DrawerGroup } from "./ledger-kit";
 import { ChartRow, nextCode, parseAmount, SheetHint, UnpaidAlert, useLedgerRows, WorkspaceHeader } from "./workspace";
 
 type Row = EventRow & GridRow;
@@ -32,13 +32,13 @@ type View = (typeof VIEWS)[number];
 const VIEW_KEYS: Record<Exclude<View, "Vsi stolpci">, string[]> = {
   Izvedba: ["date", "client", "code", "readiness", "startTime", "location", "execution", "initialHelp", "studentsNeeded", "students", "onsiteContact", "hours", "km", "executionNotes"],
   Plačilo: ["date", "client", "code", "service", "transfer", "cash", "paid", "total", "unpaid", "method", "contact", "notes"],
-  Priprava: ["date", "client", "code", "readiness", "service", "form", "eventType", "background", "frame", "frame360", "music", "albumUsed", "album", "cartridgeChanged", "cartridgeNote"],
+  Priprava: ["date", "client", "code", "readiness", "service", "form", "eventType", "background", "frame", "frame360", "music", "albumUsed", "album", "cartridgeChanged", "cartridge", "cartridgeNote"],
 };
 
 const DRAWER_GROUPS: DrawerGroup[] = [
   { title: "Dogodek", keys: ["date", "client", "code", "contact", "service", "eventType", "location", "onsiteContact", "startTime", "hours", "km"] },
   { title: "Izvedba", keys: ["readiness", "execution", "initialHelp", "studentsNeeded", "students", "executionNotes"] },
-  { title: "Priprava", keys: ["form", "background", "frame", "frame360", "music", "albumUsed", "album", "cartridgeChanged", "cartridgeNote", "notes"] },
+  { title: "Priprava", keys: ["form", "background", "frame", "frame360", "music", "albumUsed", "album", "cartridgeChanged", "cartridge", "cartridgeNote", "notes"] },
   { title: "Plačilo", keys: ["transfer", "cash", "paid", "total", "unpaid", "method"] },
 ];
 
@@ -82,12 +82,13 @@ type Props = {
   rows: EventRow[];
   lists: LedgerLists;
   albums: string[];
+  cartridges: string[];
   studentsByEvent: Record<number, string[]>;
   forms: Record<number, EventDetailsRequest>;
   today: string;
 };
 
-export function EventsWorkspace({ year, rows: initial, lists, albums, studentsByEvent, forms, today }: Props) {
+export function EventsWorkspace({ year, rows: initial, lists, albums, cartridges, studentsByEvent, forms, today }: Props) {
   const { rows, setRows, highlight, adding, setAdding, create } = useLedgerRows("events", year, initial as Row[]);
   const [crew, setCrew] = useState(studentsByEvent);
   const setStudents = (id: number, students: string[]) => setCrew((current) => ({ ...current, [id]: students }));
@@ -171,6 +172,14 @@ export function EventsWorkspace({ year, rows: initial, lists, albums, studentsBy
     { key: "frame360", label: "Okvir 360°", type: "text", width: 220, hint: "Bundle: okvir za 360° video iz obrazca" },
     { key: "music", label: "Glasba 360°", type: "text", width: 200, hint: "Bundle: glasba za 360° video iz obrazca" },
     { key: "cartridgeChanged", label: "Kartuša?", type: "bool", width: 92 },
+    {
+      key: "cartridge",
+      label: "Katera kartuša?",
+      type: "select",
+      options: cartridges,
+      width: 220,
+      hint: `Katera kartuša je bila menjana – šteje se pri njej na Zalogi${cartridges[0] ? `. Prazno = ${cartridges[0]}` : ""}`,
+    },
     { key: "cartridgeNote", label: "Opomba kartuša/papir", type: "text", width: 190 },
     { key: "notes", label: "Opombe", type: "text", width: 210 },
     { key: "execution", label: "Izvedba dogodka", type: "select", options: lists.executions, width: 150, hint: "Kdo je izvedel celoten dogodek" },
@@ -215,7 +224,7 @@ export function EventsWorkspace({ year, rows: initial, lists, albums, studentsBy
         </button>
       ),
   };
-  const awaitingColumns = [...shownColumns.slice(0, 2), markPaid, ...shownColumns.slice(2)];
+  const awaiting = awaitingColumns(shownColumns, columns, markPaid);
   const openRow = openId === null ? null : (rows.find((row) => row.id === openId) ?? null);
 
   const code = nextCode("EVT", rows.map((r) => r.code));
@@ -239,6 +248,14 @@ export function EventsWorkspace({ year, rows: initial, lists, albums, studentsBy
     { key: "frame360", label: "Okvir 360°", kind: "area", wide: true, when: (v) => v.service === "Bundle" },
     { key: "music", label: "Glasba 360°", kind: "text", wide: true, when: (v) => v.service === "Bundle" },
     { key: "cartridgeChanged", label: "Kartuša", kind: "seg", options: ["NE", "DA"] },
+    {
+      key: "cartridge",
+      label: "Katera kartuša",
+      kind: "select",
+      options: cartridges,
+      initial: cartridges[0] ?? "",
+      when: (v) => v.cartridgeChanged === "DA" && cartridges.length > 1,
+    },
     { key: "execution", label: "Izvedba dogodka", kind: "select", options: lists.executions, required: true },
     { key: "initialHelp", label: "Začetna pomoč", kind: "seg", options: lists.initialHelp },
     {
@@ -301,7 +318,7 @@ export function EventsWorkspace({ year, rows: initial, lists, albums, studentsBy
         empty={query ? "Ni zadetkov med neplačanimi." : "Vsi opravljeni dogodki so plačani."}
         rows={newestFirst}
         setRows={setRows}
-        columns={awaitingColumns}
+        columns={awaiting}
         frozen={2}
         onOpen={(row) => setOpenId(row.id)}
         highlight={highlight}
@@ -370,18 +387,19 @@ export function EventsWorkspace({ year, rows: initial, lists, albums, studentsBy
         summary={(v) => {
           const transfer = parseAmount(v.transfer);
           const cash = parseAmount(v.cash);
-          const stock = [v.album && v.album !== NO_ALBUM ? `1 × ${v.album.toLowerCase()}` : null, v.cartridgeChanged === "DA" ? "1 × kartuša" : null].filter(Boolean);
+          const stock = [v.album && v.album !== NO_ALBUM ? `1 × ${v.album.toLowerCase()}` : null, v.cartridgeChanged === "DA" ? `1 × ${(v.cartridge || "kartuša").toLowerCase()}` : null].filter(Boolean);
           return [
             [v.paid === "NE" ? "Neplačano" : "Skupaj", formatEur(transfer + cash)],
             ["Način plačila", paymentMethod({ date: "x", transfer, cash }) ?? "—"],
             ["Iz zaloge", stock.join(", ") || "—"],
           ];
         }}
-        onSubmit={({ album, students, studentsNeeded, ...values }) =>
+        onSubmit={({ album, students, studentsNeeded, cartridge, ...values }) =>
           create(
             {
               ...values,
               code,
+              cartridge: values.cartridgeChanged === "DA" && cartridge ? cartridge : null,
               album: album && album !== NO_ALBUM ? album : null,
               albumUsed: album && album !== NO_ALBUM ? "DA" : "NE",
               studentsNeeded: values.execution === "Študenti" ? studentsNeeded : null,

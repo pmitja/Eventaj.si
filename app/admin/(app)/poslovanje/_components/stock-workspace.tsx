@@ -16,10 +16,10 @@ type Row = StockRow & GridRow;
 
 export function StockWorkspace({ year, rows: initial, events, lists }: { year: number; rows: StockRow[]; events: EventRow[]; lists: LedgerLists }) {
   const { rows, setRows, highlight, adding, setAdding, create } = useLedgerRows("stock", year, initial as Row[]);
-  const lines = rows.map((row) => stockLine(row, events));
+  const lines = rows.map((row) => stockLine(row, events, rows));
   const [query, setQuery] = useState("");
   const [onlyOrder, setOnlyOrder] = useState(false);
-  const toOrder = (row: Row) => stockLine(row, events).status === "NAROČI";
+  const toOrder = (row: Row) => stockLine(row, events, rows).status === "NAROČI";
   const orderCount = rows.filter(toOrder).length;
   const shown = (row: Row) => (!onlyOrder || toOrder(row)) && matches(query, [row.name, row.type]);
   // What has to be ordered first, then the rest by type and name.
@@ -29,7 +29,7 @@ export function StockWorkspace({ year, rows: initial, events, lists }: { year: n
     { key: "name", label: "Artikel", type: "text", width: 270 },
     { key: "type", label: "Tip", type: "select", options: lists.stockTypes, width: 120 },
     { key: "opening", label: "Začetna zaloga", type: "number", width: 124 },
-    { key: "used", label: "Porabljeno na dogodkih", type: "computed", numeric: true, width: 170, value: (row) => formatPlain(stockLine(row, events).used) },
+    { key: "used", label: "Porabljeno na dogodkih", type: "computed", numeric: true, width: 170, value: (row) => formatPlain(stockLine(row, events, rows).used) },
     { key: "added", label: "Dodano / nabavljeno", type: "number", width: 150 },
     {
       key: "current",
@@ -39,12 +39,12 @@ export function StockWorkspace({ year, rows: initial, events, lists }: { year: n
       strong: true,
       width: 134,
       value: (row) => {
-        const { current } = stockLine(row, events);
+        const { current } = stockLine(row, events, rows);
         return current === null ? "" : formatPlain(current);
       },
     },
     { key: "minimum", label: "Minimalna zaloga", type: "number", width: 134 },
-    { key: "status", label: "Status", type: "computed", width: 200, value: (row) => <StockStatus status={stockLine(row, events).status} /> },
+    { key: "status", label: "Status", type: "computed", width: 200, value: (row) => <StockStatus status={stockLine(row, events, rows).status} /> },
   ];
 
   const fields: FieldSpec[] = [

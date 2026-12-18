@@ -5,6 +5,9 @@ import { splitPeople } from "./lists";
 import type { CostRow, EventRow, LedgerYear, StockRow, StudentRow, TableRentalRow } from "./schema";
 
 export const FUND = "Skupni fond";
+// Študenti only. "Skupni fond" there means cash, which the fund (transfers only) never counted; this one is
+// paid with the fund's card, so it lowers the fund: it goes to Stroški as a Skupni fond cost.
+export const FUND_CARD = `${FUND} (kartica)`;
 export const PAIRS = ["Maja + Jan", "Julija + Mitja"] as const;
 export const DUO = "Jan + Mitja";
 
@@ -65,10 +68,10 @@ export function costRemaining(cost: Pick<CostRow, "description" | "payer" | "amo
   return Math.max(num(cost.amount) - num(cost.refunded), 0);
 }
 
-// 'Študenti'!J  =IF(F="","",IF(AND(I="DA",G<>"Skupni fond"),F,0))
+// 'Študenti'!J  =IF(F="","",IF(AND(I="DA",G<>"Skupni fond"),F,0)), and nothing to refund when the fund's card paid.
 export function studentPairRefund(row: Pick<StudentRow, "amount" | "paid" | "payer">) {
   if (row.amount === null) return null;
-  return row.paid && !same(row.payer, FUND) ? row.amount : 0;
+  return row.paid && !same(row.payer, FUND) && !same(row.payer, FUND_CARD) ? row.amount : 0;
 }
 
 // 'Najem miz'!N  =IF(B="","",SUM(K,M))
@@ -96,14 +99,26 @@ export function transportSummary(rentals: TableRentalRow[], person: string) {
 // Zaloga!D
 //   albums:    =COUNTIFS(Dogodki!$K$2:$K$300,"DA",Dogodki!$L$2:$L$300,A)
 //   cartridge: =COUNTIF(Dogodki!$M$2:$M$300,"DA")
-export function stockUsed(item: StockRow, events: EventRow[]) {
-  if (same(item.type, "Kartuša")) return events.filter((e) => e.cartridgeChanged).length;
+// With two printers each cartridge counts only the events that changed it (Katera kartuša?). A change that does
+// not say which (every one from before the second printer) was the oldest cartridge on Zaloga.
+export function cartridgeNames(stock: StockRow[]) {
+  return stock
+    .filter((item) => same(item.type, "Kartuša") && !blank(item.name))
+    .sort((a, b) => a.id - b.id)
+    .map((item) => item.name as string);
+}
+
+export function stockUsed(item: StockRow, events: EventRow[], stock: StockRow[]) {
+  if (same(item.type, "Kartuša")) {
+    const fallback = cartridgeNames(stock)[0] ?? null;
+    return events.filter((e) => e.cartridgeChanged && same(blank(e.cartridge) ? fallback : e.cartridge, item.name ?? "")).length;
+  }
   if (same(item.type, "Album")) return events.filter((e) => e.albumUsed && same(e.album, item.name ?? "")).length;
   return 0;
 }
 
-export function stockLine(item: StockRow, events: EventRow[]) {
-  const used = stockUsed(item, events);
+export function stockLine(item: StockRow, events: EventRow[], stock: StockRow[]) {
+  const used = stockUsed(item, events, stock);
   // F  =IF(C="","",C+E-D)
   const current = item.opening === null ? null : item.opening + num(item.added) - used;
   // H  =IF(F="","VNESI ZAČETNO ZALOGO",IF(F<=G,"NAROČI","OK"))
@@ -197,7 +212,7 @@ export function computeOverview(data: LedgerYear) {
     openRefundsTotal,
     pairs,
     attendance: [attendance(events, "Jan"), attendance(events, "Mitja")],
-    stock: stock.map((item) => stockLine(item, events)),
+    stock: stock.map((item) => stockLine(item, events, stock)),
   };
 }
 

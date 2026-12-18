@@ -130,6 +130,19 @@ export function pick<R extends GridRow>(columns: GridColumn<R>[], keys: readonly
   return keys.flatMap((key) => columns.filter((column) => column.key === key));
 }
 
+const OWED_KEYS = ["transfer", "cash", "unpaid"];
+const OWED_HINT = "Končni znesek za plačilo – popravite ga, če se razlikuje od ponudbe (dodatne ure, dodatni km …)";
+
+/**
+ * Columns of "Opravljeni, čaka plačilo". The final amount often differs from the offer (extra hours …),
+ * so whatever the view, the amount owed sits editable right after the client, next to the button that
+ * confirms the payment.
+ */
+export function awaitingColumns<R extends GridRow>(shown: GridColumn<R>[], all: GridColumn<R>[], markPaid: GridColumn<R>) {
+  const owed = pick(all, OWED_KEYS).map((column) => (column.type === "money" ? { ...column, hint: OWED_HINT } : column));
+  return [...shown.slice(0, 2), ...owed, markPaid, ...shown.slice(2).filter((column) => !OWED_KEYS.includes(column.key))];
+}
+
 export type DrawerGroup = { title: string; keys: readonly string[] };
 
 type DrawerProps<R extends GridRow> = {

@@ -226,6 +226,8 @@ await sql`ALTER TABLE ledger_events ADD COLUMN IF NOT EXISTS background TEXT`;
 await sql`ALTER TABLE ledger_events ADD COLUMN IF NOT EXISTS frame TEXT`;
 await sql`ALTER TABLE ledger_events ADD COLUMN IF NOT EXISTS frame_360 TEXT`;
 await sql`ALTER TABLE ledger_events ADD COLUMN IF NOT EXISTS music TEXT`;
+// Dogodki: katera kartuša je bila menjana (dva tiskalnika). Prazno = najstarejša kartuša na Zalogi.
+await sql`ALTER TABLE ledger_events ADD COLUMN IF NOT EXISTS cartridge TEXT`;
 // Dogodki, za katere je stranka obrazec že oddala: prazna polja dobijo vrednosti iz obrazca.
 await sql`
   UPDATE ledger_events e SET

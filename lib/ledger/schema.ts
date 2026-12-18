@@ -24,6 +24,7 @@ export type EventRow = {
   albumUsed: boolean; // K  Album uporabljen?
   album: string | null; // L  Kateri album?
   cartridgeChanged: boolean; // M  Menjana kartuša?
+  cartridge: string | null; //    Katera kartuša? (prazno = najstarejša kartuša na Zalogi)
   cartridgeNote: string | null; // N  Opomba kartuša/papir
   notes: string | null; // O  Opombe
   execution: string | null; // P  Izvedba dogodka
@@ -129,6 +130,7 @@ export const LEDGER_TABLES: Record<LedgerTableName, { table: string; order: stri
       albumUsed: { col: "album_used", type: "bool" },
       album: { col: "album", type: "text" },
       cartridgeChanged: { col: "cartridge_changed", type: "bool" },
+      cartridge: { col: "cartridge", type: "text" },
       cartridgeNote: { col: "cartridge_note", type: "text" },
       notes: { col: "notes", type: "text" },
       execution: { col: "execution", type: "text" },

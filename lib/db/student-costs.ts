@@ -1,4 +1,4 @@
-import { FUND } from "@/lib/ledger/compute";
+import { FUND, FUND_CARD } from "@/lib/ledger/compute";
 import { getSlovenianDateString } from "@/lib/slovenian-date";
 import { sql } from "./index";
 
@@ -18,8 +18,11 @@ type Student = {
 
 export type StudentPayState = { paid: boolean; amount: number | null; payer: string | null };
 
-// A payment from Skupni fond is not a cost: it never goes to Stroški, so the fund is not lowered.
-const payable = (row: StudentPayState) => row.paid && row.amount !== null && (row.payer ?? "").trim().toLowerCase() !== FUND.toLowerCase();
+const same = (payer: string | null, name: string) => (payer ?? "").trim().toLowerCase() === name.toLowerCase();
+// A cash payment from Skupni fond is not a cost: it never goes to Stroški, so the fund is not lowered.
+const payable = (row: StudentPayState) => row.paid && row.amount !== null && !same(row.payer, FUND);
+// Paid with the fund's card: in Stroški it is a Skupni fond cost, so the fund goes down and no pair is refunded.
+const costPayer = (payer: string | null) => (same(payer, FUND_CARD) ? FUND : payer);
 
 export async function studentPayState(id: number): Promise<StudentPayState | null> {
   const rows = (await sql()`SELECT paid, amount::float8 AS amount, payer FROM ledger_students WHERE id = ${id}`) as StudentPayState[];
@@ -46,7 +49,7 @@ export async function syncStudentCost(id: number, before: StudentPayState | null
   if (row.costId !== null) {
     if (payable(row)) {
       await sql()`
-        UPDATE ledger_costs SET year = ${row.year}, description = ${description}, amount = ${row.amount}, payer = ${row.payer},
+        UPDATE ledger_costs SET year = ${row.year}, description = ${description}, amount = ${row.amount}, payer = ${costPayer(row.payer)},
           updated_by = ${by}, updated_at = now()
         WHERE id = ${row.costId}
       `;
@@ -59,7 +62,7 @@ export async function syncStudentCost(id: number, before: StudentPayState | null
 
   const inserted = (await sql()`
     INSERT INTO ledger_costs (year, date, category, description, amount, payer, updated_by)
-    VALUES (${row.year}, ${getSlovenianDateString()}, ${CATEGORY}, ${description}, ${row.amount}, ${row.payer}, ${by})
+    VALUES (${row.year}, ${getSlovenianDateString()}, ${CATEGORY}, ${description}, ${row.amount}, ${costPayer(row.payer)}, ${by})
     RETURNING id
   `) as { id: number }[];
   await sql()`UPDATE ledger_students SET cost_id = ${inserted[0].id} WHERE id = ${row.id}`;
