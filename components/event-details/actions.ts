@@ -5,6 +5,7 @@ import { Resend } from "resend";
 import {
   addEventDetailFile,
   deleteEventDetailFile,
+  getEventDetailFile,
   getEventDetailFilesWithData,
   MAX_EVENT_DETAIL_FILE_BYTES,
   MAX_EVENT_DETAIL_FILES,
@@ -13,6 +14,7 @@ import {
 } from "@/lib/db/event-detail-files";
 import { getEventDetailsByToken, saveEventDetails, type EventDetailsOwner } from "@/lib/db/event-details";
 import { syncEventDetailsToLedgerRow, syncInquiryToLedger } from "@/lib/db/ledger-sync";
+import { auditEventForm, diffRecords, EVENT_DETAILS_LABELS } from "@/lib/audit";
 import { formatSlovenianDate } from "@/lib/slovenian-date";
 import { albumText, eventDetailsSchema, eventTypeText, type EventDetails } from "@/lib/event-details/schema";
 
@@ -52,6 +54,11 @@ export async function submitEventDetails(token: string, input: unknown): Promise
   } catch (error) {
     console.error("Error syncing event details to ledger:", error);
   }
+  await auditEventForm(token, {
+    action: previous ? "update" : "create",
+    summary: (label) => `Obrazec za dogodek ${previous ? "popravljen" : "izpolnjen"}: ${label}`,
+    details: { changes: diffRecords(previous, parsed.data, EVENT_DETAILS_LABELS) },
+  });
   revalidatePath("/admin", "layout");
 
   try {
@@ -89,6 +96,7 @@ export async function uploadEventDetailFile(token: string, formData: FormData): 
     const name = file.name.replace(/[\\/\r\n]/g, "_").slice(0, 200) || "primer";
     const saved = await addEventDetailFile(token, { name, contentType, data });
     if (!saved) return { ok: false, error: `Naložite lahko največ ${MAX_EVENT_DETAIL_FILES} datotek.` };
+    await auditEventForm(token, { action: "create", summary: (label) => `Naložena datoteka ${saved.name} k obrazcu: ${label}` });
     revalidatePath("/admin", "layout");
     return { ok: true, file: saved };
   } catch (error) {
@@ -99,7 +107,9 @@ export async function uploadEventDetailFile(token: string, formData: FormData): 
 
 export async function removeEventDetailFile(token: string, id: number): Promise<Result> {
   try {
+    const name = (await getEventDetailFile(token, id))?.name ?? `#${id}`;
     await deleteEventDetailFile(token, id);
+    await auditEventForm(token, { action: "delete", summary: (label) => `Odstranjena datoteka ${name} iz obrazca: ${label}` });
     revalidatePath("/admin", "layout");
     return { ok: true };
   } catch (error) {

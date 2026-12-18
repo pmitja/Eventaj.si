@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUserAction, setPassword } from "@/lib/admin-auth";
+import { audit, change, scheduleKeyLabel } from "@/lib/audit";
 import { claimOpenEvent } from "@/lib/db/open-events";
 import { reportStudentWork } from "@/lib/db/student-schedule";
 import { parseClockHours } from "@/lib/ledger/compute";
@@ -13,6 +14,7 @@ export async function changePassword(values: { password?: string; password2?: st
   if (password.length < 8) return "Geslo mora imeti vsaj 8 znakov";
   if (password !== (values.password2 ?? "")) return "Gesli se ne ujemata";
   await setPassword(user.id, password);
+  await audit({ action: "update", area: "accounts", entity: "account", entityId: user.id, summary: "Spremenjeno lastno geslo" });
   return null;
 }
 
@@ -27,6 +29,13 @@ export async function claimEvent(key: string, forStudent?: string): Promise<stri
   } catch (error) {
     return error instanceof Error ? error.message : "Prijava ni uspela";
   }
+  await audit({
+    action: "update",
+    area: "schedule",
+    entity: "schedule",
+    entityId: key,
+    summary: `${student} prijavljen na dogodek ${await scheduleKeyLabel(key)}`,
+  });
   revalidatePath("/admin", "layout");
   return null;
 }
@@ -56,6 +65,14 @@ export async function reportWork(key: string, values: { hours?: string; km?: str
   } catch (error) {
     return error instanceof Error ? error.message : "Shranjevanje ni uspelo";
   }
+  await audit({
+    action: "update",
+    area: "schedule",
+    entity: "schedule",
+    entityId: key,
+    summary: `${student} vpisal ure in km za ${await scheduleKeyLabel(key)}`,
+    details: { changes: [...change("Ure", null, hours), ...change("Km", null, km)] },
+  });
   revalidatePath("/admin", "layout");
   return null;
 }

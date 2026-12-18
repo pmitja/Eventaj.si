@@ -1,4 +1,5 @@
 import { requireAdminApi } from "@/lib/admin-auth";
+import { audit } from "@/lib/audit";
 import { offerErrorResponse } from "@/lib/offers/claude";
 import { generateOffer } from "@/lib/offers/generate";
 import { offerOptionsSchema } from "@/lib/offers/schema";
@@ -18,6 +19,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   try {
     const offer = await generateOffer(Number(id), parsed.data);
+    await audit({
+      action: "create",
+      area: "inquiries",
+      entity: "offer",
+      entityId: offer.id,
+      summary: `Ustvarjena ponudba ${offer.number} za povpraševanje #${id} (${offer.total} €)`,
+    });
     return Response.json({
       offer: {
         id: offer.id,

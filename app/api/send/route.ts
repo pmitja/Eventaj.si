@@ -1,6 +1,7 @@
 import type { FormField } from "@/components/forms/booking-form";
 import ConfirmationEmail from "@/emails/confirmation";
 import NotificationEmail from "@/emails/notification";
+import { audit, customerActor, inquiryLabel } from "@/lib/audit";
 import { recentInquiryCounts, saveInquiry } from "@/lib/db/inquiries";
 import { inquiryRequestSchema } from "@/lib/inquiry-payload";
 import { Resend } from "resend";
@@ -47,8 +48,16 @@ export async function POST(request: Request) {
 
   let saved = false;
   try {
-    await saveInquiry(formData, totalPrice ?? null);
+    const id = await saveInquiry(formData, totalPrice ?? null);
     saved = true;
+    await audit({
+      by: customerActor(formData.name),
+      action: "create",
+      area: "inquiries",
+      entity: "inquiry",
+      entityId: id,
+      summary: `Novo povpraševanje s spletne strani ${inquiryLabel({ id, formData })}`,
+    });
   } catch (error) {
     // Emails still go out so the inquiry is never lost.
     console.error("Error saving inquiry:", error);

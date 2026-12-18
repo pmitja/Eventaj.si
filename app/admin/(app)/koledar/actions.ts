@@ -2,9 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdminAction } from "@/lib/admin-auth";
+import { audit } from "@/lib/audit";
+import { formatAuditDate } from "@/lib/audit-labels";
 import { createYear, insertLedgerRow, parseValue } from "@/lib/db/ledger";
 import { sql } from "@/lib/db";
-import { deleteAbsence, insertAbsence } from "@/lib/db/absences";
+import { deleteAbsence, insertAbsence, listAbsences } from "@/lib/db/absences";
 
 export type NewCalendarEvent = {
   date: string;
@@ -63,6 +65,15 @@ export async function addCalendarEvent(input: NewCalendarEvent): Promise<Result>
     for (const student of new Set(input.students.map((s) => s.trim()).filter(Boolean))) {
       await insertLedgerRow("students", year, user.email, { link: `${tables ? "t" : "e"}:${row.id}`, student });
     }
+    await audit({
+      action: "create",
+      area: "calendar",
+      entity: tables ? "ledger:tables" : "ledger:events",
+      entityId: Number(row.id),
+      year,
+      summary: `Iz koledarja dodan dogodek: ${input.service} · ${input.client.trim()} · ${formatAuditDate(date)}`,
+      details: { snapshot: input },
+    });
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "Napaka pri shranjevanju" };
   }
@@ -82,6 +93,13 @@ export async function addAbsence(input: NewAbsence): Promise<Result> {
     const people = [...new Set(input.people.map((p) => p.trim()).filter(Boolean))];
     if (people.length === 0) throw new Error("Izberi, kdo bo odsoten");
     await insertAbsence({ from, to, people, note: input.note.trim() || null }, user.email);
+    await audit({
+      action: "create",
+      area: "calendar",
+      entity: "absence",
+      summary: `Odsotnost: ${people.join(", ")} · ${formatAuditDate(from)}${to !== from ? ` – ${formatAuditDate(to)}` : ""}`,
+      details: { snapshot: { from, to, people, note: input.note.trim() || null } },
+    });
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "Napaka pri shranjevanju" };
   }
@@ -92,7 +110,18 @@ export async function addAbsence(input: NewAbsence): Promise<Result> {
 export async function removeAbsence(id: number): Promise<Result> {
   await requireAdminAction();
   try {
+    const before = (await listAbsences()).find((absence) => absence.id === id);
     await deleteAbsence(id);
+    await audit({
+      action: "delete",
+      area: "calendar",
+      entity: "absence",
+      entityId: id,
+      summary: before
+        ? `Izbrisana odsotnost: ${before.people.join(", ")} · ${formatAuditDate(before.from)}${before.to !== before.from ? ` – ${formatAuditDate(before.to)}` : ""}`
+        : `Izbrisana odsotnost #${id}`,
+      details: { snapshot: before ?? null },
+    });
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "Napaka pri brisanju" };
   }

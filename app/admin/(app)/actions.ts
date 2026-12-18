@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { Resend } from "resend";
 import EventDetailsRequestEmail from "@/emails/event-details-request";
 import { requireAdminAction } from "@/lib/admin-auth";
+import { audit, change, inquiryLabel, inquirySnapshot } from "@/lib/audit";
+import { sql } from "@/lib/db";
 import { ensureEventDetailsRequest, markEventDetailsEmailed } from "@/lib/db/event-details";
 import { deleteInquiry, getInquiry, inquiryStatuses, saveInquiry, setInquiryBackgroundReady, setInquiryCrew, setInquiryNote, setInquiryStatus, setInquiryStudentsNeeded, type InquiryStatus, type InquiryWithOffers, type StoredFormData } from "@/lib/db/inquiries";
 import { getLists } from "@/lib/db/ledger";
@@ -17,6 +19,16 @@ import { formatSlovenianDate } from "@/lib/slovenian-date";
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 
+const STATUS_LABELS: Record<InquiryStatus, string> = { new: "Aktivna", confirmed: "Potrjena", declined: "Zavrnjena" };
+
+async function offerForAudit(id: number) {
+  const rows = (await sql()`
+    SELECT o.number, o.inquiry_id AS "inquiryId", i.form_data->>'name' AS name
+    FROM offers o JOIN inquiries i ON i.id = o.inquiry_id WHERE o.id = ${id}
+  `) as { number: string; inquiryId: number; name: string | null }[];
+  return rows[0] ?? null;
+}
+
 async function attempt<T>(run: () => Promise<T>): Promise<Result<T>> {
   try {
     return { ok: true, value: await run() };
@@ -28,8 +40,19 @@ async function attempt<T>(run: () => Promise<T>): Promise<Result<T>> {
 export async function removeInquiry(id: number) {
   await requireAdminAction();
   const result = await attempt(async () => {
+    const inquiry = await getInquiry(id);
+    // Taken before anything goes: deleting is final, so the log keeps what was there.
+    const snapshot = await inquirySnapshot(id);
     await dropInquiryFromLedger(id);
     await deleteInquiry(id);
+    await audit({
+      action: "delete",
+      area: "inquiries",
+      entity: "inquiry",
+      entityId: id,
+      summary: `Izbrisano povpraševanje ${inquiry ? inquiryLabel(inquiry) : `#${id}`} (s ponudbami in obrazcem)`,
+      details: { snapshot },
+    });
   });
   if (result.ok) revalidatePath("/admin", "layout");
   return result;
@@ -87,6 +110,14 @@ export async function addManualInquiry(input: ManualInquiryInput) {
     };
     const inquiry = await getInquiry(await saveInquiry(formData, null));
     if (!inquiry) throw new Error("Povpraševanje ni bilo shranjeno");
+    await audit({
+      action: "create",
+      area: "inquiries",
+      entity: "inquiry",
+      entityId: inquiry.id,
+      summary: `Ročno vneseno povpraševanje ${inquiryLabel(inquiry)}`,
+      details: { snapshot: formData },
+    });
     return { ...inquiry, offers: [], eventDetails: null, studentsNeeded: null };
   });
   if (result.ok) revalidatePath("/admin", "layout");
@@ -95,14 +126,35 @@ export async function addManualInquiry(input: ManualInquiryInput) {
 
 export async function markOfferSent(id: number, sent: boolean) {
   await requireAdminAction();
-  const result = await attempt(() => setOfferSent(id, sent));
+  const result = await attempt(async () => {
+    const value = await setOfferSent(id, sent);
+    const offer = await offerForAudit(id);
+    await audit({
+      action: "update",
+      area: "inquiries",
+      entity: "offer",
+      entityId: id,
+      summary: `Ponudba ${offer?.number ?? `#${id}`}${offer ? ` (#${offer.inquiryId} ${offer.name ?? ""})` : ""} označena kot ${sent ? "poslana" : "neposlana"}`,
+    });
+    return value;
+  });
   if (result.ok) revalidatePath("/admin");
   return result;
 }
 
 export async function markBackgroundReady(id: number, ready: boolean) {
   await requireAdminAction();
-  const result = await attempt(() => setInquiryBackgroundReady(id, ready));
+  const result = await attempt(async () => {
+    await setInquiryBackgroundReady(id, ready);
+    const inquiry = await getInquiry(id);
+    await audit({
+      action: "update",
+      area: "inquiries",
+      entity: "inquiry",
+      entityId: id,
+      summary: `Ozadje za ${inquiry ? inquiryLabel(inquiry) : `#${id}`} ${ready ? "označeno kot izdelano" : "spet čaka na izdelavo"}`,
+    });
+  });
   if (result.ok) revalidatePath("/admin");
   return result;
 }
@@ -111,8 +163,17 @@ export async function changeInquiryStatus(id: number, status: InquiryStatus) {
   await requireAdminAction();
   const result = await attempt(async () => {
     if (!inquiryStatuses.includes(status)) throw new Error("Neznan status");
+    const before = await getInquiry(id);
     await setInquiryStatus(id, status);
     await syncInquiryToLedger(id);
+    await audit({
+      action: "update",
+      area: "inquiries",
+      entity: "inquiry",
+      entityId: id,
+      summary: `Status povpraševanja ${before ? inquiryLabel(before) : `#${id}`}`,
+      details: { changes: change("Status", before ? STATUS_LABELS[before.status] : null, STATUS_LABELS[status]) },
+    });
   });
   // Dogodki, Študenti, the calendar and the sidebar counts all change with it.
   if (result.ok) revalidatePath("/admin", "layout");
@@ -133,6 +194,16 @@ export async function changeInquiryCrew(id: number, crew: string | null, student
     if (unknown) throw new Error(`Neznan študent: ${unknown}`);
     await setInquiryCrew(id, crew, [...new Set(students)]);
     await syncInquiryToLedger(id);
+    await audit({
+      action: "update",
+      area: "inquiries",
+      entity: "inquiry",
+      entityId: id,
+      summary: `Ekipa za ${inquiryLabel(inquiry)}`,
+      details: {
+        changes: [...change("Izvedba", inquiry.crew, crew), ...change("Študenti", inquiry.crewStudents, [...new Set(students)])],
+      },
+    });
   });
   if (result.ok) revalidatePath("/admin", "layout");
   return result;
@@ -143,7 +214,15 @@ export async function changeInquiryStudentsNeeded(id: number, needed: number) {
   await requireAdminAction();
   const result = await attempt(async () => {
     if (!Number.isInteger(needed) || needed < 1 || needed > 10) throw new Error("Neveljavno število študentov");
+    const before = await getInquiry(id);
     await setInquiryStudentsNeeded(id, needed);
+    await audit({
+      action: "update",
+      area: "inquiries",
+      entity: "inquiry",
+      entityId: id,
+      summary: `Potrebnih študentov za ${before ? inquiryLabel(before) : `#${id}`}: ${needed}`,
+    });
   });
   if (result.ok) revalidatePath("/admin", "layout");
   return result;
@@ -154,8 +233,17 @@ export async function changeInquiryNote(id: number, note: string) {
   const text = note.trim() || null;
   const result = await attempt(async () => {
     if (text && text.length > 2000) throw new Error("Opomba je predolga");
+    const before = await getInquiry(id);
     await setInquiryNote(id, text);
     await syncInquiryNoteToLedger(id, text);
+    await audit({
+      action: "update",
+      area: "inquiries",
+      entity: "inquiry",
+      entityId: id,
+      summary: `Opomba k povpraševanju ${before ? inquiryLabel(before) : `#${id}`}`,
+      details: { changes: change("Opomba", before?.note ?? null, text) },
+    });
   });
   if (result.ok) revalidatePath("/admin", "layout");
   return result;
@@ -201,6 +289,13 @@ export async function sendEventDetailsForm(id: number) {
     });
     if (error) throw new Error(`E-pošta ni bila poslana: ${error.message}`);
     await markEventDetailsEmailed(id);
+    await audit({
+      action: "send",
+      area: "inquiries",
+      entity: "inquiry",
+      entityId: id,
+      summary: `Obrazec za dogodek poslan stranki ${inquiryLabel(inquiry)}`,
+    });
   });
   if (result.ok) revalidatePath("/admin");
   return result;

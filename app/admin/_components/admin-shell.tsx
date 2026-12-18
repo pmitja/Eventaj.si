@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
-import { ChevronDown, LogOut, Menu, Settings2 } from "lucide-react";
+import { ChevronDown, History, LogOut, Menu, Settings2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -22,11 +22,12 @@ type Props = {
   children: ReactNode;
 };
 
-type Location = { section: "inquiries" | "calendar" | "ledger" | "settings" | "profile"; year: number | null; tab: string };
+type Location = { section: "inquiries" | "calendar" | "ledger" | "settings" | "profile" | "log"; year: number | null; tab: string };
 
 function locate(pathname: string): Location {
   const parts = pathname.split("/").filter(Boolean); // ["admin", "poslovanje", "2026", "dogodki"]
   if (parts[1] === "profil") return { section: "profile", year: null, tab: "" };
+  if (parts[1] === "dnevnik") return { section: "log", year: null, tab: "" };
   if (parts[1] === "koledar") return { section: "calendar", year: null, tab: "" };
   if (parts[1] === "poslovanje") {
     if (parts[2] === "nastavitve") return { section: "settings", year: null, tab: "" };
@@ -137,6 +138,15 @@ function SidebarNav({ user, inquiryCount, years, counts, pathname }: Omit<Props,
       </div>
 
       <div className="mt-auto flex flex-col gap-1.5">
+        <Link
+          href="/admin/dnevnik"
+          className={cn(
+            "flex items-center gap-2 rounded-[10px] px-3 py-2 text-sm text-adm-mist transition-colors hover:bg-white/[.06] hover:text-adm-bg",
+            here.section === "log" && "bg-white/10 text-adm-bg",
+          )}
+        >
+          <History className="size-4" /> Dnevnik sprememb
+        </Link>
         <Link
           href="/admin/poslovanje/nastavitve"
           className={cn(

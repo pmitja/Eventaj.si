@@ -307,4 +307,24 @@ for (const table of ["ledger_events", "ledger_costs", "ledger_students", "ledger
   await sql.query(`CREATE INDEX IF NOT EXISTS ${table}_year_idx ON ${table} (year)`);
 }
 
+// Dnevnik sprememb (/admin/dnevnik): vsak vnos, sprememba in brisanje, kdo in kdaj. Pri brisanju
+// details.snapshot hrani izbrisano vrstico, da jo lahko ročno obnovimo.
+await sql`
+  CREATE TABLE IF NOT EXISTS audit_log (
+    id BIGSERIAL PRIMARY KEY,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    actor TEXT NOT NULL,
+    actor_email TEXT,
+    action TEXT NOT NULL,
+    area TEXT NOT NULL,
+    entity TEXT NOT NULL,
+    entity_id TEXT,
+    year INTEGER,
+    summary TEXT NOT NULL,
+    details JSONB
+  )
+`;
+await sql`CREATE INDEX IF NOT EXISTS audit_log_area_id_idx ON audit_log (area, id DESC)`;
+await sql`CREATE INDEX IF NOT EXISTS audit_log_entity_idx ON audit_log (entity, entity_id)`;
+
 console.log("Migracija končana.");
