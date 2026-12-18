@@ -20,6 +20,18 @@ export const backdrops: Backdrop[] = [
     category: "elegant",
   },
   {
+    title: "Zlato ozadje s krogci",
+    description: "Bleščeče ozadje z zlatimi krogci",
+    image: "/application/ozadja/zlato-krogci.webp",
+    category: "elegant",
+  },
+  {
+    title: "Srebrno ozadje s krogci",
+    description: "Bleščeče ozadje s srebrnimi krogci",
+    image: "/application/ozadja/srebrno-krogci.webp",
+    category: "elegant",
+  },
+  {
     title: "Rožnato ozadje",
     description: "Zabavno rožnato ozadje za rojstne dneve in zabave",
     image: "/application/ozadja/roza.webp",
@@ -29,6 +41,12 @@ export const backdrops: Backdrop[] = [
     title: "Črno ozadje",
     description: "Elegantno črno ozadje za sofisticiran videz",
     image: "/application/ozadja/crno.webp",
+    category: "elegant",
+  },
+  {
+    title: "Črno ozadje s krogci",
+    description: "Bleščeče ozadje s črnimi krogci",
+    image: "/application/ozadja/crno-krogci.webp",
     category: "elegant",
   },
   {
