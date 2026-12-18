@@ -11,12 +11,15 @@ type Client = { name: string; logo?: { src: string; width: number; height: numbe
 const clients: ReadonlyArray<Client> = [
   { name: "ŠKSG", logo: { src: "/application/sksg.webp", width: 374, height: 154 } },
   { name: "AutoDelta", logo: { src: "/application/autodelta.webp", width: 257, height: 169 } },
+  { name: "IBM", logo: { src: "/application/ibm.webp", width: 1280, height: 478 } },
   { name: "Forvis Mazars", logo: { src: "/application/forvis-marzars.webp", width: 210, height: 113 } },
   { name: "Mlada Slovenija", logo: { src: "/application/msi-logo.webp", width: 240, height: 239 } },
   { name: "KPMG", logo: { src: "/application/kpmg.webp", width: 249, height: 104 } },
   { name: "Kelag", logo: { src: "/application/kelag.webp", width: 666, height: 292 } },
+  { name: "CGP", logo: { src: "/application/cgp.webp", width: 437, height: 183, boost: 0.8 } },
   { name: "Halcom", logo: { src: "/application/halcom.webp", width: 703, height: 141 } },
   { name: "Kronoterm", logo: { src: "/application/kronoterm.webp", width: 624, height: 77 } },
+  { name: "Arnes", logo: { src: "/application/arnes.webp", width: 800, height: 361, boost: 1.7 } },
   { name: "Vigros", logo: { src: "/application/vigros.webp", width: 364, height: 53 } },
   {
     name: "Univerza v Mariboru, Fakulteta za gradbeništvo, prometno inženirstvo in arhitekturo",

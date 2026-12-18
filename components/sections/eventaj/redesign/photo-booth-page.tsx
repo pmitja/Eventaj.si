@@ -1,4 +1,5 @@
 import { getAlbumPriceLabel } from "@/content/eventaj/album-pricing";
+import { backdrops } from "@/content/eventaj/backgrounds";
 import { faqItems, photoFeatures, photoPackages, photoSpecs } from "@/content/eventaj/data";
 import { photoEventCards } from "@/content/eventaj/event-pages";
 import { photoBoothQrGalleryPrice } from "@/content/eventaj/qr-gallery-pricing";
@@ -21,7 +22,7 @@ import { RedesignReviews } from "./redesign-reviews";
 import { PhotoBoothHero, type ServiceHeroCopy } from "./photo-booth-hero";
 import { ClientMarquee } from "./client-marquee";
 import { PrintWall } from "./print-wall";
-import { EventCardGrid, FeatureList, PackageCards, QrGalleryUpsell, SpecList } from "./service-sections";
+import { EventCardGrid, FeatureList, PackageCards, QrGalleryUpsell, SectionHead, SpecList } from "./service-sections";
 
 const BASE_PRICE = photoPackages[0].price;
 
@@ -59,6 +60,48 @@ const props = [
     image: { src: "/application/photo-booth-hero/20260627_214353381.webp", alt: "Svatje z lesenimi tablicami in personaliziranim poročnim tiskom", position: "50% 40%" },
   },
 ] as const;
+
+// Every backdrop we bring: 3 × 3 on phones and tablets; five, then four, centred on wide screens.
+function Backdrops() {
+  return (
+    <section aria-labelledby="pb-backdrops-title" className="ev-blush-bg py-24 md:py-32">
+      <div className="ev-wrap">
+        <SectionHead
+          id="pb-backdrops-title"
+          alignTop
+          title={
+            <>
+              Ozadje po tvoji <em>izbiri</em>
+            </>
+          }
+          lede="Izberi ozadje, ki se ujema s tvojim dogodkom. Odločiš se lahko tudi kasneje, v obrazcu s podatki o dogodku."
+        />
+
+        <ul className="mt-14 flex flex-wrap justify-center gap-3 md:mt-16 lg:gap-4">
+          {backdrops.map((backdrop) => (
+            <li
+              key={backdrop.title}
+              className="flex w-[calc((100%-1.5rem)/3)] flex-col overflow-hidden rounded-[16px] bg-[var(--ev-white)] lg:w-[calc((100%-4rem)/5)]"
+            >
+              <div className="ev-photo relative aspect-[4/5] lg:aspect-square">
+                <Image
+                  src={backdrop.image}
+                  alt=""
+                  fill
+                  sizes="(max-width: 1023px) 31vw, 250px"
+                  className="object-cover"
+                />
+              </div>
+              <p className="ev-display px-3 py-3 text-[14px] leading-tight sm:text-[16px] lg:px-4 lg:text-[17px]">
+                {backdrop.title.replace(" ozadje", "")}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
 
 function Props() {
   return (
@@ -201,6 +244,7 @@ export function PhotoBoothRedesignPage({
           items={photoFeatures}
           icons={featureIcons}
         />
+        <Backdrops />
         <Props />
         <EventCardGrid
           id="pb-events-title"

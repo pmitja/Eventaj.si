@@ -96,6 +96,11 @@ export const serviceHeroVisuals = {
         label: "Jožek 50",
       },
       {
+        src: "/application/photo-booth-hero/halcom-2027.webp",
+        alt: "Trije gostje z novoletnimi rekviziti v Photo Booth okvirju za Halcom z voščilom Srečno novo leto 2027",
+        label: "Halcom",
+      },
+      {
         src: "/application/wedding-photos/karmen-in-marko.webp",
         alt: "Nevesta s svati, rekviziti in lesenim napisom Najboljša poroka v foto boxu na poroki Karmen in Marko",
         label: "Karmen in Marko",

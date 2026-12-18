@@ -37,20 +37,22 @@ const specIcons: Record<string, LucideIcon> = {
   music: Music,
 };
 
-/** Heading + lede on the 12-col grid, aligned at the bottom. */
+/** Heading + lede on the 12-col grid, aligned at the bottom (or the top with alignTop). */
 export function SectionHead({
   id,
   title,
   lede,
   dark = false,
+  alignTop = false,
 }: {
   id: string;
   title: ReactNode;
   lede?: ReactNode;
   dark?: boolean;
+  alignTop?: boolean;
 }) {
   return (
-    <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
+    <div className={cn("grid gap-6 lg:grid-cols-12", alignTop ? "lg:items-start" : "lg:items-end")}>
       <h2 id={id} className="ev-display ev-h2 lg:col-span-7">
         {title}
       </h2>

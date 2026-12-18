@@ -12,6 +12,7 @@ const BASE_PRICE = photoPackages[0].price;
 const slides: ReadonlyArray<HeroSlide> = [
   { src: "/application/birthday-parties/matej-50.webp", label: "Matej 50", position: "50% 30%" },
   { src: "/application/wedding-photos/karmen-in-marko.webp", label: "Karmen in Marko", position: "55% 35%" },
+  { src: "/application/photo-booth-hero/halcom-2027.webp", label: "Halcom", position: "50% 35%" },
   { src: "/application/wedding-photos/alja-in-rene.webp", label: "Alja in Rene", position: "50% 30%" },
   { src: "/application/birthday-parties/20260807_230302676.webp", label: "Janez 70", position: "50% 25%" },
   { src: "/application/birthday-parties/tone-50.webp", label: "Tone 50", position: "50% 30%" },

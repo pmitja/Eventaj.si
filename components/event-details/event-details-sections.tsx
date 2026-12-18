@@ -237,7 +237,7 @@ function BackdropPicker({
       <div
         role="radiogroup"
         aria-label="Izbrano ozadje"
-        className="grid grid-cols-2 gap-3 sm:grid-cols-3"
+        className="grid grid-cols-3 gap-2.5 md:grid-cols-5"
       >
         {backdrops.map((backdrop) => {
           const selected = value === backdrop.title;
@@ -249,34 +249,34 @@ function BackdropPicker({
               aria-checked={selected}
               onClick={() => onChange(selected ? "" : backdrop.title)}
               className={cn(
-                "group flex flex-col overflow-hidden rounded-[16px] border bg-[var(--ev-white)] text-left transition-[border-color,box-shadow] duration-200",
+                "group flex flex-col overflow-hidden rounded-[14px] border bg-[var(--ev-white)] text-left transition-[border-color,box-shadow] duration-200",
                 selected
                   ? "border-[var(--ev-wine)] shadow-[0_0_0_2px_var(--ev-wine)]"
                   : "border-[var(--ev-rule)] hover:border-[var(--ev-night)]",
               )}
             >
-              <span className="ev-photo relative block aspect-[4/5] w-full">
+              <span className="ev-photo relative block aspect-square w-full">
                 <Image
                   src={backdrop.image}
                   alt=""
                   fill
-                  sizes="(min-width: 768px) 210px, (min-width: 640px) 30vw, 45vw"
+                  sizes="(min-width: 768px) 160px, 30vw"
                   className="object-cover"
                 />
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "absolute right-2.5 top-2.5 flex size-8 items-center justify-center rounded-full transition-all duration-200",
+                    "absolute right-1.5 top-1.5 flex size-7 items-center justify-center rounded-full transition-all duration-200",
                     selected
                       ? "scale-100 bg-[var(--ev-wine)] text-[var(--ev-white)] opacity-100"
                       : "scale-75 bg-[var(--ev-white)] text-[var(--ev-night)] opacity-0",
                   )}
                 >
-                  <Check className="size-4" strokeWidth={2.5} />
+                  <Check className="size-3.5" strokeWidth={2.5} />
                 </span>
               </span>
-              <span className="flex min-h-[52px] items-center px-3.5 py-3 text-[14px] font-semibold leading-tight">
-                {backdrop.title}
+              <span className="flex min-h-[44px] items-center px-2.5 py-2 text-[13px] font-semibold leading-tight">
+                {backdrop.title.replace(" ozadje", "")}
               </span>
             </button>
           );
