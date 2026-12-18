@@ -8,53 +8,8 @@ import {
 } from "@/components/ui/carousel";
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { backdrops as backgrounds } from "@/content/eventaj/backgrounds";
 import Section from "../ui/section";
-
-interface Background {
-  title: string;
-  description: string;
-  image: string;
-  category: "elegant" | "fun" | "minimal";
-}
-
-const backgrounds: Background[] = [
-  {
-    title: "Belo ozadje",
-    description: "Klasično belo ozadje za eleganten in vsestranski videz",
-    image: "/application/ozadja/belo (1).webp",
-    category: "elegant",
-  },
-  {
-    title: "Zlato ozadje",
-    description: "Glamurozno zlato ozadje za posebne priložnosti",
-    image: "/application/ozadja/zlato (1).webp",
-    category: "elegant",
-  },
-  {
-    title: "Rožnato ozadje",
-    description: "Zabavno rožnato ozadje za rojstne dneve in zabave",
-    image: "/application/ozadja/roza.webp",
-    category: "fun",
-  },
-  {
-    title: "Črno ozadje",
-    description: "Elegantno črno ozadje za sofisticiran videz",
-    image: "/application/ozadja/crno.webp",
-    category: "elegant",
-  },
-  {
-    title: "Rožno-zlato ozadje",
-    description: "Priljubljeno rožno zlato ozadje za poroke in posebne dogodke",
-    image: "/application/ozadja/gold-rose.webp",
-    category: "elegant",
-  },
-  {
-    title: "Travnato ozadje",
-    description: "Naravno travnato ozadje za poletne dogodke na prostem",
-    image: "/application/ozadja/travnato-ozadje.webp",
-    category: "minimal",
-  },
-];
 
 const BackgroundsSection = () => {
   const [api, setApi] = useState<CarouselApi>();

@@ -581,6 +581,76 @@ body:has(.ev) {
   color: var(--ev-porcelain);
 }
 
+/* Form fields on light grounds (event-details form): soft white fields, berry focus ring. */
+.ev-input {
+  appearance: none;
+  width: 100%;
+  min-height: 54px;
+  border: 1px solid var(--ev-rule);
+  border-radius: 14px;
+  background: var(--ev-white);
+  color: var(--ev-night);
+  padding: 14px 18px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ev-input::placeholder {
+  color: var(--ev-stone-2);
+}
+
+.ev-input:hover {
+  border-color: rgba(53, 26, 43, 0.32);
+}
+
+.ev .ev-input:focus,
+.ev .ev-input:focus-visible {
+  outline: none;
+  border-color: var(--ev-wine);
+  box-shadow: 0 0 0 3px rgba(176, 37, 90, 0.14);
+}
+
+.ev-input[aria-invalid="true"] {
+  border-color: var(--ev-wine);
+}
+
+/* Single-choice pill: night when chosen. */
+.ev-choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 12px 18px;
+  border: 1px solid var(--ev-rule);
+  border-radius: 999px;
+  background: var(--ev-white);
+  color: var(--ev-night);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.ev-choice:hover {
+  border-color: var(--ev-night);
+}
+
+.ev-choice:active {
+  transform: scale(0.98);
+}
+
+.ev-choice[aria-checked="true"],
+.ev-choice[aria-pressed="true"] {
+  border-color: var(--ev-night);
+  background: var(--ev-night);
+  color: var(--ev-porcelain);
+}
+
 /* Price configurator range input */
 .ev-range {
   appearance: none;

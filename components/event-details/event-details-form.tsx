@@ -1,10 +1,19 @@
 "use client";
 
+import { ArrowRight, Check } from "lucide-react";
 import { FormEvent, useState, useTransition } from "react";
 import type { EventDetailFile } from "@/lib/db/event-detail-files";
-import { eventDetailsSchema, type EventDetailsDraft } from "@/lib/event-details/schema";
+import {
+  eventDetailsSchema,
+  type EventDetailsDraft,
+} from "@/lib/event-details/schema";
 import { submitEventDetails } from "./actions";
-import { AlbumSection, BasicsSection, FrameSection, Video360Section } from "./event-details-sections";
+import {
+  AlbumSection,
+  BasicsSection,
+  FrameSection,
+  Video360Section,
+} from "./event-details-sections";
 import { ExampleUploads } from "./example-uploads";
 
 type Errors = Partial<Record<keyof EventDetailsDraft, string>>;
@@ -17,7 +26,13 @@ type Props = {
   combo: boolean;
 };
 
-export function EventDetailsForm({ token, initialData, files, alreadySubmitted, combo }: Props) {
+export function EventDetailsForm({
+  token,
+  initialData,
+  files,
+  alreadySubmitted,
+  combo,
+}: Props) {
   const [data, setData] = useState(initialData);
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState("");
@@ -25,7 +40,10 @@ export function EventDetailsForm({ token, initialData, files, alreadySubmitted, 
   const [submitted, setSubmitted] = useState(alreadySubmitted);
   const [pending, startTransition] = useTransition();
 
-  function update<K extends keyof EventDetailsDraft>(key: K, value: EventDetailsDraft[K]) {
+  function update<K extends keyof EventDetailsDraft>(
+    key: K,
+    value: EventDetailsDraft[K],
+  ) {
     setData((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: undefined }));
   }
@@ -42,7 +60,9 @@ export function EventDetailsForm({ token, initialData, files, alreadySubmitted, 
       setErrors(next);
       setFormError("Dopolnite označena polja.");
       requestAnimationFrame(() =>
-        document.querySelector("[data-field-error]")?.scrollIntoView({ block: "center", behavior: "smooth" }),
+        document
+          .querySelector("[data-field-error]")
+          ?.scrollIntoView({ block: "center", behavior: "smooth" }),
       );
       return;
     }
@@ -60,18 +80,22 @@ export function EventDetailsForm({ token, initialData, files, alreadySubmitted, 
 
   if (done) {
     return (
-      <div className="border border-[rgba(20,17,15,0.12)] px-6 py-14 text-center">
-        <div className="mb-4 font-serif-italic text-lg italic text-[var(--eventaj-accent)]">Hvala!</div>
-        <h2 className="font-serif-display text-4xl font-[350] leading-tight">
-          Podatke smo <em className="font-serif-italic italic">prejeli</em>.
+      <div className="rounded-[20px] border border-[var(--ev-rule)] bg-[var(--ev-white)] px-6 py-16 text-center md:py-20">
+        <span className="ev-icon mx-auto mb-6">
+          <Check aria-hidden="true" className="size-6" strokeWidth={1.75} />
+        </span>
+        <h2 className="ev-display text-[clamp(34px,4vw,52px)]">
+          Podatke smo <em>prejeli</em>.
         </h2>
-        <p className="mx-auto mt-5 max-w-md leading-relaxed text-[var(--eventaj-ink-2)]">
-          {combo ? "Okvirja pripravimo" : "Okvir pripravimo"} po vaših željah. Če se kaj spremeni, lahko podatke kadarkoli popravite prek iste povezave.
+        <p className="mx-auto mt-5 max-w-md leading-relaxed text-[var(--ev-stone)]">
+          {combo ? "Okvirja pripravimo" : "Okvir pripravimo"} po vaših željah.
+          Če se kaj spremeni, lahko podatke kadarkoli popravite prek iste
+          povezave.
         </p>
         <button
           type="button"
           onClick={() => setDone(false)}
-          className="mt-8 rounded-full border border-[var(--eventaj-ink)] px-7 py-3.5 text-sm font-medium"
+          className="ev-btn ev-btn-dark mt-9"
         >
           Uredi podatke
         </button>
@@ -80,13 +104,23 @@ export function EventDetailsForm({ token, initialData, files, alreadySubmitted, 
   }
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-4">
+    <form onSubmit={submit} noValidate className="grid gap-4 md:gap-5">
       {submitted && (
-        <p className="border border-[rgba(20,17,15,0.12)] bg-[var(--eventaj-paper-2)] px-5 py-4 text-sm">
+        <p className="flex items-start gap-3 rounded-[16px] bg-[var(--ev-blush)] px-5 py-4 text-[15px] text-[var(--ev-wine-deep)]">
+          <Check
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0"
+            strokeWidth={2.25}
+          />
           Podatke ste že oddali. Spodaj jih lahko popravite in ponovno shranite.
         </p>
       )}
-      <BasicsSection data={data} errors={errors} update={update} combo={combo} />
+      <BasicsSection
+        data={data}
+        errors={errors}
+        update={update}
+        combo={combo}
+      />
       <AlbumSection data={data} errors={errors} update={update} />
       <FrameSection
         data={data}
@@ -97,16 +131,33 @@ export function EventDetailsForm({ token, initialData, files, alreadySubmitted, 
       />
       {combo && <Video360Section data={data} errors={errors} update={update} />}
 
-      <div className="mt-4 flex flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-red-700" role="status">
-          {formError}
+      <div className="ev-dark mt-2 flex flex-col items-stretch gap-4 rounded-[20px] p-5 sm:flex-row sm:items-center sm:justify-between md:p-7">
+        <p className="text-[15px] text-[var(--ev-mist)]" role="status">
+          {formError ? (
+            <span className="font-semibold text-[var(--ev-champagne)]">
+              {formError}
+            </span>
+          ) : (
+            "Podatke lahko kasneje še popravite."
+          )}
         </p>
         <button
           type="submit"
           disabled={pending}
-          className="rounded-full bg-[var(--eventaj-ink)] px-8 py-4 text-sm font-medium text-[var(--eventaj-paper)] transition-colors hover:bg-[var(--eventaj-accent)] disabled:cursor-wait disabled:bg-[rgba(20,17,15,0.2)]"
+          className="ev-btn ev-btn-primary disabled:cursor-wait disabled:opacity-60"
         >
-          {pending ? "Pošiljanje ..." : submitted ? "Shrani spremembe →" : "Pošlji podatke →"}
+          {pending
+            ? "Pošiljanje ..."
+            : submitted
+              ? "Shrani spremembe"
+              : "Pošlji podatke"}
+          {!pending && (
+            <ArrowRight
+              aria-hidden="true"
+              className="size-4"
+              strokeWidth={1.75}
+            />
+          )}
         </button>
       </div>
     </form>
