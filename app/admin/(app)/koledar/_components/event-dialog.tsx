@@ -12,6 +12,7 @@ import { splitPeople } from "@/lib/ledger/lists";
 import { absenceWarning, absentAmong } from "./absences";
 import { crewText, isDone, rentalWho, typeLabels, whoText, type Entry } from "./calendar-entries";
 import { ExecutionPicker } from "./execution-picker";
+import { QuickInfo } from "./quick-info";
 import { StudentsPicker } from "./students-picker";
 
 function dateLabel(date: string) {
@@ -120,6 +121,8 @@ export function EventDialog({ entry, today, absences, form, students: studentOpt
             <X className="size-4" />
           </button>
         </div>
+
+        <QuickInfo entry={entry} execution={execution} students={students} />
 
         <dl className="m-0 mt-5 grid grid-cols-[96px_minmax(0,1fr)] gap-x-4 gap-y-2.5 text-sm">
           {rows(entry, execution, students)

@@ -3,6 +3,7 @@ import { albumColorLabels, albumSizeLabels } from "@/content/eventaj/album-prici
 import { albumLabel, type EventDetails } from "@/lib/event-details/schema";
 import { toEventDetailsRequest, type EventDetailsRequest } from "./event-details";
 import { sql } from "./index";
+import { tableInfo } from "./table-info";
 import { showsInCalendar } from "@/lib/offers/services";
 import { toDateKey } from "@/lib/slovenian-date";
 
@@ -170,6 +171,12 @@ export type CalendarEvent = {
   // "Ne", an album name, or null when nobody has said yet.
   album: string | null;
   detailsSubmitted: boolean;
+  // Quick info for the day: who to call there, the background, and standing tables with their tablecloths.
+  contactName: string | null;
+  phone: string | null;
+  background: string | null;
+  tables: number | null;
+  tablecloth: string | null;
 };
 
 // What the customer said about the album: the event-details form wins over the original inquiry.
@@ -183,7 +190,8 @@ function calendarAlbum(form: StoredFormData, details: EventDetails | null) {
 export async function listConfirmedEvents(): Promise<CalendarEvent[]> {
   const rows = (await sql()`
     SELECT i.id, i.form_data, i.crew, i.crew_students, i.note, e.data AS details, le.hours::float8 AS ledger_hours,
-      le.start_time AS ledger_start_time, le.location AS ledger_location
+      le.start_time AS ledger_start_time, le.location AS ledger_location,
+      (SELECT o.options FROM offers o WHERE o.inquiry_id = i.id ORDER BY o.sent_at IS NULL, o.sent_at DESC, o.created_at DESC LIMIT 1) AS offer_options
     FROM inquiries i
     LEFT JOIN event_details e ON e.inquiry_id = i.id
     LEFT JOIN ledger_events le ON le.inquiry_id = i.id
@@ -198,6 +206,7 @@ export async function listConfirmedEvents(): Promise<CalendarEvent[]> {
     ledger_hours: number | null;
     ledger_start_time: string | null;
     ledger_location: string | null;
+    offer_options: Parameters<typeof tableInfo>[1];
   }[];
 
   return rows.flatMap((row) => {
@@ -222,6 +231,10 @@ export async function listConfirmedEvents(): Promise<CalendarEvent[]> {
       contact: row.form_data.email,
       album: calendarAlbum(row.form_data, details),
       detailsSubmitted: Boolean(details),
+      contactName: details?.contactName || row.form_data.name || null,
+      phone: details?.contactPhone || row.form_data.phone || null,
+      background: details?.background || null,
+      ...tableInfo(row.form_data.equipmentSummary, row.offer_options),
     }];
   }).sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? "").localeCompare(b.startTime ?? ""));
 }

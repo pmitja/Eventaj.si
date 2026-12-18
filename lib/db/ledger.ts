@@ -4,6 +4,7 @@ import { LEDGER_TABLES, type FieldDef, type FieldType, type LedgerTableName, typ
 import { standingTable } from "@/content/eventaj/equipment";
 import { sql } from "./index";
 import { dropStudentCost, studentPayState, syncStudentCost } from "./student-costs";
+import { tableInfo } from "./table-info";
 
 // Name of the standing-table item on the Oprema sheet; Koledar shows only those rentals.
 const TABLES_ITEM = standingTable.name;
@@ -266,16 +267,29 @@ export type DoneEvent = {
   onsiteContact: string | null;
   background: string | null;
   frame: string | null;
+  // Quick info for the day: the number to call there and standing tables with their tablecloths.
+  phone: string | null;
+  tables: number | null;
+  tablecloth: string | null;
 };
+
+// The latest offer of an inquiry: the one sent last, else the one made last.
+const LATEST_OFFER = `ORDER BY o.sent_at IS NULL, o.sent_at DESC, o.created_at DESC LIMIT 1`;
 
 // Completed events from every ledger year, with the students who worked them, for the calendar.
 export async function listDoneEvents(): Promise<DoneEvent[]> {
-  return (await sql()`
+  const rows = (await sql().query(`
     SELECT e.id, e.year, e.code, to_char(e.date, 'YYYY-MM-DD') AS date, e.client, e.service,
       e.hours::float8 AS hours, e.km::float8 AS km, e.album_used AS "albumUsed", e.album,
       e.execution, e.initial_help AS "initialHelp", e.inquiry_id AS "inquiryId", e.notes, COALESCE(e.contact, i.form_data->>'email') AS contact,
       e.start_time AS "startTime", e.location, e.students_needed::float8 AS "studentsNeeded",
       e.onsite_contact AS "onsiteContact", e.background, e.frame,
+      COALESCE(
+        (SELECT NULLIF(d.data->>'contactPhone', '') FROM event_details d WHERE d.inquiry_id = e.inquiry_id OR d.event_id = e.id LIMIT 1),
+        NULLIF(i.form_data->>'phone', '')
+      ) AS phone,
+      i.form_data->>'equipmentSummary' AS "equipmentSummary",
+      (SELECT o.options FROM offers o WHERE o.inquiry_id = e.inquiry_id ${LATEST_OFFER}) AS "offerOptions",
       COALESCE(array_agg(s.student ORDER BY s.id) FILTER (WHERE s.student IS NOT NULL), '{}') AS students
     FROM ledger_events e
     LEFT JOIN ledger_students s ON s.event_id = e.id
@@ -285,7 +299,8 @@ export async function listDoneEvents(): Promise<DoneEvent[]> {
       AND (NULLIF(trim(e.service), '') IS NULL OR lower(trim(e.service)) IN ('photo booth', '360° booth', 'bundle'))
     GROUP BY e.id, i.id
     ORDER BY e.date, e.code
-  `) as DoneEvent[];
+  `)) as (Omit<DoneEvent, "tables" | "tablecloth"> & { equipmentSummary: string | null; offerOptions: Parameters<typeof tableInfo>[1] })[];
+  return rows.map(({ equipmentSummary, offerOptions, ...row }) => ({ ...row, ...tableInfo(equipmentSummary, offerOptions) }));
 }
 
 export type TableRentalEvent = {
@@ -302,21 +317,26 @@ export type TableRentalEvent = {
   inquiryId: number | null;
   notes: string | null;
   contact: string | null;
+  phone: string | null;
+  tablecloth: string | null;
 };
 
 // Rows from Najem miz in every year, with the students linked to them, for the calendar.
 export async function listTableRentalEvents(): Promise<TableRentalEvent[]> {
-  return (await sql()`
+  const rows = (await sql().query(`
     SELECT t.id, t.year, t.code, to_char(t.date, 'YYYY-MM-DD') AS date, t.client, t.location,
       t.table_count::float8 AS "tableCount", t.delivered_by AS "deliveredBy", t.picked_by AS "pickedBy",
-      t.inquiry_id AS "inquiryId", t.notes, i.form_data->>'email' AS contact,
+      t.inquiry_id AS "inquiryId", t.notes, i.form_data->>'email' AS contact, NULLIF(i.form_data->>'phone', '') AS phone,
+      i.form_data->>'equipmentSummary' AS "equipmentSummary",
+      (SELECT o.options FROM offers o WHERE o.inquiry_id = t.inquiry_id ${LATEST_OFFER}) AS "offerOptions",
       COALESCE(array_agg(s.student ORDER BY s.id) FILTER (WHERE s.student IS NOT NULL), '{}') AS students
     FROM ledger_table_rentals t
     LEFT JOIN ledger_students s ON s.rental_id = t.id
     LEFT JOIN inquiries i ON i.id = t.inquiry_id
     -- Koledar shows only standing tables from Oprema; QR galerija and other items stay off it.
-    WHERE t.date IS NOT NULL AND (t.item IS NULL OR lower(trim(t.item)) = lower(${TABLES_ITEM}))
+    WHERE t.date IS NOT NULL AND (t.item IS NULL OR lower(trim(t.item)) = lower($1))
     GROUP BY t.id, i.id
     ORDER BY t.date, t.code
-  `) as TableRentalEvent[];
+  `, [TABLES_ITEM])) as (Omit<TableRentalEvent, "tablecloth"> & { equipmentSummary: string | null; offerOptions: Parameters<typeof tableInfo>[1] })[];
+  return rows.map(({ equipmentSummary, offerOptions, ...row }) => ({ ...row, tablecloth: tableInfo(equipmentSummary, offerOptions, row.tableCount).tablecloth }));
 }
