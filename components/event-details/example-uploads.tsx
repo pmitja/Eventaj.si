@@ -183,7 +183,7 @@ export function ExampleUploads({ token, initialFiles }: { token: string; initial
       <FieldError message={error} />
       <Hint>
         Če imate primer okvirja ali fotografijo, ki vam je všeč, jo naložite tukaj. Dodate lahko tudi vabilo, da si lažje
-        predstavljamo stil dogodka. Datoteke se shranijo takoj.
+        predstavljamo stil dogodka. Datoteke se shranijo takoj, en mesec po dogodku pa jih izbrišemo.
       </Hint>
     </div>
   );

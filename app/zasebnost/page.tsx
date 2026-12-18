@@ -157,6 +157,11 @@ export default function PrivacyPage() {
                   <td className="px-5 py-4 text-[var(--eventaj-ink-2)]">Dostop strankam in varnostna kopija</td>
                 </tr>
                 <tr>
+                  <td className="px-5 py-4 text-[var(--eventaj-ink-2)]">Datoteke, naložene v obrazcu za dogodek (primeri, okvirji, vabila)</td>
+                  <td className="px-5 py-4 text-[var(--eventaj-ink-2)]">1 mesec po dogodku</td>
+                  <td className="px-5 py-4 text-[var(--eventaj-ink-2)]">Priprava dogodka</td>
+                </tr>
+                <tr>
                   <td className="px-5 py-4 text-[var(--eventaj-ink-2)]">Podatki o naročilih</td>
                   <td className="px-5 py-4 text-[var(--eventaj-ink-2)]">5 let</td>
                   <td className="px-5 py-4 text-[var(--eventaj-ink-2)]">Davčni predpisi</td>

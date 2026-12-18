@@ -73,3 +73,30 @@ export async function getEventDetailFilesWithData(owner: EventDetailsOwner) {
   `) as { name: string; content: string }[];
   return rows;
 }
+
+// Retention (see /zasebnost): the examples are only needed to prepare the event, so they are deleted one month after it.
+// The date typed in Dogodki wins over the one the customer picked in the inquiry. Files whose event has no date stay.
+export const EVENT_DETAIL_FILES_RETENTION = "1 month";
+
+export async function deleteExpiredEventDetailFiles() {
+  const rows = (await sql()`
+    WITH owners AS (
+      SELECT f.id, COALESCE(
+        ev.date,
+        ei.date,
+        CASE
+          WHEN i.form_data->>'date' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN (i.form_data->>'date')::date
+          WHEN i.form_data->>'date' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' THEN ((i.form_data->>'date')::timestamptz AT TIME ZONE 'Europe/Ljubljana')::date
+        END
+      ) AS event_date
+      FROM event_detail_files f
+      LEFT JOIN ledger_events ev ON ev.id = f.event_id
+      LEFT JOIN inquiries i ON i.id = f.inquiry_id
+      LEFT JOIN ledger_events ei ON ei.inquiry_id = f.inquiry_id
+    )
+    DELETE FROM event_detail_files f USING owners o
+    WHERE f.id = o.id AND o.event_date + ${EVENT_DETAIL_FILES_RETENTION}::interval < (now() AT TIME ZONE 'Europe/Ljubljana')::date
+    RETURNING f.id
+  `) as { id: number }[];
+  return rows.length;
+}
