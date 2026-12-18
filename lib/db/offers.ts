@@ -27,11 +27,14 @@ type OfferRow = {
   total: string;
 };
 
+// The highest number this year + 1. Counting the offers would hand out a number that already exists
+// once an inquiry (and its offers) is deleted, and every retry would hit the same one.
 export async function nextOfferNumber(year: number) {
   const rows = (await sql()`
-    SELECT COUNT(*)::int AS count FROM offers WHERE number LIKE ${`${year}-%`}
-  `) as { count: number }[];
-  return `${year}-${String(rows[0].count + 1).padStart(3, "0")}`;
+    SELECT COALESCE(MAX(substring(number FROM '^[0-9]{4}-([0-9]+)$')::int), 0) AS last
+    FROM offers WHERE number LIKE ${`${year}-%`}
+  `) as { last: number }[];
+  return `${year}-${String(rows[0].last + 1).padStart(3, "0")}`;
 }
 
 export async function insertOffer(offer: Omit<Offer, "id" | "createdAt" | "total">) {
