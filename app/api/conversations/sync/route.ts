@@ -1,7 +1,7 @@
 import { syncMailbox } from "@/lib/conversations/imap";
 import { runDue } from "@/lib/conversations/automation";
 
-export const maxDuration = 300;
+export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {

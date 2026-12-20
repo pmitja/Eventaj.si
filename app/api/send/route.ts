@@ -10,7 +10,7 @@ import { after } from "next/server";
 import { brandImages, deliver, mailEnabled, replyTo } from "@/lib/conversations/mail";
 import { automationAllowed } from "@/lib/conversations/rollout";
 
-export const maxDuration = 300;
+export const maxDuration = 60;
 
 // Per address in the last hour, and in all: far above a real day, low enough that the confirmation
 // e-mail (sent from info@eventaj.si to whatever address is typed) cannot be used to spam people.
