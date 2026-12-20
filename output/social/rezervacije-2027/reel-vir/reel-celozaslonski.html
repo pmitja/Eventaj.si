@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&display=block" rel="stylesheet">
+<style>html,body{margin:0;background:#000}</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const FPS = 30;
+const W = 1080, H = 1920;
+const c = document.getElementById("c");
+const ctx = c.getContext("2d");
+
+// [file, focusX (0-1 of the image width)]
+const OPENER = ["photo-booth-hero/disco-night.webp", 0.52];
+const CLOSER = OPENER;
+const BURST = [
+  ["photo-booth-hero/20260530_171815397.webp", 0.5, 1.18],
+  ["hero-collage/green-boom.webp", 0.5],
+  ["photo-booth-hero/doris-40.webp", 0.5],
+  ["birthday-parties/birthday-1.webp", 0.5],
+  ["photo-booth-hero/jozek-50.webp", 0.5],
+  ["birthday-parties/birthday-14.webp", 0.5],
+  ["photo-booth-hero/20260606_181829838.webp", 0.5],
+  ["hero-collage/gatsby-party.webp", 0.5],
+  ["photo-booth-hero/tamara-40.webp", 0.5],
+  ["primeri/20250815_230030593.webp", 0.5],
+  ["photo-booth-hero/alja-anze.webp", 0.5],
+  ["birthday-parties/birthday-4.webp", 0.5],
+  ["photo-booth-hero/lets-party-jasna.webp", 0.5],
+  ["hero-collage/lucija-30.webp", 0.5],
+  ["photo-booth-hero/20260619_234714086.webp", 0.5],
+  ["birthday-parties/matej-50.webp", 0.5],
+  ["photo-booth-hero/robis-tomorrowland.webp", 0.5],
+  ["primeri/20250906_192544302.webp", 0.5],
+  ["birthday-parties/birthday-13.webp", 0.5],
+  ["photo-booth-hero/srecko-50.webp", 0.5],
+  ["hero-collage/gold-group.webp", 0.5],
+  ["birthday-parties/tone-50.webp", 0.5],
+  ["photo-booth-hero/20260620_233009774.webp", 0.5],
+  ["primeri/20250726_210028119 (4).webp", 0.5],
+  ["birthday-parties/20260801_204550714.webp", 0.5],
+  ["photo-booth-hero/druzba-z-napisi.webp", 0.5],
+  ["hero-collage/sanja-50.webp", 0.5],
+  ["birthday-parties/birthday-3.webp", 0.5],
+  ["primeri/maja-primer.webp", 0.5],
+  ["birthday-parties/mitja-50.webp", 0.5],
+];
+
+function load(src) {
+  return new Promise((ok, err) => {
+    const i = new Image();
+    i.onload = () => ok(i);
+    i.onerror = () => err(new Error("img " + src));
+    i.src = "/img/" + encodeURI(src);
+  });
+}
+
+// Cover-crop the photo area of a booth print (skip the template frame) into 9:16.
+function drawPhoto(img, fx, zoom = 1) {
+  const iw = img.naturalWidth, ih = img.naturalHeight;
+  const sh = ih * 0.79 / zoom;
+  const sw = sh * W / H;
+  const sy = ih * 0.05 + (ih * 0.79 - sh) / 2;
+  let sx = iw * fx - sw / 2;
+  sx = Math.max(iw * 0.045, Math.min(iw * 0.955 - sw, sx));
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
+}
+
+function shade(top, bottom) {
+  if (top) {
+    const g = ctx.createLinearGradient(0, 0, 0, 900);
+    g.addColorStop(0, "rgba(28,13,23,0.78)");
+    g.addColorStop(1, "rgba(28,13,23,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, 900);
+  }
+  if (bottom) {
+    const g = ctx.createLinearGradient(0, H - 1000, 0, H);
+    g.addColorStop(0, "rgba(28,13,23,0)");
+    g.addColorStop(0.55, "rgba(28,13,23,0.72)");
+    g.addColorStop(1, "rgba(28,13,23,0.85)");
+    ctx.fillStyle = g; ctx.fillRect(0, H - 1000, W, 1000);
+  }
+}
+
+function headline() {
+  ctx.fillStyle = "#fffaf5";
+  ctx.font = '800 112px "Red Hat Display"';
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText("Termini za 2027", 72, 430);
+  ctx.fillText("se že polnijo.", 72, 548);
+}
+
+function closing(alpha) {
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = "#fffaf5";
+  ctx.font = '700 86px "Red Hat Display"';
+  ctx.fillText("Pošlji nam svoj datum.", 72, 1400);
+  ctx.fillStyle = "#e8c27a";
+  ctx.font = '800 76px "Red Hat Display"';
+  ctx.fillText("eventaj.si", 72, 1505);
+  ctx.globalAlpha = 1;
+}
+
+async function main() {
+  const sample = "Termini za 2027 se že polnijo. Pošlji nam svoj datum. eventaj.si čšžČŠŽ";
+  await document.fonts.load('800 112px "Red Hat Display"', sample);
+  await document.fonts.load('700 72px "Red Hat Display"', sample);
+  await document.fonts.ready;
+  const opener = await load(OPENER[0]);
+  const closer = await load(CLOSER[0]);
+  const burst = await Promise.all(BURST.map(([s]) => load(s)));
+
+  // Build the frame list.
+  const frames = [];
+  const OPEN = Math.round(2.0 * FPS);
+  for (let f = 0; f < OPEN; f++) frames.push({ kind: "open", t: f / OPEN });
+  // Burst: hold time shrinks from 6 frames to 2 frames, like a shutter speeding up.
+  burst.forEach((img, i) => {
+    const hold = Math.max(2, Math.round(6 - (i / (burst.length - 1)) * 4.4));
+    for (let f = 0; f < hold; f++)
+      frames.push({ kind: "burst", img, fx: BURST[i][1], zoom: BURST[i][2] || 1, flash: i === 0 && f < 3 ? 1 - f / 3 : 0 });
+  });
+  const CLOSE = Math.round(3.2 * FPS);
+  for (let f = 0; f < CLOSE; f++) frames.push({ kind: "close", t: f / CLOSE, flash: f < 3 ? 1 - f / 3 : 0 });
+
+  function render(fr) {
+    ctx.fillStyle = "#1c0d17"; ctx.fillRect(0, 0, W, H);
+    if (fr.kind === "open") {
+      drawPhoto(opener, OPENER[1], 1 + 0.06 * fr.t); // slow push-in
+      shade(true, false);
+      headline();
+    } else if (fr.kind === "burst") {
+      drawPhoto(fr.img, fr.fx, fr.zoom);
+      shade(true, false);
+      headline();
+    } else {
+      drawPhoto(closer, CLOSER[1], 1.06 - 0.06 * fr.t);
+      shade(true, true);
+      headline();
+      closing(Math.min(1, Math.max(0, (fr.t - 0.08) / 0.15)));
+    }
+    if (fr.flash) {
+      ctx.fillStyle = `rgba(255,250,245,${fr.flash})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  // Cover image (first frame, also what the grid shows).
+  render(frames[0]);
+  await fetch("/save?name=cover.png", { method: "POST", body: await new Promise(r => c.toBlob(r, "image/png")) });
+
+  const stream = c.captureStream(0);
+  const track = stream.getVideoTracks()[0];
+  const rec = new MediaRecorder(stream, { mimeType: "video/mp4;codecs=avc1.640028", videoBitsPerSecond: 14_000_000 });
+  const chunks = [];
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  const done = new Promise(r => (rec.onstop = r));
+  rec.start();
+  const t0 = performance.now();
+  for (let i = 0; i < frames.length; i++) {
+    render(frames[i]);
+    track.requestFrame();
+    const next = t0 + ((i + 1) * 1000) / FPS;
+    await new Promise(r => setTimeout(r, Math.max(0, next - performance.now())));
+  }
+  rec.stop();
+  await done;
+  await fetch("/save?name=reel.mp4", { method: "POST", body: new Blob(chunks, { type: "video/mp4" }) });
+  await fetch("/done?frames=" + frames.length, { method: "POST" });
+}
+main().catch(e => fetch("/done?error=" + encodeURIComponent(e.message), { method: "POST" }));
+</script>
+</body>
+</html>

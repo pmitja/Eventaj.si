@@ -1,11 +1,8 @@
 "use client";
 
-import { openInquiryDialog } from "@/components/inquiry/inquiry-trigger";
 import { EVENTS_DONE, REVIEW_COUNT, REVIEW_RATING_LABEL } from "@/content/eventaj/proof";
 import { cn } from "@/lib/utils";
-import { ArrowRight } from "lucide-react";
-import { FormEvent, useState } from "react";
-import { HeroDatePicker, HeroOccasionSelect } from "./hero-booking-fields";
+import { HeroDateCheck } from "./hero-booking-fields";
 import { HeroSlide, HeroSlideControls, HeroSlideImages, useHeroSlides } from "./hero-slides";
 
 const slides: ReadonlyArray<HeroSlide> = [
@@ -19,27 +16,8 @@ const slides: ReadonlyArray<HeroSlide> = [
   { src: "/application/hero-collage/doba-35.webp", label: "Poslovni dogodek DOBA 35", position: "45% 30%" },
 ];
 
-const occasions = [
-  "Rojstni dan",
-  "Poroka",
-  "Poslovni dogodek",
-  "Zasebna zabava",
-  "Maturantski ples",
-  "Drugi dogodek",
-] as const;
-
 export function RedesignHero() {
-  const [date, setDate] = useState("");
-  const [eventType, setEventType] = useState<string>("");
   const show = useHeroSlides(slides.length);
-
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    openInquiryDialog({
-      ...(date ? { date } : {}),
-      ...(eventType ? { eventType } : {}),
-    });
-  };
 
   const proof = [
     `${REVIEW_RATING_LABEL} ★ na Googlu (${REVIEW_COUNT} ocen)`,
@@ -74,22 +52,7 @@ export function RedesignHero() {
             poslovne zabave. Pridemo, postavimo in ostanemo z vami ves večer, kjerkoli v Sloveniji.
           </p>
 
-          <form
-            onSubmit={submit}
-            aria-label="Preveri prost termin"
-            className="mt-10 grid border border-[var(--ev-rule-dark)] bg-[rgba(28,13,23,0.55)] backdrop-blur-md sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_auto]"
-          >
-            <div className="border-b border-[var(--ev-rule-dark)] sm:border-b-0 sm:border-r">
-              <HeroDatePicker value={date} onChange={setDate} />
-            </div>
-            <div className="border-b border-[var(--ev-rule-dark)] sm:border-b-0">
-              <HeroOccasionSelect value={eventType} onChange={setEventType} options={occasions} />
-            </div>
-            <button type="submit" className="ev-btn ev-btn-primary min-h-[56px] !rounded-none">
-              Preveri termin
-              <ArrowRight aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
-            </button>
-          </form>
+          <HeroDateCheck className="mt-10" />
 
           <div className="mt-8">
             <HeroSlideControls slides={slides} {...show} />

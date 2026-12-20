@@ -44,3 +44,8 @@ next-env.d.ts
 
 # local social content tooling (Jev, fal.ai) and its outputs
 /scripts/social/
+
+# Local-only renders and samples
+output/social/**/*.mp4
+output/social/**/*.mp3
+output/pdf/*-vzorec.pdf

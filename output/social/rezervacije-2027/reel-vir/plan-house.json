@@ -1,0 +1,24 @@
+{
+  "chunks": [
+    {
+      "text": "[Intro]\n{instrumental build-up at 120 BPM: filtered four-on-the-floor kick, rising synth arpeggio, claps, white-noise riser sweeping up into the drop}",
+      "duration_ms": 4000,
+      "positive_styles": ["upbeat dance pop", "house", "festive party", "120 BPM", "bright synths", "punchy modern production"],
+      "negative_styles": ["vocals", "singing", "lyrics", "slow tempo"]
+    },
+    {
+      "text": "[Drop]\n{full energetic drop exactly on the first beat: punchy kick on every beat, offbeat open hi-hats, bright plucky synth hook, claps on 2 and 4}\n{in the final two seconds a 16th-note snare roll builds tension}",
+      "duration_ms": 6000,
+      "positive_styles": ["dance pop drop", "120 BPM", "four on the floor", "euphoric", "party"],
+      "negative_styles": ["vocals", "singing", "lyrics", "tempo change"],
+      "context_adherence": "high"
+    },
+    {
+      "text": "[Outro]\n{one big final hit on the first beat with crash cymbal and bass, then the synth hook rings out with a short reverb tail, no more drums, clean ending}",
+      "duration_ms": 3500,
+      "positive_styles": ["final hit", "clean ending", "120 BPM", "dance pop"],
+      "negative_styles": ["vocals", "singing", "lyrics", "new melody"],
+      "context_adherence": "high"
+    }
+  ]
+}

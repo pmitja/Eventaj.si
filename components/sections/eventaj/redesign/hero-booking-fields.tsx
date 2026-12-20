@@ -1,13 +1,14 @@
 "use client";
 
+import { openInquiryDialog } from "@/components/inquiry/inquiry-trigger";
+import type { InquiryData } from "@/components/inquiry/inquiry-types";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { dateFromDateString, dateToDateString, formatSlovenianDate, getSlovenianDateString } from "@/lib/slovenian-date";
 import { cn } from "@/lib/utils";
 import { sl } from "date-fns/locale";
-import { CalendarDays } from "lucide-react";
-import { useState } from "react";
+import { ArrowRight, CalendarDays } from "lucide-react";
+import { FormEvent, useState } from "react";
 
 const fieldClass =
   "flex min-h-[56px] w-full items-center justify-between gap-3 px-5 text-left text-[16px] text-[var(--ev-porcelain)] transition-colors hover:bg-white/[0.05] focus-visible:bg-white/[0.05]";
@@ -61,40 +62,37 @@ export function HeroDatePicker({ value, onChange }: { value: string; onChange: (
   );
 }
 
-/** shadcn Select for the occasion. */
-export function HeroOccasionSelect({
-  value,
-  onChange,
-  options,
+/** Date + "Preveri termin": opens the inquiry dialog with the date (and any service defaults) filled in. */
+export function HeroDateCheck({
+  defaults = {},
+  className,
 }: {
-  value: string;
-  onChange: (value: string) => void;
-  options: ReadonlyArray<string>;
+  defaults?: Partial<InquiryData>;
+  className?: string;
 }) {
+  const [date, setDate] = useState("");
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    openInquiryDialog(date ? { ...defaults, date } : defaults);
+  };
+
   return (
-    <Select value={value || undefined} onValueChange={onChange}>
-      <SelectTrigger
-        aria-label="Priložnost"
-        className={cn(
-          fieldClass,
-          "h-auto rounded-none border-0 bg-transparent ring-offset-0 focus:ring-0 focus:ring-offset-0 [&>svg]:ml-auto [&>svg]:text-[var(--ev-mist)] [&>svg]:opacity-100",
-        )}
-      >
-        <span className={cn("flex-1 text-left", !value && "text-[var(--ev-mist)]")}>
-          <SelectValue placeholder="Priložnost" />
-        </span>
-      </SelectTrigger>
-      <SelectContent className="ev-tokens z-[70] rounded-[16px] border-0 !bg-[var(--ev-white)] p-1 !text-[var(--ev-night)] shadow-[0_30px_70px_-30px_rgba(28,13,23,0.75)]">
-        {options.map((option) => (
-          <SelectItem
-            key={option}
-            value={option}
-            className="cursor-pointer rounded-[10px] py-2.5 text-[15px] focus:bg-[var(--ev-blush)] focus:text-[var(--ev-wine-deep)]"
-          >
-            {option}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <form
+      onSubmit={submit}
+      aria-label="Preveri prost termin"
+      className={cn(
+        "grid max-w-[560px] border border-[var(--ev-rule-dark)] bg-[rgba(28,13,23,0.55)] backdrop-blur-md sm:grid-cols-[minmax(0,1fr)_auto]",
+        className,
+      )}
+    >
+      <div className="border-b border-[var(--ev-rule-dark)] sm:border-b-0 sm:border-r">
+        <HeroDatePicker value={date} onChange={setDate} />
+      </div>
+      <button type="submit" className="ev-btn ev-btn-primary min-h-[56px] !rounded-none">
+        Preveri termin
+        <ArrowRight aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+      </button>
+    </form>
   );
 }

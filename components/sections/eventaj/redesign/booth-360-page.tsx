@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { ArrowRight, Lightbulb, Music, Share2, Sparkles, Users, Video } from "lucide-react";
 import { ClientMarquee } from "./client-marquee";
 import { HeldFrameClips } from "./held-frame-clips";
+import { HeroDateCheck } from "./hero-booking-fields";
 import { RedesignFaq } from "./redesign-faq";
 import { RedesignClosing } from "./redesign-footer";
 import { RedesignReviews } from "./redesign-reviews";
@@ -41,15 +42,12 @@ function Hero({ h1 }: { h1: string }) {
             slow-motion video, pripravljen za deljenje. Za poroke, rojstne dneve, poslovne dogodke
             in promocije po vsej Sloveniji.
           </p>
-          <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-5">
-            <InquiryTrigger defaults={{ type: "360° Booth" }} className="ev-btn ev-btn-primary">
-              Pridobi ponudbo
-              <ArrowRight aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
-            </InquiryTrigger>
+          <HeroDateCheck defaults={{ type: "360° Booth" }} className="mt-10" />
+          <p className="mt-6">
             <a href="#posnetki" className="ev-link">
               Poglej posnetke
             </a>
-          </div>
+          </p>
           <ul className="mt-9 grid grid-cols-2 gap-x-5 gap-y-2 text-[14px] text-[var(--ev-mist)] sm:flex sm:flex-wrap sm:items-center sm:gap-x-0">
             {serviceHeroProof.stats.map((item, index) => (
               <li

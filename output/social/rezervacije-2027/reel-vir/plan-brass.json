@@ -1,0 +1,57 @@
+{
+ "chunks": [
+  {
+   "text": "[Intro]\n{instrumental intro at 120 BPM: stomps and handclaps on every beat, a building piano chord pattern and a rising brass swell into the drop}",
+   "duration_ms": 4000,
+   "positive_styles": [
+    "upbeat feel-good pop",
+    "brass section",
+    "big handclaps",
+    "120 BPM",
+    "stomp beat",
+    "celebration",
+    "wedding party energy"
+   ],
+   "negative_styles": [
+    "vocals",
+    "singing",
+    "lyrics",
+    "slow tempo"
+   ]
+  },
+  {
+   "text": "[Drop]\n{full celebration groove exactly on the first beat: punchy kick on every beat, bright brass riff, handclaps on 2 and 4, tambourine on the offbeat}\n{in the final two seconds a 16th-note snare roll builds tension}",
+   "duration_ms": 6000,
+   "positive_styles": [
+    "upbeat feel-good pop",
+    "brass section",
+    "big handclaps",
+    "120 BPM",
+    "party"
+   ],
+   "negative_styles": [
+    "vocals",
+    "singing",
+    "lyrics",
+    "tempo change"
+   ],
+   "context_adherence": "high"
+  },
+  {
+   "text": "[Outro]\n{one big final brass and drum hit on the first beat, then a short ringing tail, no more drums}",
+   "duration_ms": 3500,
+   "positive_styles": [
+    "final hit",
+    "clean ending",
+    "120 BPM"
+   ],
+   "negative_styles": [
+    "vocals",
+    "singing",
+    "lyrics",
+    "new melody"
+   ],
+   "context_adherence": "high"
+  }
+ ]
+}

@@ -1,10 +1,9 @@
 "use client";
 
-import { InquiryTrigger } from "@/components/inquiry/inquiry-trigger";
 import { photoPackages } from "@/content/eventaj/data";
 import { serviceHeroProof } from "@/content/eventaj/service-visuals";
 import { cn } from "@/lib/utils";
-import { ArrowRight } from "lucide-react";
+import { HeroDateCheck } from "./hero-booking-fields";
 import { HeroSlide, HeroSlideControls, HeroSlideImages, useHeroSlides } from "./hero-slides";
 
 const BASE_PRICE = photoPackages[0].price;
@@ -62,11 +61,8 @@ export function PhotoBoothHero({ copy = defaultCopy }: { copy?: ServiceHeroCopy 
             {copy.lede}
           </p>
 
-          <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-5">
-            <InquiryTrigger defaults={{ type: "Photo Booth" }} className="ev-btn ev-btn-primary">
-              Pridobi ponudbo
-              <ArrowRight aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
-            </InquiryTrigger>
+          <HeroDateCheck defaults={{ type: "Photo Booth" }} className="mt-10" />
+          <div className="mt-8">
             <HeroSlideControls slides={slides} {...show} />
           </div>
 

@@ -1,10 +1,9 @@
 "use client";
 
-import { InquiryTrigger } from "@/components/inquiry/inquiry-trigger";
 import { photographerBasePrice, photographerInquiryType, photographerMeta } from "@/content/eventaj/photographer";
 import { serviceHeroProof } from "@/content/eventaj/service-visuals";
 import { cn } from "@/lib/utils";
-import { ArrowRight } from "lucide-react";
+import { HeroDateCheck } from "./hero-booking-fields";
 import { HeroSlide, HeroSlideControls, HeroSlideImages, useHeroSlides } from "./hero-slides";
 
 const dir = "/application/fotograf";
@@ -44,11 +43,8 @@ export function PhotographerHero() {
             ceno, fotografije z rojstnih dni, poslovnih in športnih dogodkov pa prejmete še isti dan.
           </p>
 
-          <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-5">
-            <InquiryTrigger defaults={{ type: photographerInquiryType }} className="ev-btn ev-btn-primary">
-              Preverite prost termin
-              <ArrowRight aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
-            </InquiryTrigger>
+          <HeroDateCheck defaults={{ type: photographerInquiryType }} className="mt-10" />
+          <div className="mt-8">
             <HeroSlideControls slides={slides} {...show} />
           </div>
 

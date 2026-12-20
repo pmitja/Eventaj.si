@@ -25,21 +25,19 @@ type Row = EventRow & GridRow;
 const NO_ALBUM = "Brez albuma";
 const FILTERS = ["Vsi", "Nakazilo", "Gotovina", "Nakazilo + gotovina", "Neplačano"] as const;
 
-// Each job needs only some of the 30 columns: before the event who and when, after it the money,
-// in between the form and the background. Date and client always lead and stay put.
-const VIEWS = ["Izvedba", "Plačilo", "Priprava", "Vsi stolpci"] as const;
+// Each section shows only what its job needs: before the event who, when and where, after it the money.
+// The other columns stay in the database and in the row drawer; "Vsi stolpci" brings them back.
+// Date and client always lead and stay put.
+const VIEWS = ["Pregled", "Vsi stolpci"] as const;
 type View = (typeof VIEWS)[number];
-const VIEW_KEYS: Record<Exclude<View, "Vsi stolpci">, string[]> = {
-  Izvedba: ["date", "client", "code", "readiness", "startTime", "location", "execution", "initialHelp", "studentsNeeded", "students", "onsiteContact", "hours", "km", "executionNotes"],
-  Plačilo: ["date", "client", "code", "service", "transfer", "cash", "paid", "total", "unpaid", "method", "contact", "notes"],
-  Priprava: ["date", "client", "code", "readiness", "service", "form", "eventType", "background", "frame", "frame360", "music", "albumUsed", "album", "cartridgeChanged", "cartridge", "cartridgeNote"],
-};
+const AHEAD_KEYS = ["date", "client", "code", "readiness", "startTime", "location", "execution", "students", "onsiteContact", "hours"];
+const DONE_KEYS = ["date", "client", "code", "transfer", "cash", "unpaid", "studentCash"];
 
 const DRAWER_GROUPS: DrawerGroup[] = [
   { title: "Dogodek", keys: ["date", "client", "code", "contact", "service", "eventType", "location", "onsiteContact", "startTime", "hours", "km"] },
   { title: "Izvedba", keys: ["readiness", "execution", "initialHelp", "studentsNeeded", "students", "executionNotes"] },
   { title: "Priprava", keys: ["form", "background", "frame", "frame360", "music", "albumUsed", "album", "cartridgeChanged", "cartridge", "cartridgeNote", "notes"] },
-  { title: "Plačilo", keys: ["transfer", "cash", "paid", "total", "unpaid", "method"] },
+  { title: "Plačilo", keys: ["transfer", "cash", "paid", "total", "unpaid", "method", "studentCash"] },
 ];
 
 // Only a photo booth prints, so only it needs the form and a background.
@@ -84,16 +82,17 @@ type Props = {
   albums: string[];
   cartridges: string[];
   studentsByEvent: Record<number, string[]>;
+  studentCash: Record<number, number>;
   forms: Record<number, EventDetailsRequest>;
   today: string;
 };
 
-export function EventsWorkspace({ year, rows: initial, lists, albums, cartridges, studentsByEvent, forms, today }: Props) {
+export function EventsWorkspace({ year, rows: initial, lists, albums, cartridges, studentsByEvent, studentCash, forms, today }: Props) {
   const { rows, setRows, highlight, adding, setAdding, create } = useLedgerRows("events", year, initial as Row[]);
   const [crew, setCrew] = useState(studentsByEvent);
   const setStudents = (id: number, students: string[]) => setCrew((current) => ({ ...current, [id]: students }));
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("Vsi");
-  const [view, setView] = useState<View>("Izvedba");
+  const [view, setView] = useState<View>("Pregled");
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<number | null>(null);
   const { save } = useLedgerSave("events", setRows);
@@ -153,6 +152,16 @@ export function EventsWorkspace({ year, rows: initial, lists, albums, cartridges
     { key: "hours", label: "Ure", type: "number", width: 64 },
     { key: "transfer", label: "Nakazilo €", type: "money", width: 110 },
     { key: "cash", label: "Gotovina €", type: "money", width: 110 },
+    {
+      key: "studentCash",
+      label: "Gotovina študentom €",
+      type: "computed",
+      numeric: true,
+      width: 170,
+      hint: "Koliko smo študentom plačali iz gotovine – samodejno iz lista Študenti (Plačal = Skupni fond (gotovina), Plačano = DA)",
+      value: (row) => studentCash[row.id] ?? null,
+      sort: (row) => studentCash[row.id] ?? null,
+    },
     { key: "paid", label: "Plačano?", type: "bool", alertOff: past, width: 92, hint: "NE = naročnik še ni plačal; znesek se ne šteje v prihodke in fond, dokler ne preklopite na DA. Pred dogodkom NE ni opozorilo" },
     { key: "total", label: "Skupaj €", type: "computed", numeric: true, strong: true, width: 104, value: rowTotal },
     { key: "unpaid", label: "Neplačano €", type: "computed", numeric: true, width: 116, value: unpaidAmount, tone: (row) => (unpaidAmount(row) !== null ? "alert" : null) },
@@ -205,7 +214,9 @@ export function EventsWorkspace({ year, rows: initial, lists, albums, cartridges
     { key: "executionNotes", label: "Opombe izvedbe", type: "text", width: 260 },
   ];
 
-  const shownColumns = view === "Vsi stolpci" ? columns.filter((column) => column.key !== "readiness") : pick(columns, VIEW_KEYS[view]);
+  const all = view === "Vsi stolpci";
+  const aheadColumns = all ? columns : pick(columns, AHEAD_KEYS);
+  const doneColumns = all ? columns.filter((column) => column.key !== "readiness") : pick(columns, DONE_KEYS);
   // After the event the usual job is to confirm the payment: one click in the row.
   const markPaid: GridColumn<Row> = {
     key: "markPaid",
@@ -225,7 +236,7 @@ export function EventsWorkspace({ year, rows: initial, lists, albums, cartridges
         </button>
       ),
   };
-  const awaiting = awaitingColumns(shownColumns, columns, markPaid);
+  const awaiting = all ? awaitingColumns(doneColumns, columns, markPaid) : [...doneColumns, markPaid];
   const openRow = openId === null ? null : (rows.find((row) => row.id === openId) ?? null);
 
   const code = nextCode("EVT", rows.map((r) => r.code));
@@ -303,7 +314,7 @@ export function EventsWorkspace({ year, rows: initial, lists, albums, cartridges
         empty={query ? "Ni zadetkov med prihajajočimi." : "Ni prihajajočih dogodkov."}
         rows={newestFirst}
         setRows={setRows}
-        columns={shownColumns}
+        columns={aheadColumns}
         frozen={2}
         onOpen={(row) => setOpenId(row.id)}
         addLabel="Dodaj dogodek"
@@ -334,7 +345,7 @@ export function EventsWorkspace({ year, rows: initial, lists, albums, cartridges
         empty={query ? "Ni zadetkov med zaključenimi." : "Ni še zaključenih dogodkov."}
         rows={newestFirst}
         setRows={setRows}
-        columns={shownColumns}
+        columns={doneColumns}
         frozen={2}
         onOpen={(row) => setOpenId(row.id)}
         editButton

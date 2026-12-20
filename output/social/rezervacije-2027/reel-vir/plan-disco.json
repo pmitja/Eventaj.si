@@ -1,0 +1,57 @@
+{
+ "chunks": [
+  {
+   "text": "[Intro]\n{instrumental intro at 120 BPM: filtered funky bassline and handclaps on every beat, rising disco strings sweep into the drop}",
+   "duration_ms": 4000,
+   "positive_styles": [
+    "nu-disco",
+    "funky house",
+    "groovy slap bass",
+    "120 BPM",
+    "string stabs",
+    "glamorous party",
+    "punchy modern production"
+   ],
+   "negative_styles": [
+    "vocals",
+    "singing",
+    "lyrics",
+    "slow tempo"
+   ]
+  },
+  {
+   "text": "[Drop]\n{full groove exactly on the first beat: four-on-the-floor kick, funky slap bass, disco string stabs, open hi-hats on the offbeat, claps on 2 and 4}\n{in the final two seconds a 16th-note snare roll builds tension}",
+   "duration_ms": 6000,
+   "positive_styles": [
+    "nu-disco",
+    "funky house",
+    "groovy slap bass",
+    "120 BPM",
+    "party"
+   ],
+   "negative_styles": [
+    "vocals",
+    "singing",
+    "lyrics",
+    "tempo change"
+   ],
+   "context_adherence": "high"
+  },
+  {
+   "text": "[Outro]\n{one big final hit on the first beat with crash, bass and a string stab, then a short reverb tail, no more drums}",
+   "duration_ms": 3500,
+   "positive_styles": [
+    "final hit",
+    "clean ending",
+    "120 BPM"
+   ],
+   "negative_styles": [
+    "vocals",
+    "singing",
+    "lyrics",
+    "new melody"
+   ],
+   "context_adherence": "high"
+  }
+ ]
+}
