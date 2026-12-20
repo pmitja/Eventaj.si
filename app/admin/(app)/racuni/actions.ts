@@ -19,12 +19,10 @@ import { buildInvoiceMail } from "@/lib/invoices/mail";
 import { renderInvoice } from "@/lib/invoices/pdf";
 
 const key = z.object({ id: z.int().positive(), revision: z.int().positive() });
+const sourceKey = z.string().regex(/^[pdt]\d+$/);
 const inputSchema = z.object({
   saved: key.nullable(),
-  source: z
-    .string()
-    .regex(/^[pdt]\d+$/)
-    .nullable(),
+  source: sourceKey.nullable(),
   data: invoiceSchema,
   mail: mailSchema,
 });
@@ -39,6 +37,52 @@ function renumber(latest: Record<string, number>) {
 async function log(id: number, action: "create" | "update" | "send", summary: string) {
   revalidatePath(path);
   await audit({ action, area: "invoices", entity: "invoice", entityId: id, summary });
+}
+
+const cashInput = z.object({ source: sourceKey, draft: key.nullable() });
+
+export async function markCash(input: z.input<typeof cashInput>): Promise<Result> {
+  await requireAdminAction();
+  const { source, draft } = cashInput.parse(input);
+  const event = (await listSources()).find((s) => s.key === source);
+  if (!event) return { error: stale };
+  const { date, name, service } = event;
+  const marker = JSON.stringify({ cashSettlement: { date, name, service } });
+  const db = sql();
+  const [row] = (
+    draft
+      ? await db`UPDATE invoices SET data=data || ${marker}::jsonb, revision=revision+1, updated_at=now()
+        WHERE id=${draft.id} AND revision=${draft.revision} AND source=${source}
+        AND issued_at IS NULL AND NOT (data ? 'cashSettlement') RETURNING id`
+      : await db`INSERT INTO invoices(source,data,mail) VALUES(${source},${marker}::jsonb,'{}'::jsonb)
+        ON CONFLICT (source) DO NOTHING RETURNING id`
+  ) as { id: number }[];
+  if (!row) return { error: stale };
+  await log(
+    row.id,
+    draft ? "update" : "create",
+    `Plačano z gotovino · brez novega računa · ${name || service} · ${date} (${source})`,
+  );
+  return { id: row.id };
+}
+
+const undoInput = key.extend({ hasDraft: z.boolean() });
+
+export async function undoCash(input: z.input<typeof undoInput>): Promise<Result> {
+  await requireAdminAction();
+  const { id, revision, hasDraft } = undoInput.parse(input);
+  const db = sql();
+  const [row] = (
+    hasDraft
+      ? await db`UPDATE invoices SET data=data-'cashSettlement', revision=revision+1, updated_at=now()
+        WHERE id=${id} AND revision=${revision} AND issued_at IS NULL
+        AND data ? 'cashSettlement' AND data ? 'items' RETURNING source`
+      : await db`DELETE FROM invoices WHERE id=${id} AND revision=${revision} AND issued_at IS NULL
+        AND data ? 'cashSettlement' AND data-'cashSettlement'='{}'::jsonb RETURNING source`
+  ) as { source: string }[];
+  if (!row) return { error: stale };
+  await log(id, "update", "Razveljavljena oznaka plačila z gotovino · " + row.source);
+  return { id };
 }
 
 export async function previewInvoice(input: unknown) {
@@ -87,7 +131,8 @@ export async function saveInvoice(input: z.input<typeof inputSchema>, issue = fa
         ? await db`UPDATE invoices SET data=${JSON.stringify(data)}::jsonb,mail=${JSON.stringify(mail)}::jsonb,
           number=${number},pdf=decode(${pdf},'base64'),issued_at=CASE WHEN ${issue} THEN now() END,
           revision=revision+1,updated_at=now()
-          WHERE id=${saved.id} AND revision=${saved.revision} AND issued_at IS NULL RETURNING id`
+          WHERE id=${saved.id} AND revision=${saved.revision} AND issued_at IS NULL
+          AND NOT (data ? 'cashSettlement') RETURNING id`
         : await db`INSERT INTO invoices(source,data,mail,number,pdf,issued_at)
           VALUES(${source},${JSON.stringify(data)}::jsonb,${JSON.stringify(mail)}::jsonb,
           ${number},decode(${pdf},'base64'),CASE WHEN ${issue} THEN now() END) RETURNING id`

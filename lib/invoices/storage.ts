@@ -5,9 +5,9 @@ import {
   blankInvoice,
   blankMail,
   emptyItem,
-  total,
+  splitInvoiceRows,
   type Invoice,
-  type InvoiceSummary,
+  type InvoiceRow,
   type SavedInvoice,
   type Source,
 } from "./model";
@@ -88,26 +88,19 @@ export async function lastIssuedByYear(): Promise<Record<string, number>> {
   return Object.fromEntries(rows.map((row) => [row.year, row.last]));
 }
 
-export async function summaries(): Promise<InvoiceSummary[]> {
+export async function summaries() {
   const rows = (await sql().query(
-    `SELECT id,source,data,${state} AS state FROM invoices ORDER BY updated_at DESC`,
-  )) as SavedInvoice[];
-  return rows.map(({ id, source, state, data }) => ({
-    id,
-    source,
-    state,
-    name: data.name,
-    date: data.date,
-    due: data.due,
-    number: state === "draft" ? "" : data.number,
-    amount: total(data),
-  }));
+    `SELECT id,revision,source,data,${state} AS state FROM invoices ORDER BY updated_at DESC`,
+  )) as InvoiceRow[];
+  return splitInvoiceRows(rows);
 }
 
 export async function findInvoice(id: number) {
-  const [row] = (await sql().query(`SELECT id,source,data,mail,revision,${state} AS state FROM invoices WHERE id=$1`, [
-    id,
-  ])) as SavedInvoice[];
+  const [row] = (await sql().query(
+    `SELECT id,source,data,mail,revision,${state} AS state FROM invoices
+    WHERE id=$1 AND NOT (data ? 'cashSettlement')`,
+    [id],
+  )) as SavedInvoice[];
   return row;
 }
 

@@ -5,14 +5,22 @@ import { getSlovenianDateString } from "@/lib/slovenian-date";
 import { InvoiceList } from "./list";
 import { InvoiceEditor } from "./editor";
 
-export default async function InvoicesPage({ searchParams }: { searchParams: Promise<{ id?: string; vir?: string }> }) {
+export default async function InvoicesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ id?: string; vir?: string; gotovina?: string }>;
+}) {
   await requireAdminPage();
-  const { id, vir } = await searchParams;
+  const { id, vir, gotovina } = await searchParams;
   const today = getSlovenianDateString();
   if (id) {
     if (!/^\d{1,9}$/.test(id)) notFound();
     const saved = await findInvoice(Number(id));
-    if (!saved) notFound();
+    if (!saved) {
+      const closed = (await summaries()).cash.find((row) => row.id === Number(id));
+      if (closed) redirect("/admin/racuni?gotovina=" + closed.date.slice(0, 4));
+      notFound();
+    }
     const source = saved.source ? (await listSources()).find((row) => row.key === saved.source) : undefined;
     return (
       <InvoiceEditor
@@ -25,8 +33,10 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
     );
   }
   if (vir === "novo") return <InvoiceEditor key="novo" today={today} lastIssued={await lastIssuedByYear()} />;
-  const [rows, sources] = await Promise.all([summaries(), listSources()]);
+  const [{ invoices: rows, cash }, sources] = await Promise.all([summaries(), listSources()]);
   if (vir) {
+    const closed = cash.find((row) => row.source === vir);
+    if (closed) redirect("/admin/racuni?gotovina=" + closed.date.slice(0, 4));
     const existing = rows.find((row) => row.source === vir);
     if (existing) redirect("/admin/racuni?id=" + existing.id);
     const source = sources.find((row) => row.key === vir);
@@ -34,5 +44,13 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
     const [initial, lastIssued] = await Promise.all([prefill(source, today), lastIssuedByYear()]);
     return <InvoiceEditor key={vir} initial={initial} source={source} lastIssued={lastIssued} />;
   }
-  return <InvoiceList rows={rows} sources={sources} today={today} />;
+  return (
+    <InvoiceList
+      rows={rows}
+      cash={cash}
+      sources={sources}
+      today={today}
+      cashYear={gotovina && /^\d{4}$/.test(gotovina) ? gotovina : undefined}
+    />
+  );
 }

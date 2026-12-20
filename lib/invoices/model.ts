@@ -169,10 +169,48 @@ export type Source = {
   cash: number | null;
   paid: boolean | null;
 };
-export type InvoiceSummary = Pick<SavedInvoice, "id" | "state" | "source"> & {
+type CashEvent = Pick<Source, "date" | "name" | "service">;
+export type CashSettlement = CashEvent & {
+  id: number;
+  revision: number;
+  source: string;
+  hasDraft: boolean;
+};
+
+export type InvoiceSummary = Pick<SavedInvoice, "id" | "revision" | "state" | "source"> & {
   date: string;
   number: string;
   name: string;
   amount: number;
   due: string;
 };
+
+// Cash markers use the same unique source as drafts to prevent duplicate billing.
+// A marker may stand alone or sit alongside the original draft until restored.
+export type InvoiceRow = Pick<SavedInvoice, "id" | "revision" | "source" | "state"> & {
+  data: Invoice | { cashSettlement: CashEvent };
+};
+
+export function splitInvoiceRows(rows: InvoiceRow[]) {
+  const invoices: InvoiceSummary[] = [];
+  const cash: CashSettlement[] = [];
+  for (const { id, revision, source, state, data } of rows) {
+    if ("cashSettlement" in data) {
+      if (!source) throw new Error("Manjka povezava gotovinskega plačila z dogodkom.");
+      cash.push({ id, revision, source, hasDraft: "items" in data, ...data.cashSettlement });
+      continue;
+    }
+    invoices.push({
+      id,
+      revision,
+      source,
+      state,
+      name: data.name,
+      date: data.date,
+      due: data.due,
+      number: state === "draft" ? "" : data.number,
+      amount: total(data),
+    });
+  }
+  return { invoices, cash };
+}

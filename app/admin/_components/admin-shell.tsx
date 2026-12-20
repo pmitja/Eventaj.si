@@ -112,14 +112,14 @@ function SidebarNav({ user, inquiryCount, years, counts, pathname }: Omit<Props,
       <Brand />
 
       <div className="flex flex-col gap-0.5">
-        <NavItem href="/admin" active={activeKey === "inquiries"} label="Povpraševanja">
+        <NavItem href="/admin" active={activeKey === "inquiries"} icon="povprasevanja" label="Povpraševanja">
           {inquiryCount > 0 && (
             <span className="rounded-full bg-adm-accent px-2 py-0.5 text-[11px] font-semibold tabular text-adm-card">{inquiryCount}</span>
           )}
         </NavItem>
-        <NavItem href="/admin/pogovori" active={here.section === "conversations"} label="Pogovori" />
-        <NavItem href="/admin/koledar" active={activeKey === "calendar"} label="Koledar" />
-        <NavItem href="/admin/racuni" active={here.section === "invoices"} label="Računi" />
+        <NavItem href="/admin/pogovori" active={here.section === "conversations"} icon="pogovori" label="Pogovori" />
+        <NavItem href="/admin/koledar" active={activeKey === "calendar"} icon="koledar" label="Koledar" />
+        <NavItem href="/admin/racuni" active={here.section === "invoices"} icon="racuni" label="Računi" />
       </div>
 
       <div className="flex flex-col gap-0.5">
@@ -133,6 +133,7 @@ function SidebarNav({ user, inquiryCount, years, counts, pathname }: Omit<Props,
               key={tab.slug}
               href={`/admin/poslovanje/${year}${tab.slug ? `/${tab.slug}` : ""}`}
               active={activeKey === `tab:${tab.slug}`}
+              icon={tab.slug || "pregled"}
               label={tab.label}
               small
             >
@@ -140,7 +141,7 @@ function SidebarNav({ user, inquiryCount, years, counts, pathname }: Omit<Props,
             </NavItem>
           ))
         ) : (
-          <NavItem href="/admin/poslovanje" active={here.section === "ledger"} label="Začni prvo leto" small />
+          <NavItem href="/admin/poslovanje" active={here.section === "ledger"} icon="prvo-leto" label="Začni prvo leto" small />
         )}
       </div>
 
@@ -188,10 +189,21 @@ function SidebarNav({ user, inquiryCount, years, counts, pathname }: Omit<Props,
   );
 }
 
-function NavItem({ href, active, label, small, children }: { href: string; active: boolean; label: string; small?: boolean; children?: ReactNode }) {
+type NavItemProps = {
+  href: string;
+  active: boolean;
+  icon: string;
+  label: string;
+  small?: boolean;
+  children?: ReactNode;
+};
+
+function NavItem({ href, active, icon, label, small, children }: NavItemProps) {
+  const mask = `url(/application/icons/admin/${icon}.webp) center / contain no-repeat`;
   return (
     <Link
       href={href}
+      aria-current={active ? "page" : undefined}
       className={cn(
         "relative flex items-center justify-between rounded-[10px] px-3 text-sm transition-[color,box-shadow] duration-200",
         small ? "py-[9px]" : "py-2.5",
@@ -205,7 +217,10 @@ function NavItem({ href, active, label, small, children }: { href: string; activ
           transition={{ type: "spring", stiffness: 420, damping: 36 }}
         />
       )}
-      <span className="relative">{label}</span>
+      <span className="relative flex items-center gap-2.5">
+        <span aria-hidden="true" className="size-5 shrink-0 bg-current" style={{ mask, WebkitMask: mask }} />
+        {label}
+      </span>
       <span className="relative">{children}</span>
     </Link>
   );
