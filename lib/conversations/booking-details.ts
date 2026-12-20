@@ -1,4 +1,5 @@
 import { boothFaq } from "@/content/eventaj/booth-faq";
+import { backdrops } from "@/content/eventaj/backgrounds";
 import type { StoredFormData } from "@/lib/db/inquiries";
 
 export function asksForBookingDetails(text: string) {
@@ -29,6 +30,16 @@ export function preparation(data: StoredFormData) {
     new Intl.ListFormat("sl").format(missing.map(String)) + ". Te podatke lahko dopolnite tudi po potrditvi.";
   return {
     details, design, space,
+    frame: photo
+      ? "Okvir fotografij oblikujemo po vaših željah. Dodamo lahko imena, datum, napis ali logotip in barve uskladimo z dogodkom. Okvir je viden na natisnjenih in digitalnih fotografijah. Če želite, so lahko fotografije tudi brez okvirja."
+      : "Za okvir videa nam lahko pošljete želene napise, imena, datum in barve.",
+    backdrops: photo
+      ? "Naša standardna ozadja so " +
+        new Intl.ListFormat("sl").format(backdrops.map(b => b.title.toLowerCase().replace(" ozadje", ""))) + "."
+      : "",
+    customBackdrop: photo
+      ? "Da, izdelamo tudi fizično ozadje po meri, na primer z vašim logotipom ali motivom. Cena je po dogovoru. Pripravimo lahko tudi digitalno ozadje po meri. Za oceno cene fizičnega ozadja nam lahko pošljete opis ali primer želenega motiva."
+      : "",
     outdoors: photo && !video ? boothFaq.outdoors : "",
     printing: photo ? boothFaq.printing : "",
     setup: photo && !video ? boothFaq.setup : "",

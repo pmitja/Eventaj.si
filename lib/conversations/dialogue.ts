@@ -11,6 +11,7 @@ import { getAlbumPrice } from "@/content/eventaj/album-pricing";
 import { toDateKey } from "@/lib/slovenian-date";
 import type { Facts } from "./analyze";
 import { writtenRequest } from "./written-confirmation";
+import { checkCalendar } from "./schedule";
 
 const questions = {
   hours: "Koliko ur želite najeti stojnico? Na voljo so paketi za 2, 3 ali 4 ure.",
@@ -65,7 +66,7 @@ export const letter = (body: string) => `Pozdravljeni!\n\n${body}\n\nLep pozdrav
 const turnSchema = z.object({
   action: z.enum(["quote", "answer", "clarify", "review", "stop"]),
   topics: z.array(z.enum(["package", "price", "extraHour", "qr", "album", "transport", "validity", "howToBook",
-    "details", "space", "design", "outdoors", "setup", "printing", "gallery", "videoDelivery"])),
+    "details", "space", "design", "frame", "backdrops", "customBackdrop", "outdoors", "setup", "printing", "gallery", "videoDelivery"])),
   ask: z.array(z.enum(["hours", "date", "startTime", "location", "type", "qrGallery", "albumSize", "albumColor"])),
   hours: z.enum(["", "2", "3", "4"]),
   compareHours: z.enum(["", "2", "3", "4"]),
@@ -79,6 +80,41 @@ const turnSchema = z.object({
   reason: z.string(),
 });
 type Turn = z.infer<typeof turnSchema>;
+
+// History can resolve a reference, but it should not supply extra questions.
+export function replyTopics(topics: Turn["topics"], reply: string) {
+  const result = new Set(topics);
+  const asksBackdrop = /\bozadj/i.test(reply);
+  const asksFrame = /\bokvir/i.test(reply);
+  if (asksBackdrop || asksFrame) {
+    if (!/obraz|kdaj|potrdit|izpoln/i.test(reply)) result.delete("design");
+    if (!/prostor|\bmere\b|dimenzij|velik|elektri|vtičnic|priklop|širin|višin/i.test(reply)) result.delete("space");
+    if (asksFrame) result.add("frame");
+    if (asksBackdrop && /personaliz|po meri|po želj|tiskano ozad|logotip|lastn|prilagodi/i.test(reply))
+      result.add("customBackdrop");
+    if (asksBackdrop && (!result.has("customBackdrop") || /na voljo|izbir|izbor|kakšn|kater|ponujate/i.test(reply)))
+      result.add("backdrops");
+  }
+  return [...result];
+}
+
+// Do not send the same prepared paragraph twice in a row. If nothing new
+// remains, leave the question with the team rather than looping.
+export function newAnswerParts(answer: string, history: unknown) {
+  if (!Array.isArray(history)) return answer;
+  const last = [...history].reverse().find(m => m?.from === "team" || m?.from === "automatic");
+  if (typeof last?.body !== "string") return answer;
+  const normalize = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
+  const previous = normalize(last.body);
+  return answer.split(/\n\n+/).filter(part => !previous.includes(normalize(part))).join("\n\n");
+}
+
+export function explicitTimeCorrection(reply: string) {
+  const times = reply.match(/\b(?:[01]?\d|2[0-3])[:.][0-5]\d\b/g);
+  if (times?.length !== 1) return;
+  const match = reply.match(/(?:^|[\n.!])\s*(?:prava ura je|pravilen začetek je|najem se začne ob|ura začetka je)\s+([01]?\d|2[0-3])[:.]([0-5]\d)\s*(?:[.!]|\n|$)/i);
+  return match && match[1] ? match[1].padStart(2, "0") + ":" + match[2] : undefined;
+}
 
 // Only aggregate topic labels may cross between inquiries. No previous customer text or prices.
 async function commonTopics(type: string) {
@@ -116,6 +152,11 @@ To ni več terminov. Za eno željo ali neodločnost brez prošnje za primerjavo 
 answer: običajna vprašanja, na katera zadošča navedba vseh ustreznih topics iz cenika (package = vsebina, price = cena paketa,
 extraHour, qr, album, transport, validity, howToBook, details = katere podatke še potrebujemo za najem). Če vprašajo po ceni druge dolžine, napiši hours, ne naročaj spremembe.
 Za vprašanja o izvedbi izberi ustrezne teme iz spodnjih preverjenih odgovorov. Pri splošnem vprašanju o pripravi izberi details, design in space.
+Obravnavaj vsa vprašanja v zadnjem sporočilu, tudi brez vprašaja. Okvir = frame, izbira fizičnih ozadij = backdrops,
+personalizirano ozadje = customBackdrop. Za vse tri izberi vse tri teme. design je postopek izbire v obrazcu.
+Za vprašanje o ceni fizičnega ozadja po meri uporabi customBackdrop, ne cene najema. Nikoli ga ne dodaj v paket ali potrdi izdelave za določen termin.
+Ne dodajaj prostora ali obrazca samo zaradi omembe ozadja. Pri popravku ure skupaj z vprašanji izberi answer in izpolni startTime.
+Ne ponavljaj informacij iz history, razen če jih stranka spet zahteva. Zgodovina in pogoste teme niso nova vprašanja.
 Upoštevaj že povedano v tej niti. Prazna vsebina pomeni, da podatek za to storitev ni na voljo. Če odgovora za vse dele ni, izberi review.
 Pogoste teme preteklih povpraševanj (${topics.join(", ")}) so le pomoč pri razumevanju vprašanj, nikoli naročilo ali dokaz o dogovoru.
 Podatki strani in obrazca za izvedbo: ${JSON.stringify(preparation(data))}
@@ -140,7 +181,9 @@ reason: kratko pojasnilo v slovenščini za ekipo. Nikoli sam ne potrdi rezervac
     { timeout: 45000, maxRetries: 1 },
   );
   if (result.stop_reason !== "end_turn" || !result.parsed_output) throw new Error("Preveri odgovor stranke.");
-  return result.parsed_output;
+  const turn = result.parsed_output;
+  if (turn.action === "answer") turn.topics = replyTopics(turn.topics, reply);
+  return turn;
 }
 
 export function catalogAnswer(data: StoredFormData, turn: Turn, offer?: Offer) {
@@ -154,6 +197,9 @@ export function catalogAnswer(data: StoredFormData, turn: Turn, offer?: Offer) {
   for (const topic of new Set(turn.topics)) {
     switch (topic) {
       case "details":
+      case "frame":
+      case "backdrops":
+      case "customBackdrop":
       case "space":
       case "outdoors":
       case "design":
@@ -162,7 +208,8 @@ export function catalogAnswer(data: StoredFormData, turn: Turn, offer?: Offer) {
       case "videoDelivery":
       case "setup":
         if (!answers[topic]) return "";
-        lines.push(answers[topic]);
+        lines.push(answers[topic] + (topic === "backdrops" && offer
+          ? " Fotografije ozadij si lahko ogledate na https://www.eventaj.si/photo-booth#pb-backdrops-title" : ""));
         break;
       case "package":
         lines.push(
@@ -268,10 +315,34 @@ export async function continueDialogue(
     return "";
   };
   if (turn.action === "answer" || turn.action === "clarify") {
-    const answer = turn.action === "answer" ? catalogAnswer(data, turn, offer) : "";
-    if (turn.action === "answer" && !answer) return manual;
-    updated.missing = [...new Set([...dialogue.missing, ...turn.ask])];
-    const text = [answer, ...updated.missing.map((k) => questions[k])].filter(Boolean).join("\n\n");
+    const time = explicitTimeCorrection(reply);
+    const correction = time && time !== data.startTime;
+    if (turn.startTime && turn.startTime !== data.startTime && turn.startTime !== time)
+      return "Preveri predlagano spremembo ure najema.";
+    const revised = correction ? { ...data, startTime: time } : data;
+    const answer = turn.action === "answer" ? newAnswerParts(catalogAnswer(revised, turn, offer), history) : "";
+    if (turn.action === "answer" && !answer) return "Odgovor bi ponovil prejšnje sporočilo ali pa podatki niso na voljo. Preveri vprašanje.";
+    let acknowledgement = "";
+    if (correction) {
+      if (!offer || offer.options.compareHours || turn.action !== "answer" ||
+          (turn.date && turn.date !== toDateKey(data.date)) || (turn.hours && turn.hours !== data.hours) ||
+          (turn.location && turn.location !== data.location) || (turn.type && turn.type !== data.type))
+        return "Preveri spremembo ure in podatke ponudbe.";
+      const slot = await checkCalendar({ ...inquiry, formData: revised }, offer.options.extraHours ?? 0);
+      if (slot.state !== "free") return "Stranka predlaga začetek ob " + time + ". " + slot.reason;
+      const changed = await sql()`WITH matched AS (
+        UPDATE conversations SET original_form=COALESCE(original_form,${JSON.stringify(data)}::jsonb)
+        WHERE inquiry_id=${id} AND state='answered' AND revision=${revision} AND offer_id=${offer.id}
+          AND pending_reply_id IS NOT NULL AND offer_id=(SELECT max(id) FROM offers WHERE inquiry_id=${id})
+        RETURNING inquiry_id
+      ) UPDATE inquiries SET form_data=${JSON.stringify(revised)}::jsonb
+        WHERE id IN (SELECT inquiry_id FROM matched) AND status='new'
+          AND form_data=${JSON.stringify(data)}::jsonb RETURNING id` as unknown[];
+      if (!changed.length) return "Pogovor se je spremenil. Preveri uro začetka.";
+      acknowledgement = "Hvala za popravek. Za začetek najema smo zabeležili " + time + ".";
+    }
+    updated.missing = [...new Set([...dialogue.missing, ...turn.ask])].filter(k => !(time && k === "startTime"));
+    const text = [acknowledgement, answer, ...updated.missing.map((k) => questions[k])].filter(Boolean).join("\n\n");
     if (!text || (dialogue.rounds >= 2 && turn.action === "clarify")) return manual;
     return respond(text);
   }
