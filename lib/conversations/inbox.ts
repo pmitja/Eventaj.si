@@ -6,6 +6,7 @@ import { formatEur, type OfferItem } from "@/lib/offers/pricing";
 import { declineText, mailEnabled, reminderText } from "./mail";
 import { withWrittenRequest } from "./written-confirmation";
 import { displayReply } from "./display-reply";
+import { automationAllowed } from "./rollout";
 
 type Row = {
   id: number;
@@ -170,7 +171,11 @@ export async function getInbox() {
           paused: c.paused,
           revision: c.revision ?? 0,
           reason: c.reason || (c.selected_hours ? "Čakamo na pisno potrditev izbrane možnosti (" + c.selected_hours + " h)."
-            : status === "review" ? "Preveri povpraševanje in pripravi ponudbo." : ""),
+            : status === "review" && !c.enrolled && !latest && data.source !== "manual"
+              ? !mailEnabled() ? "Samodejno pošiljanje je izključeno."
+                : !automationAllowed(data.email, inquiry.createdAt) ? "Povpraševanje ni vključeno v samodejno obdelavo. Preveri datum oddaje in omejitev testnih naslovov."
+                : "Povpraševanje ob oddaji ni bilo vključeno v samodejno obdelavo. Preveri datum dogodka in pripravi ponudbo."
+              : status === "review" ? "Preveri povpraševanje in pripravi ponudbo." : ""),
           autoForm:
             c.enrolled &&
             (data.type === "basic" || data.type === "both") &&

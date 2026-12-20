@@ -9,6 +9,7 @@ import { randomUUID } from "node:crypto";
 import { after } from "next/server";
 import { brandImages, deliver, mailEnabled, replyTo } from "@/lib/conversations/mail";
 import { automationAllowed } from "@/lib/conversations/rollout";
+import { sql } from "@/lib/db";
 
 export const maxDuration = 60;
 
@@ -85,7 +86,7 @@ export async function POST(request: Request) {
       const component = internal
         ? NotificationEmail({ formData: emailData, id: inquiryId, totalPrice: totalPrice ?? 0 })
         : ConfirmationEmail({ formData: emailData, id: inquiryId });
-      await deliver(
+      const providerId = await deliver(
         {
           from: "Eventaj.si <info@eventaj.si>",
           to: [internal ? "eventaj.si@gmail.com" : formData.email],
@@ -100,14 +101,25 @@ export async function POST(request: Request) {
         },
         `inquiry/${receiptKey}/${kind}`,
       );
-      return true;
+      return providerId;
     } catch (error) {
       console.error("Receipt delivery failed", kind, inquiryId, error instanceof Error ? error.message : "error");
       return false;
     }
   }
   const notified = await send("notification");
-  await send("confirmation");
+  const receipt = await send("confirmation");
+  if (inquiryId) {
+    try {
+      const note = receipt
+        ? "Resend je sprejel potrdilo o prejemu povpraševanja za " + formData.email + "."
+        : "Pošiljanja potrdila na " + formData.email + " ni mogoče potrditi. Pred ponovitvijo preveri dnevnik Resend.";
+      await sql()`INSERT INTO conversation_messages(inquiry_id,kind,body,provider_id)
+        VALUES (${inquiryId},'note',${note},${receipt || null}) ON CONFLICT (provider_id) DO NOTHING`;
+    } catch {
+      console.error("Receipt status could not be saved", inquiryId);
+    }
+  }
   if (!saved && !notified) return Response.json({ error: "Povpraševanja ni bilo mogoče oddati" }, { status: 500 });
   return Response.json({ success: true });
 }

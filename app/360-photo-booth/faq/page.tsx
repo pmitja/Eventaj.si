@@ -1,3 +1,4 @@
+import { boothFaq } from "@/content/eventaj/booth-faq";
 import { RedesignClosing } from "@/components/sections/eventaj/redesign/redesign-footer";
 import { FAQSection } from "@/components/sections/faq-section";
 import { Metadata } from "next";
@@ -68,7 +69,7 @@ const faqItems = [
   {
     question: "Kako velik prostor potrebujemo za 360° Booth?",
     answer:
-      "Priporočamo približno 3 × 3 m prostora za optimalno izkušnjo. Poskrbimo za varno postavitev in nemoteno gibanje gostov.",
+      boothFaq.videoSpace,
   },
   {
     question: "Ali lahko prilagodite ozadje in efekte?",
@@ -78,7 +79,7 @@ const faqItems = [
   {
     question: "Kako hitro dobimo posnetke?",
     answer:
-      "Posnetki so na voljo takoj! Gostje jih lahko delijo preko QR kode ali Airdrop-a. Po dogodku prejmete tudi vse posnetke v visoki ločljivosti.",
+      boothFaq.videoDelivery,
   },
   {
     question: "Kako se rezerviram?",

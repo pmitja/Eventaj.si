@@ -8,6 +8,7 @@ import { isBoothService, serviceForInquiry } from "@/lib/offers/services";
 import { checkCalendar, distance } from "./schedule";
 import { mailEnabled } from "./mail";
 import { automationAllowed } from "./rollout";
+import { asksForBookingDetails, bookingDetailsAnswer } from "./booking-details";
 import { sendMessage } from "./send";
 import { analyzeMessage, reconcile } from "./analyze";
 import { askFor, catalogAnswer, clarification, letter, planTurn, type Dialogue } from "./dialogue";
@@ -66,7 +67,8 @@ export async function automate(id: number) {
     if (existing && existing.id !== job.dialogue?.previousOfferId) return await review("Ponudba je že pripravljena.");
     if ((toDateKey(data.date) ?? "") <= getSlovenianDateString()) return await review("Preveri datum dogodka.");
     const resolved = job.dialogue?.resolved;
-    const facts = resolved ? null : await analyzeMessage(data);
+    const detailsOnly = !resolved && asksForBookingDetails(data.message || "");
+    const facts = resolved || detailsOnly ? null : await analyzeMessage(data);
     const compareHours = (resolved ? job.dialogue?.compareHours : facts?.compareHours) || "";
     if (facts && compareHours && (data.hours === facts.hours || data.hours === compareHours)) {
       data.hours = facts.hours;
@@ -75,7 +77,7 @@ export async function automate(id: number) {
       ? { additions: {}, extraHours: job.dialogue!.extraHours, reason: "" }
       : reconcile(data, facts);
     if (original.hours !== data.hours) Object.assign(additions, { hours: data.hours });
-    let answer = "";
+    let answer = detailsOnly && /^[234]$/.test(data.hours) ? bookingDetailsAnswer(data) : "";
     if (facts?.problems.length && data.message) {
       const dialogue: Dialogue = { missing: [], additions, extraHours, rounds: 1 };
       const turn = await planTurn(data, dialogue, data.message, [], false);
@@ -154,13 +156,15 @@ export async function automate(id: number) {
         "Za opombe_za_pregled veljajo naslednja pravila namesto splošnih: pri običajnem najemu vrni prazno polje []. " +
         "Naslov naročnika, točen naslov prizorišča, tehnične pogoje, uro, število gostov in oblikovanje uskladimo " +
         "po potrditvi. Teh manjkajočih podatkov ne štej za oviro. Zadošča ime kraja. Če lokacija ni znana, je prevoz izpuščen. " +
+        "Veljavnost do dne dogodka je dovoljena. Veljaven čas HH:mm natančno ohrani, tudi če minuta ni zaokrožena. " +
+        "Imena naročnika ne presojaj po e-naslovu. Povpraševanje lahko odda tudi druga kontaktna oseba. " +
         "Izrecno naročene dodatke, ki so že v POSTAVKAH, obravnavaj kot usklajene. Ne obljubljaj rezervacije. " +
         "Neskladja v trajanju, datumu, uri, nenavadna navodila, neupoštevane zahteve ali dvoumnosti vedno vpiši v opombe_za_pregled.",
     });
     const offer = await generateOffer(
       id,
       options,
-      resolved || answer || compareHours ? "Uporabi navedene postavke in usklajene podatke." : undefined,
+      resolved || answer || compareHours ? "" : undefined,
       answer,
     );
     if (decision.state === "review") return await review(decision.reason);

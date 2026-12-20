@@ -1,3 +1,4 @@
+import { boothFaq } from "@/content/eventaj/booth-faq";
 import { RedesignClosing } from "@/components/sections/eventaj/redesign/redesign-footer";
 import { FAQSection } from "@/components/sections/faq-section";
 import { Metadata } from "next";
@@ -68,12 +69,12 @@ const faqItems = [
   {
     question: "Kako hitro so fotografije natisnjene?",
     answer:
-      "Fotografije so natisnjene takoj! V nekaj sekundah po fotografiranju gostje prejmejo visokokakovostne tiskane fotografije, ki jih lahko odnesejo domov kot spomin.",
+      boothFaq.printing,
   },
   {
     question: "Kakšen prostor potrebujemo za Photo Booth?",
     answer:
-      "Photo Booth potrebuje približno 2,5 × 2 m prostora. Poskrbimo za profesionalno osvetlitev in ozadje, ki se ujema z vašo dekoracijo.",
+      boothFaq.photoSpace,
   },
   {
     question: "Kako poteka rezervacija najema?",
@@ -88,7 +89,7 @@ const faqItems = [
   {
     question: "Ali je v ceno vključena postavitev in asistenca?",
     answer:
-      "V ceno najema je vključena profesionalna postavitev Photo Booth naprave, testiranje opreme in prisotnost asistenta, ki vodi goste ter poskrbi za rekvizite in personalizirane predloge.",
+      boothFaq.setup,
   },
   {
     question: "Kako je z dodatnimi kilometri ali daljšim najemom?",
@@ -108,7 +109,7 @@ const faqItems = [
   {
     question: "Ali lahko uporabljamo Photo Booth na prostem?",
     answer:
-      "Da, če je zagotovljena streha ali pokrit prostor za zaščito pred vremenskimi vplivi ter dostop do elektrike.",
+      boothFaq.outdoors,
   },
   {
     question: "Koliko časa lahko najamemo Photo Booth?",
@@ -143,7 +144,7 @@ const faqItems = [
   {
     question: "Kako hitro po dogodku dobimo digitalne fotografije?",
     answer:
-      "Posamezne fotografije lahko gostje med dogodkom delijo prek QR kode. Vse fotografije prejmete v zasebni digitalni galeriji najkasneje v 48 urah po dogodku.",
+      boothFaq.gallery,
   },
 ];
 

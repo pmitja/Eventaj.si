@@ -2,7 +2,7 @@
 
 ## Zagon
 
-Samodejna obdelava je med preizkusom omejena na nov testni naslov. Po uspešnem preizkusu za vse nove stranke nastavi `CONVERSATIONS_ROLLOUT=all` in odstrani omejitev pošiljatelja pri Domenci.
+Samodejna obdelava je privzeto vključena za nova spletna povpraševanja ob omogočenem pošiljanju. Nastavitev `CONVERSATIONS_ROLLOUT=test` jo omeji na testni naslov. Pri Domenci naj produkcijski filter preverja oznako pogovora v zadevi brez omejitve na testnega pošiljatelja.
 
 1. Namesti odvisnosti s `pnpm install --frozen-lockfile`. Za obstoječo bazo po nastavitvi `NEON_DB_URL` zaženi `node --env-file=.env scripts/conversations.mjs`. Za novo bazo to stori tudi `scripts/db-migrate.mjs`. Migracija ne pošilja sporočil.
 2. Za ponudbe se uporabljajo obstoječi `ANTHROPIC_API_KEY`, `ANTHROPIC_WORKSPACE_ID` in `RESEND_API_KEY`. Resend mora dovoljevati pošiljanje z info@eventaj.si. V produkciji na Vercelu je samodejno pošiljanje vključeno. `CONVERSATIONS_SEND=false` ga izključi. Drugje se vključi samo z `CONVERSATIONS_SEND=true`. Ta nastavitev ne vpliva na obstoječi obvestili o prejemu obrazca.
