@@ -17,7 +17,8 @@ export const AUDIT_AREAS = {
   calendar: "Koledar",
   schedule: "Razpored",
   settings: "Nastavitve",
-  accounts: "Računi",
+  accounts: "Uporabniški računi",
+  invoices: "Računi",
 } as const;
 export type AuditArea = keyof typeof AUDIT_AREAS;
 

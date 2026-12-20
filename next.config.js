@@ -1,10 +1,18 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  serverExternalPackages: ["imapflow", "postal-mime"],
   allowedDevOrigins: ['192.168.68.55'],
   // Examples uploaded in the event-details form (up to 4 MB each; Vercel caps a request at 4.5 MB).
   experimental: { serverActions: { bodySizeLimit: '4.5mb' } },
   outputFileTracingIncludes: {
+    "/api/webhooks/resend": ["./email-podpis/eventaj-podpis-temen.png", "./lib/offers/fonts/**", "./lib/offers/assets/**", "./node_modules/**/pdfkit/js/standard-fonts/**"],
+    "/admin/racuni": ["./email-podpis/eventaj-podpis-temen.png", "./lib/offers/fonts/**", "./lib/offers/assets/**", "./node_modules/**/pdfkit/js/standard-fonts/**"],
+    "/admin/**": ["./email-podpis/eventaj-podpis-temen.png", "./lib/offers/assets/logo.png"],
+    "/admin": ["./email-podpis/eventaj-podpis-temen.png", "./lib/offers/assets/logo.png"],
+    "/api/send": ["./email-podpis/eventaj-podpis-temen.png", "./lib/offers/fonts/**", "./lib/offers/assets/**", "./node_modules/**/pdfkit/js/standard-fonts/**"],
+    "/admin/pogovori": ["./email-podpis/eventaj-podpis-temen.png", "./lib/offers/fonts/**", "./lib/offers/assets/**", "./node_modules/**/pdfkit/js/standard-fonts/**"],
+    "/api/conversations/sync": ["./email-podpis/eventaj-podpis-temen.png", "./lib/offers/fonts/**", "./lib/offers/assets/**", "./node_modules/**/pdfkit/js/standard-fonts/**"],
     "/api/admin/offers/[id]/pdf": [
       "./lib/offers/fonts/**",
       "./lib/offers/assets/**",

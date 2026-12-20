@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, ChevronDown, ChevronRight, FileText, Send, Sparkles, StickyNote, Trash2 } from "lucide-react";
 import { useTransition } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { markOfferSent, removeInquiry } from "../(app)/actions";
 import { albumColorLabels, albumSizeLabels } from "@/content/eventaj/album-pricing";
@@ -331,6 +332,9 @@ export function InquiryDetails({ inquiry, onGenerate, crewLists, dayInfo, varian
       )}
 
       <div className="flex flex-col gap-3.5 border-t border-adm-rule pt-3.5 text-sm">
+        {inquiry.status === "new" && (
+          <Link className="font-semibold text-adm-accent hover:underline" href={`/admin/pogovori?id=${inquiry.id}`}>Odpri pogovor</Link>
+        )}
         <InquiryStatusControl id={inquiry.id} status={inquiry.status} note={inquiry.note} />
         <InquiryNote id={inquiry.id} note={inquiry.note} />
         {inquiry.status === "confirmed" && (

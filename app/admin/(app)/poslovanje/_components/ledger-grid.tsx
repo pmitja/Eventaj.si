@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronRight, LoaderCircle, PanelRightOpen, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronRight, LoaderCircle, PanelRightOpen, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState, useTransition, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { toast } from "sonner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -32,8 +32,9 @@ export type GridColumn<R extends GridRow> = {
 } & (
   | { type: "text" | "number" | "money" | "date" }
   | { type: "select"; options: Option[] }
-  // alertOff: NE is a warning (e.g. Plačano? = NE), shown in red instead of greyed out.
-  | { type: "bool"; alertOff?: boolean }
+  // alertOff: NE is a warning (e.g. Plačano? = NE), shown in red instead of greyed out. A function decides per row
+  // (an event still ahead is simply not paid yet, nothing to warn about).
+  | { type: "bool"; alertOff?: boolean | ((row: R) => boolean) }
   | { type: "computed"; value: (row: R) => ReactNode; numeric?: boolean; tone?: (row: R) => Tone | null; strong?: boolean }
 );
 
@@ -58,6 +59,8 @@ type Props<R extends GridRow> = {
   frozen?: number;
   /** Adds a button at the end of each row that opens the whole row (a drawer). */
   onOpen?: (row: R) => void;
+  /** Shows that button as a labelled "Uredi" pill, for sections that look finished but can still be corrected. */
+  editButton?: boolean;
 };
 
 /**
@@ -130,6 +133,7 @@ export function LedgerGrid<R extends GridRow>({
   collapsed = false,
   frozen = 1,
   onOpen,
+  editButton = false,
 }: Props<R>) {
   const [open, setOpen] = useState(!collapsed);
   const [pending, startTransition] = useTransition();
@@ -249,7 +253,7 @@ export function LedgerGrid<R extends GridRow>({
                   </TableHead>
                 );
               })}
-              <TableHead className={onOpen ? "z-10 w-[76px] bg-adm-sand md:sticky md:right-0" : "w-10"} />
+              <TableHead className={onOpen ? cn("z-10 bg-adm-sand md:sticky md:right-0", editButton ? "w-[124px]" : "w-[76px]") : "w-10"} />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -288,7 +292,17 @@ export function LedgerGrid<R extends GridRow>({
                       onOpen && "z-10 bg-adm-card group-hover:bg-adm-hover md:sticky md:right-0 md:shadow-[-1px_0_0_#EEE3DD]",
                     )}
                   >
-                    {onOpen && (
+                    {onOpen && editButton && (
+                      <button
+                        type="button"
+                        onClick={() => onOpen(row)}
+                        title="Uredi vse podatke za nazaj"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-adm-soft px-3 py-1 align-middle text-xs font-medium text-adm-ink transition-colors hover:border-adm-ink hover:bg-adm-ink hover:text-adm-bg"
+                      >
+                        <Pencil className="size-3.5" /> Uredi
+                      </button>
+                    )}
+                    {onOpen && !editButton && (
                       <button
                         type="button"
                         onClick={() => onOpen(row)}
@@ -395,7 +409,7 @@ export function LedgerCell<R extends GridRow>({ column, row, onSave }: { column:
           aria-pressed={on}
           className={cn("min-w-[42px] rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors", on
               ? toneClass.ok
-              : column.alertOff
+              : (typeof column.alertOff === "function" ? column.alertOff(row) : column.alertOff)
                 ? toneClass.alert
                 : "bg-transparent text-adm-faint ring-1 ring-inset ring-adm-line hover:ring-adm-soft",
           )}

@@ -29,7 +29,7 @@ export function EventDetailsPanel({ inquiryId, request, backgroundReadyAt, combo
     const again = Boolean(request?.emailedAt);
     if (again && !window.confirm("Stranki ponovno pošljem e-pošto z obrazcem? Povezava ostane ista.")) return;
     startSend(async () => {
-      const result = await sendEventDetailsForm(inquiryId);
+      const result = await sendEventDetailsForm(inquiryId, again);
       if (!result.ok) toast.error(result.error);
       else toast.success(again ? "Obrazec je ponovno poslan" : "Obrazec za okvir je poslan stranki");
     });

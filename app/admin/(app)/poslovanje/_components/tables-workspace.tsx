@@ -91,7 +91,7 @@ export function TablesWorkspace({
     { key: "tableCount", label: "Količina", type: "number", width: 92 },
     { key: "transfer", label: "Nakazilo €", type: "money", width: 110 },
     { key: "cash", label: "Gotovina €", type: "money", width: 110 },
-    { key: "paid", label: "Plačano?", type: "bool", alertOff: true, width: 92, hint: "NE = naročnik še ni plačal; znesek se ne šteje v prihodke in fond, dokler ne preklopite na DA" },
+    { key: "paid", label: "Plačano?", type: "bool", alertOff: past, width: 92, hint: "NE = naročnik še ni plačal; znesek se ne šteje v prihodke in fond, dokler ne preklopite na DA. Pred dogodkom NE ni opozorilo" },
     { key: "total", label: "Skupaj €", type: "computed", numeric: true, strong: true, width: 104, value: rowTotal },
     { key: "unpaid", label: "Neplačano €", type: "computed", numeric: true, width: 116, value: unpaidAmount, tone: (row) => (unpaidAmount(row) !== null ? "alert" : null) },
     { key: "method", label: "Način plačila", type: "computed", width: 170, value: paymentMethod, tone: () => "n" },
@@ -221,6 +221,7 @@ export function TablesWorkspace({
         columns={shownColumns}
         frozen={2}
         onOpen={(row) => setOpenId(row.id)}
+        editButton
         highlight={highlight}
         visible={(row) => isClosed(row) && byFilter(row)}
       />

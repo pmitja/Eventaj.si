@@ -4,9 +4,13 @@ import NotificationEmail from "@/emails/notification";
 import { audit, customerActor, inquiryLabel } from "@/lib/audit";
 import { recentInquiryCounts, saveInquiry } from "@/lib/db/inquiries";
 import { inquiryRequestSchema } from "@/lib/inquiry-payload";
-import { Resend } from "resend";
+import { render } from "@react-email/components";
+import { randomUUID } from "node:crypto";
+import { after } from "next/server";
+import { brandImages, deliver, mailEnabled, replyTo } from "@/lib/conversations/mail";
+import { automationAllowed } from "@/lib/conversations/rollout";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+export const maxDuration = 300;
 
 // Per address in the last hour, and in all: far above a real day, low enough that the confirmation
 // e-mail (sent from info@eventaj.si to whatever address is typed) cannot be used to spam people.
@@ -27,7 +31,8 @@ function tooManyFromIp(request: Request) {
   return recent.length > MAX_PER_IP;
 }
 
-const tooMany = () => Response.json({ error: "Preveč povpraševanj v kratkem času. Poskusite znova čez eno uro." }, { status: 429 });
+const tooMany = () =>
+  Response.json({ error: "Preveč povpraševanj v kratkem času. Poskusite znova čez eno uro." }, { status: 429 });
 
 export async function POST(request: Request) {
   const parsed = inquiryRequestSchema.safeParse(await request.json().catch(() => null));
@@ -47,9 +52,18 @@ export async function POST(request: Request) {
   }
 
   let saved = false;
+  let inquiryId: number | undefined;
   try {
-    const id = await saveInquiry(formData, totalPrice ?? null);
+    const queue = mailEnabled() && automationAllowed(formData.email);
+    const id = await saveInquiry(formData, totalPrice ?? null, queue);
     saved = true;
+    inquiryId = id;
+    if (queue) {
+      after(async () => {
+        const { automate } = await import("@/lib/conversations/automation");
+        await automate(id);
+      });
+    }
     await audit({
       by: customerActor(formData.name),
       action: "create",
@@ -64,36 +78,36 @@ export async function POST(request: Request) {
   }
 
   const emailData = formData as unknown as FormField;
-  const notified = await send("notification", {
-    from: "Eventaj.si <info@eventaj.si>",
-    to: "eventaj.si@gmail.com",
-    subject: "Novo povpraševanje - Eventaj.si",
-    react: NotificationEmail({ formData: emailData, totalPrice: totalPrice ?? 0 }) as React.ReactElement,
-  });
-  // A typo in the customer's address must not show them an error: the inquiry is already with us,
-  // and sending it again would only make a duplicate.
-  await send("confirmation", {
-    from: "Eventaj.si <info@eventaj.si>",
-    to: formData.email,
-    subject: "Hvala za vaše povpraševanje - Eventaj.si",
-    react: ConfirmationEmail({ formData: emailData }) as React.ReactElement,
-  });
-
-  if (!saved && !notified) return Response.json({ error: "Povpraševanja ni bilo mogoče oddati" }, { status: 500 });
-  return Response.json({ success: true });
-}
-
-// Resend reports most failures as `{ error }` rather than throwing; both count as not sent.
-async function send(kind: string, email: Parameters<typeof resend.emails.send>[0]) {
-  try {
-    const { error } = await resend.emails.send(email);
-    if (error) {
-      console.error(`Error sending ${kind} email:`, error);
+  const receiptKey = inquiryId ?? randomUUID();
+  async function send(kind: "notification" | "confirmation") {
+    const internal = kind === "notification";
+    try {
+      const component = internal
+        ? NotificationEmail({ formData: emailData, id: inquiryId, totalPrice: totalPrice ?? 0 })
+        : ConfirmationEmail({ formData: emailData, id: inquiryId });
+      await deliver(
+        {
+          from: "Eventaj.si <info@eventaj.si>",
+          to: [internal ? "eventaj.si@gmail.com" : formData.email],
+          reply_to: replyTo,
+          subject:
+            (internal ? "Novo povpraševanje" : "Hvala za vaše povpraševanje") +
+            " – Eventaj.si" +
+            (inquiryId ? " [P-" + inquiryId + "]" : ""),
+          html: await render(component),
+          text: await render(component, { plainText: true }),
+          attachments: await brandImages(),
+        },
+        `inquiry/${receiptKey}/${kind}`,
+      );
+      return true;
+    } catch (error) {
+      console.error("Receipt delivery failed", kind, inquiryId, error instanceof Error ? error.message : "error");
       return false;
     }
-    return true;
-  } catch (error) {
-    console.error(`Error sending ${kind} email:`, error);
-    return false;
   }
+  const notified = await send("notification");
+  await send("confirmation");
+  if (!saved && !notified) return Response.json({ error: "Povpraševanja ni bilo mogoče oddati" }, { status: 500 });
+  return Response.json({ success: true });
 }

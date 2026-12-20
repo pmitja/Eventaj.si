@@ -1,46 +1,49 @@
-import { Body, Button, Container, Head, Heading, Html, Preview, Section, Text } from "@react-email/components";
+import { Body, Button, Container, Head, Heading, Html, Img, Preview, Section, Text } from "@react-email/components";
 
 type Props = { name: string; date: string; url: string; combo?: boolean };
 
 export const EventDetailsRequestEmail = ({ name, date, url, combo = false }: Props) => (
   <Html lang="sl">
     <Head />
-    <Preview>Podatki za vaš dogodek – izpolnite jih v nekaj minutah</Preview>
+    <Preview>Rezervacija je potrjena. Izberite ozadje in opišite svoje želje za okvir.</Preview>
     <Body style={main}>
       <Container style={container}>
+        <Img src="cid:eventaj-logo" alt="Eventaj.si" width="68" height="68" style={{marginBottom:"18px"}} />
         <Text style={brand}>Eventaj.si · {combo ? "photo booth + 360°" : "photo booth"}</Text>
-        <Heading style={heading}>Podatki za vaš dogodek</Heading>
+        <Heading style={heading}>Ozadje in okvir za vaš dogodek</Heading>
         <Text style={text}>Pozdravljeni{name ? ` ${name}` : ""},</Text>
+        <Text style={text}>hvala za zaupanje! Vaša rezervacija{date ? ` za ${date}` : ""} je potrjena.</Text>
         <Text style={text}>
-          kmalu se vidimo{date ? ` (${date})` : ""}! Ker se vaš dogodek hitro približuje, vas prosimo za nekaj podatkov,
-          {combo
-            ? "da lahko pripravimo photo booth, 360° booth ter okvirja za vaše fotografije in videe."
-            : "da lahko pripravimo photo booth in okvir za vaše fotografije."}
-        </Text>
-        <Text style={text}>
-          Kar že vemo iz vašega povpraševanja, smo izpolnili namesto vas. Podatke le preverite in dopolnite manjkajoče.
+          V obrazcu izberite ozadje in nam opišite, kakšen okvir želite za fotografije.
+          {combo && " Dodajte še želje za okvir in glasbo za 360° video."} Prosimo, vpišite tudi dogovorjeno uro najema, lokacijo
+          in kontakt za dan dogodka.
         </Text>
         <Section style={{ margin: "32px 0" }}>
           <Button href={url} style={button}>
-            Izpolni podatke →
+            Odpri obrazec za ozadje in okvir →
           </Button>
         </Section>
         <Text style={small}>
-          Če gumb ne deluje, odprite to povezavo:
+          Če gumb ne deluje, odprite spodnjo povezavo.
           <br />
           <a href={url} style={link}>
             {url}
           </a>
         </Text>
         <Text style={small}>
-          Če želite, nam posredujte tudi vabilo, da si lažje predstavljamo stil dogodka. Priložite ga v odgovor na to
-          e-pošto.
+          Če želite, nam posredujte tudi vabilo, da si lažje predstavljamo stil dogodka. Priložite ga v odgovor na to e-pošto.
         </Text>
         <Text style={signature}>
-          Lep dan,
+          Lep pozdrav,
           <br />
-          ekipa Eventaj.si
+          Mitja Pak
         </Text>
+        <Img
+          src="cid:eventaj-signature"
+          alt="Eventaj.si · +386 31 285 143 · info@eventaj.si"
+          width="520"
+          style={{ width: "100%", maxWidth: "520px", height: "auto" }}
+        />
       </Container>
     </Body>
   </Html>

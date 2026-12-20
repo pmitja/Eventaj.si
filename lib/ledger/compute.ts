@@ -4,10 +4,15 @@
 import { splitPeople } from "./lists";
 import type { CostRow, EventRow, LedgerYear, StockRow, StudentRow, TableRentalRow } from "./schema";
 
+// Three pots share the "Skupni fond" name:
+//   Skupni fond            the fund on the bank account (TRR): transfers in, fund costs and refunds out.
+//   Skupni fond (kartica)  Študenti only: paid with the fund's card, so in Stroški it is a plain Skupni fond cost.
+//   Skupni fond (gotovina) cash from events. The event's Gotovina is the full amount the client paid in cash. Not part
+//                          of the fund: what is left after cash costs (students paid on the spot, fuel …) is split
+//                          50/50 between the pairs. A real cost, so it counts in profit.
 export const FUND = "Skupni fond";
-// Študenti only. "Skupni fond" there means cash, which the fund (transfers only) never counted; this one is
-// paid with the fund's card, so it lowers the fund: it goes to Stroški as a Skupni fond cost.
 export const FUND_CARD = `${FUND} (kartica)`;
+export const FUND_CASH = `${FUND} (gotovina)`;
 export const PAIRS = ["Maja + Jan", "Julija + Mitja"] as const;
 export const DUO = "Jan + Mitja";
 
@@ -15,6 +20,9 @@ const num = (value: number | null | undefined) => value ?? 0;
 const sum = <T>(rows: T[], pick: (row: T) => number | null | undefined) => rows.reduce((total, row) => total + num(pick(row)), 0);
 const same = (a: string | null | undefined, b: string) => (a ?? "").toLowerCase() === b.toLowerCase();
 const blank = (value: string | null | undefined) => value === null || value === undefined || value === "";
+// Paid from one of the Skupni fond pots (bank, card or cash): never a pair's personal money, so nothing to refund.
+export const isCash = (payer: string | null | undefined) => same(payer, FUND_CASH);
+export const isFundPot = (payer: string | null | undefined) => same(payer, FUND) || same(payer, FUND_CARD) || isCash(payer);
 
 // A Dogodki / Najem miz row. `paid` is missing in previews (form summary); missing means paid.
 type MoneyRow = { date: string | null; transfer: number | null; cash: number | null; paid?: boolean };
@@ -49,10 +57,11 @@ export function paymentMethod(row: { date: string | null; transfer: number | nul
   return null;
 }
 
-// 'Stroški'!F  =IF(E="","",IF(E="Skupni fond","Skupni fond","Osebna sredstva"))
+// 'Stroški'!F  =IF(E="","",IF(E="Skupni fond","Skupni fond","Osebna sredstva")), plus cash from events.
 export function costSource(cost: Pick<CostRow, "payer">) {
   if (blank(cost.payer)) return null;
-  return same(cost.payer, FUND) ? FUND : "Osebna sredstva";
+  if (isCash(cost.payer)) return "Gotovina";
+  return isFundPot(cost.payer) ? FUND : "Osebna sredstva";
 }
 
 // 'Stroški'!G / 'Študenti'!H
@@ -61,20 +70,20 @@ export function payerPair(payer: string | null) {
   if (blank(payer)) return null;
   if (same(payer, "Jan") || same(payer, "Maja")) return PAIRS[0];
   if (same(payer, "Mitja") || same(payer, "Julija")) return PAIRS[1];
-  return FUND;
+  return isCash(payer) ? FUND_CASH : FUND;
 }
 
 // 'Stroški'!I  =IF(C="","",IF(E="Skupni fond",0,MAX(D-H,0)))
 export function costRemaining(cost: Pick<CostRow, "description" | "payer" | "amount" | "refunded">) {
   if (blank(cost.description)) return null;
-  if (same(cost.payer, FUND)) return 0;
+  if (isFundPot(cost.payer)) return 0;
   return Math.max(num(cost.amount) - num(cost.refunded), 0);
 }
 
-// 'Študenti'!J  =IF(F="","",IF(AND(I="DA",G<>"Skupni fond"),F,0)), and nothing to refund when the fund's card paid.
+// 'Študenti'!J  =IF(F="","",IF(AND(I="DA",G<>"Skupni fond"),F,0)), and nothing to refund from the card or cash either.
 export function studentPairRefund(row: Pick<StudentRow, "amount" | "paid" | "payer">) {
   if (row.amount === null) return null;
-  return row.paid && !same(row.payer, FUND) && !same(row.payer, FUND_CARD) ? row.amount : 0;
+  return row.paid && !isFundPot(row.payer) ? row.amount : 0;
 }
 
 // 'Najem miz'!N  =IF(B="","",SUM(K,M))
@@ -174,6 +183,10 @@ export function computeOverview(data: LedgerYear, today = "9999-12-31") {
   const refunded = sum(costs, (c) => c.refunded);
   // E7 / E26  =E22+E23-E24-E25
   const fundNow = fundOpening + transfers - fundCosts - refunded;
+  // Not in the spreadsheet: event cash (entered in full) never reaches the fund. Cash costs (students paid on the
+  // spot, fuel …) come off it and the rest is split 50/50 between the pairs.
+  const cashCosts = sum(costs.filter((c) => isCash(c.payer)), (c) => c.amount);
+  const cashToSplit = cash - cashCosts;
   // G7  =E7-SUM('Stroški'!I)
   const fundAfterRefundsTop = fundNow - sum(costs, costRemaining);
 
@@ -209,6 +222,9 @@ export function computeOverview(data: LedgerYear, today = "9999-12-31") {
     profit: revenue - allCosts,
     fundOpening,
     fundCosts,
+    cashCosts,
+    cashToSplit,
+    cashPerPair: cashToSplit / PAIRS.length,
     refunded,
     fundNow,
     fundAfterRefundsTop,

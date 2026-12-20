@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Donut, HBars, PALETTE, plural } from "@/app/admin/_components/charts";
 import { FormDialog, type FieldSpec } from "@/app/admin/_components/form-dialog";
 import { Panel } from "@/app/admin/_components/panel";
-import { formatEur, formatHours, formatPlain, FUND, FUND_CARD, payerPair, studentPairRefund } from "@/lib/ledger/compute";
+import { formatEur, formatHours, formatPlain, FUND, FUND_CARD, FUND_CASH, payerPair, studentPairRefund } from "@/lib/ledger/compute";
 import type { LedgerLists } from "@/lib/ledger/lists";
 import type { EventRow, StudentRow, TableRentalRow } from "@/lib/ledger/schema";
 import { formatDate } from "./format";
@@ -47,10 +47,10 @@ export function StudentsWorkspace({
   const missingReports = rows.filter((r) => loggedOn(r) && r.workedHours === null && r.km === null).length;
   const totalKm = rows.reduce((s, r) => s + (r.km ?? 0), 0);
   const eventOptions = targets.map((t) => ({ value: t.link, label: t.code }));
-  // The fund pays a student in cash (stored as plain "Skupni fond", as before) or with its card.
+  // The fund pays a student in cash from the event or with its card.
   const payerOptions = lists.payers.flatMap((payer): { value: string; label: string }[] =>
     payer.toLowerCase() === FUND.toLowerCase()
-      ? [{ value: FUND, label: `${FUND} (gotovina)` }, { value: FUND_CARD, label: FUND_CARD }]
+      ? [{ value: FUND_CASH, label: FUND_CASH }, { value: FUND_CARD, label: FUND_CARD }]
       : [{ value: payer, label: payer }],
   );
 
@@ -112,10 +112,10 @@ export function StudentsWorkspace({
       type: "select",
       options: payerOptions,
       width: 190,
-      hint: "Skupni fond (gotovina) se od fonda ne odšteje; Skupni fond (kartica) se zapiše v Stroške in zmanjša fond",
+      hint: "Vsako plačilo gre v Stroške. Skupni fond (gotovina) se odšteje od gotovine za delitev, Skupni fond (kartica) od fonda",
     },
     { key: "pair", label: "Par plačnika", type: "computed", width: 140, value: (row) => payerPair(row.payer) },
-    { key: "paid", label: "Plačano?", type: "bool", width: 96, hint: "DA z zneskom samodejno zapiše plačilo v Stroške (razen če je plačano z gotovino iz Skupnega fonda)" },
+    { key: "paid", label: "Plačano?", type: "bool", width: 96, hint: "DA z zneskom samodejno zapiše plačilo v Stroške" },
     { key: "refund", label: "Povračilo paru €", type: "computed", numeric: true, strong: true, width: 140, value: studentPairRefund },
     { key: "note", label: "Opomba", type: "text", width: 260 },
   ];
@@ -136,7 +136,7 @@ export function StudentsWorkspace({
     { key: "student", label: "Študent", kind: "select", options: lists.students, required: true },
     { key: "amount", label: "Znesek €", kind: "money", placeholder: "0,00" },
     { key: "paid", label: "Plačano?", kind: "seg", options: ["NE", "DA"] },
-    { key: "payer", label: "Plačal", kind: "select", options: payerOptions, wide: true, initial: FUND },
+    { key: "payer", label: "Plačal", kind: "select", options: payerOptions, wide: true, initial: FUND_CASH },
     { key: "note", label: "Opomba", kind: "area", wide: true },
   ];
 
@@ -224,14 +224,15 @@ export function StudentsWorkspace({
 
       <SheetHint title="Plačila študentom in Stroški">
         <p className="m-0">
-          Ko je študent plačan (<b>Plačano? = DA</b> z zneskom) iz <b>osebnih sredstev</b>, se plačilo samodejno zapiše v Stroške, zato ga tam
-          ne vpisuj še enkrat.
+          Ko je študent plačan (<b>Plačano? = DA</b> z zneskom), se plačilo samodejno zapiše v Stroške, zato ga tam ne vpisuj še enkrat. Tako
+          je vsak študent strošek in dobiček je pravilen.
         </p>
         <p className="m-0">
-          <b>Skupni fond (kartica)</b>: plačilo se zapiše v Stroške kot strošek Skupnega fonda in fond se zmanjša; paru se nič ne povrne.
+          <b>Skupni fond (kartica)</b>: plačano s kartico fonda. V Stroških je strošek Skupnega fonda in fond se zmanjša; paru se nič ne povrne.
         </p>
         <p className="m-0">
-          <b>Skupni fond (gotovina)</b>: plačilo se v Stroške ne zapiše, ker gotovina ni del fonda in se od njega ne sme odšteti.
+          <b>Skupni fond (gotovina)</b>: plačano na mestu z gotovino z dogodka. V Stroških je strošek gotovine: zmanjša gotovino za delitev
+          50/50, fonda na TRR pa ne. Pri dogodku vpiši celotno gotovino, ki jo je dal naročnik, pred izplačilom.
         </p>
         <p className="m-0">Ure in km vpiše študent sam v Mojem razporedu po dogodku; do takrat štejejo ure dogodka.</p>
       </SheetHint>

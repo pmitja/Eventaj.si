@@ -11,7 +11,7 @@ export const inquiryStatuses = ["new", "confirmed", "declined"] as const;
 export type InquiryStatus = (typeof inquiryStatuses)[number];
 
 // "manual" marks inquiries we typed in ourselves (e.g. from an e-mail), not sent through the form.
-export type StoredFormData = Omit<FormField, "date"> & { date: string; source?: "manual" };
+export type StoredFormData = Omit<FormField, "date"> & { date: string; source?: "manual"; selectedOfferId?: number };
 
 export type Inquiry = {
   id: number;
@@ -67,8 +67,19 @@ function toInquiry(row: InquiryRow): Inquiry {
   };
 }
 
-export async function saveInquiry(formData: unknown, totalPrice: unknown) {
+export async function saveInquiry(formData: unknown, totalPrice: unknown, queueOffer = false) {
   const price = typeof totalPrice === "number" && Number.isFinite(totalPrice) ? totalPrice : null;
+  const date = queueOffer ? toDateKey((formData as StoredFormData).date) : null;
+  if (date) {
+    const [saved] = await sql()`
+      WITH saved AS (
+        INSERT INTO inquiries(form_data,total_price) VALUES (${JSON.stringify(formData)}::jsonb,${price})
+        RETURNING id
+      )
+      INSERT INTO conversations(inquiry_id,state,automation_date) SELECT id,'queued',${date} FROM saved RETURNING inquiry_id
+    ` as {inquiry_id:number}[];
+    return saved.inquiry_id;
+  }
   const rows = (await sql()`
     INSERT INTO inquiries (form_data, total_price)
     VALUES (${JSON.stringify(formData)}::jsonb, ${price})
@@ -99,7 +110,10 @@ export async function listInquiries(): Promise<InquiryWithOffers[]> {
   const rows = (await sql()`
     SELECT i.*, COALESCE(
       json_agg(
-        json_build_object('id', o.id, 'number', o.number, 'createdAt', o.created_at, 'total', o.total, 'sentAt', o.sent_at, 'service', o.options->>'service')
+        json_build_object('id', o.id, 'number', o.number, 'createdAt', o.created_at, 'total',
+          CASE WHEN i.form_data->>'selectedOfferId'=o.id::text AND i.form_data->>'hours'=o.options->>'compareHours'
+            THEN (o.options->'variants'->1->>'total')::numeric ELSE o.total END,
+          'sentAt', o.sent_at, 'service', o.options->>'service')
         ORDER BY o.created_at DESC
       ) FILTER (WHERE o.id IS NOT NULL),
       '[]'
@@ -129,8 +143,10 @@ export async function listInquiries(): Promise<InquiryWithOffers[]> {
 }
 
 export async function setInquiryStatus(id: number, status: InquiryStatus) {
-  const rows = (await sql()`UPDATE inquiries SET status = ${status} WHERE id = ${id} RETURNING id`) as { id: number }[];
-  if (!rows[0]) throw new Error("Povpraševanje ne obstaja");
+  const rows = (await sql()`UPDATE inquiries SET status = ${status} WHERE id = ${id}
+    AND status IS DISTINCT FROM ${status} RETURNING id`) as { id: number }[];
+  if (!rows[0] && !(await getInquiry(id))) throw new Error("Povpraševanje ne obstaja");
+  return !!rows[0];
 }
 
 export async function setInquiryCrew(id: number, crew: string | null, students: string[]) {
@@ -236,7 +252,7 @@ export async function listConfirmedEvents(): Promise<CalendarEvent[]> {
       // Hours typed in Dogodki win over what the customer picked.
       hours: row.ledger_hours !== null ? String(row.ledger_hours).replace(".", ",") : details?.hours || row.form_data.hours,
       type: row.form_data.type,
-      startTime: row.ledger_start_time?.trim() || details?.startTime || null,
+      startTime: row.ledger_start_time?.trim() || details?.startTime || row.form_data.startTime || null,
       crew: row.crew,
       crewStudents: row.crew_students,
       note: row.note,

@@ -169,6 +169,7 @@ export function useInquiryForm(
             phone: data.phone,
             location: data.location,
             date: data.date,
+            startTime: serviceType !== "equipment" ? data.startTime || undefined : undefined,
             message,
             eventType: data.eventType,
             qrGallery,

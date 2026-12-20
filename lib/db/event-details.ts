@@ -67,10 +67,6 @@ export async function ensureLedgerEventDetailsRequest(eventId: number) {
   return ensureEventDetailsRequest(rows[0].inquiry_id !== null ? { inquiryId: rows[0].inquiry_id } : { eventId });
 }
 
-export async function markEventDetailsEmailed(inquiryId: number) {
-  await sql()`UPDATE event_details SET emailed_at = now() WHERE inquiry_id = ${inquiryId}`;
-}
-
 // What the form page needs about the event itself, from the inquiry or from the Dogodki row.
 export type EventDetailsPage = EventDetailsRequest & { owner: EventDetailsOwner; client: string | null; date: string | null; combo: boolean };
 

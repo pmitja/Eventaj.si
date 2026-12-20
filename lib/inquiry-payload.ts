@@ -14,6 +14,7 @@ export const inquiryFormSchema = z.object({
   date: text(40).refine((value) => !Number.isNaN(Date.parse(value))),
   location: optional(300),
   hours: optional(40),
+  startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
   message: optional(4000),
   type: z.enum(["360", "basic", "both", "equipment", "photographer"]),
   eventType: optional(200),

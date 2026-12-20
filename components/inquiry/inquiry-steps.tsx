@@ -320,6 +320,11 @@ export function InquiryStepDetails({ data, update }: StepProps) {
           required
         />
       </Field>
+      {!data.equipmentSelections.length && (
+        <Field label="Ura začetka najema (neobvezno)">
+          <input type="time" value={data.startTime} onChange={(event) => update("startTime", event.target.value)} className="eventaj-input" />
+        </Field>
+      )}
       <Field label="Kraj dogodka">
         <input
           type="text"

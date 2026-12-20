@@ -164,6 +164,12 @@ export function EventDialog({ entry, today, absences, form, students: studentOpt
         )}
 
         <Link
+          href={`/admin/racuni?vir=${entry.kind === "planned" ? "p" + entry.event.id : entry.event.inquiryId ? "p" + entry.event.inquiryId : (entry.kind === "rental" ? "t" : "d") + entry.event.id}`}
+          className="mr-3 mt-6 inline-flex items-center gap-1.5 rounded-full bg-adm-ink px-4 py-2 text-sm text-adm-card hover:opacity-85"
+        >
+          Račun <ArrowUpRight className="size-4" />
+        </Link>
+        <Link
           href={entry.href}
           className="mt-6 inline-flex items-center gap-1.5 rounded-full border border-adm-soft px-4 py-2 text-sm transition-colors hover:border-adm-ink"
         >

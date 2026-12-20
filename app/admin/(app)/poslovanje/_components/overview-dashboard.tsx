@@ -125,6 +125,7 @@ export function OverviewDashboard({ ledger, services, equipment, today, showUnpa
       </Row>
 
       <Row>
+        <CashPanel o={o} className="flex-[1_1_360px]" />
         <Panel title="Poravnava po parih" className="flex-[1_1_480px] gap-0">
           {o.pairs.map((p, i) => (
             <div key={p.pair} className={cn("flex flex-col gap-2.5 border-t border-adm-rule py-4", i === 0 && "mt-[18px]")}>
@@ -464,6 +465,32 @@ function Attendance({ o }: { o: Overview }) {
   );
 }
 
+// Event cash (entered in full) is not in the fund: students paid on the spot and other cash costs come off it, the rest is split 50/50.
+function CashPanel({ o, className }: { o: Overview; className?: string }) {
+  const lines: [string, string, boolean?][] = [
+    ["Gotovina z dogodkov", formatEur(o.cash)],
+    ["− Plačano iz gotovine", formatEur(o.cashCosts)],
+    ["Razdeljeno med para", formatEur(o.cashToSplit), true],
+    ...o.pairs.map((p): [string, string] => [`${p.pair} (50 %)`, formatEur(o.cashPerPair)]),
+  ];
+  return (
+    <Panel title="Gotovina" note="Ni del fonda, po dogodku se razdeli 50/50" className={cn("gap-0", className)}>
+      <div className="mt-[18px] flex flex-col">
+        {lines.map(([label, value, strong]) => (
+          <div key={label} className={cn("flex items-center justify-between gap-3 border-t border-adm-rule py-2 text-sm tabular", strong && "font-semibold")}>
+            <span>{label}</span>
+            <span className="text-right">{value}</span>
+          </div>
+        ))}
+      </div>
+      <p className="m-0 mt-2 text-xs leading-relaxed text-adm-muted [text-wrap:pretty]">
+        Pri dogodku se vpiše celotna gotovina, ki jo je dal naročnik. Plačano iz gotovine so vnosi v Stroških s plačnikom Skupni fond
+        (gotovina): študenti, plačani na dogodku, gorivo in podobno.
+      </p>
+    </Panel>
+  );
+}
+
 function HowToRead() {
   const [open, setOpen] = useState(false);
   return (
@@ -479,8 +506,8 @@ function HowToRead() {
           <strong>Poslovanje</strong>
           <ul className="m-0 list-disc pl-5">
             <li>Prihodki skupaj vključujejo dogodke in najeme miz.</li>
-            <li>Nakazila iz obeh evidenc gredo v skupni fond; gotovina se razdeli takoj.</li>
-            <li>Stroški ostajajo vodeni na listu Stroški.</li>
+            <li>Nakazila iz obeh evidenc gredo v skupni fond. Gotovina ne gre v fond: vpiše se celoten znesek od naročnika, iz nje se plačajo študenti na dogodku, ostanek se razdeli 50/50 med para.</li>
+            <li>Vsi stroški so na listu Stroški, tudi študenti, plačani z gotovino ali s kartico fonda. Prihodki minus stroški je zato pravi dobiček.</li>
           </ul>
           <strong>Skupni fond</strong>
           <ul className="m-0 list-disc pl-5">

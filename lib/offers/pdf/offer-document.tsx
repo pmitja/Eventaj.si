@@ -6,7 +6,7 @@ import { formatEur } from "../pricing";
 import { isBoothService, photographerOffer, services, tableRental } from "../services";
 import { Bullets, MetaCell, Party, PriceNote, PriceTable, Section } from "./offer-parts";
 import { RichText } from "./rich-text";
-import { logoPath, styles } from "./styles";
+import { logo, styles } from "./styles";
 
 export function OfferDocument({ offer }: { offer: Offer }) {
   const { content, variants, options } = offer;
@@ -46,7 +46,7 @@ export function OfferDocument({ offer }: { offer: Offer }) {
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image has no alt */}
-          <Image src={logoPath} style={styles.logo} />
+          <Image src={logo} style={styles.logo} />
           <View style={styles.headerRight}>
             <Text style={styles.title}>PONUDBA</Text>
             <Text style={styles.subtitle}>{subtitle}</Text>

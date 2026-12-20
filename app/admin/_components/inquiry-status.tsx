@@ -28,6 +28,8 @@ export function InquiryStatusControl({ id, status, note }: { id: number; status:
       if (!result.ok) toast.error(result.error);
       else {
         toast.success(`Povpraševanje #${id} je zdaj med »${moved[value]}«`);
+        if (result.value === "sent") toast.success("Obrazec za ozadje in okvir je poslan.");
+        if (result.value === "failed") toast.warning("Rezervacija je potrjena. Preveri dostavo obrazca in ga po potrebi pošlji ročno.");
         if (value === "confirmed") setAskNote(true);
       }
     });

@@ -13,8 +13,9 @@ import {
 export type { OfferService, PackageHours, PhotographerPackageKey } from "./services";
 
 export const defaultPricePerKm = 0.4;
-/** Booths: transport is free up to this many km (one way from Lenart); beyond it the whole distance is charged. */
+/** Photography retains its own threshold. Booths only charge the excess one-way distance. */
 export const freeTransportKm = 20;
+export const boothIncludedKm = 20;
 export const qrGalleryPromoPrice = 25;
 
 export type CustomItem = { description: string; amount: number };
@@ -106,6 +107,16 @@ function eventDays(options: PricingOptions) {
 function transportItem(options: PricingOptions, labels: ItemLabels, days = 1): OfferItem {
   if (options.locationUnknown || options.distanceKm === null) {
     return { key: "transport", description: "Prevoz – lokacija dogodka ni znana, zato prevoz ni zaračunan", amount: null, note: "ni zaračunano" };
+  }
+  if (options.service !== "tables" && options.service !== "photographer") {
+    const km = Math.max(0, options.distanceKm - boothIncludedKm);
+    const route = `Prevoz iz Lenarta do kraja dogodka${labels.place ? " (" + labels.place + ")" : ""}, ${options.distanceKm} km v eno smer`;
+    if (!km) return { key: "transport", description: `${route}, prvih ${boothIncludedKm} km vključenih`, amount: null, note: "brezplačno" };
+    return {
+      key: "transport",
+      description: `${route}, po odbitku ${boothIncludedKm} km: ${days > 1 ? days + " × " : ""}${km} km × ${eur(options.pricePerKm)}/km`,
+      amount: round(days * km * options.pricePerKm),
+    };
   }
   const trip = round(options.distanceKm * options.pricePerKm);
   const route = `Prevoz (Lenart – ${labels.place?.trim() || "lokacija"} – Lenart)`;

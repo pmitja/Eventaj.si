@@ -1,5 +1,5 @@
 import { company, defaultPaymentTerms } from "./company";
-import { formatEur, freeTransportKm, type OfferItem, type OfferVariant } from "./pricing";
+import { boothIncludedKm, formatEur, freeTransportKm, type OfferItem, type OfferVariant } from "./pricing";
 import { photographerOffer, services, servicesForDate, tableRental, type BoothService, type OfferService } from "./services";
 
 const serviceText = {
@@ -223,7 +223,7 @@ v vljudnem poslovnem jeziku in z vikanjem. Ponudnik NI zavezanec za DDV (normira
 ${cenik}
 - Podaljšanje: ${formatEur(service.extraHourPrice)} na dodatno uro
 ${text.cenik}
-- Prevoz: Lenart – lokacija – Lenart; do ${freeTransportKm} km iz Lenarta je brezplačen (znesek je že v POSTAVKAH)
+- Prevoz iz Lenarta: v eno smer, zaračunamo samo kilometre nad ${boothIncludedKm} km (znesek je že v POSTAVKAH).
 
 # KAKO DELUJE SISTEM
 Tabelo cen, seštevek, DDV opombo, številko, datum in veljavnost ponudbe ter podatke ponudnika na PDF doda sistem.

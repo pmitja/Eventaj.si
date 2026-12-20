@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Donut, HBars, PALETTE } from "@/app/admin/_components/charts";
 import { FormDialog, type FieldSpec } from "@/app/admin/_components/form-dialog";
 import { Panel } from "@/app/admin/_components/panel";
-import { costRemaining, costSource, formatEur, FUND, PAIRS, payerPair } from "@/lib/ledger/compute";
+import { costRemaining, costSource, formatEur, FUND, FUND_CASH, isCash, isFundPot, PAIRS, payerPair } from "@/lib/ledger/compute";
 import type { LedgerLists } from "@/lib/ledger/lists";
 import type { CostRow } from "@/lib/ledger/schema";
 import { FilterChips, LedgerGrid, type GridColumn, type GridRow } from "./ledger-grid";
@@ -15,9 +15,12 @@ import { ChartRow, parseAmount, SheetHint, useLedgerRows, WorkspaceHeader } from
 type Row = CostRow & GridRow;
 
 const isFund = (payer: string | null) => (payer ?? "").toLowerCase() === FUND.toLowerCase();
+// Skupni fond in the list stands for both of its pots in Stroški: the fund (TRR) and cash from events.
+const costPayers = (payers: string[]) => payers.flatMap((payer) => (isFund(payer) ? [FUND, FUND_CASH] : [payer]));
 
 export function CostsWorkspace({ year, rows: initial, lists }: { year: number; rows: CostRow[]; lists: LedgerLists }) {
   const { rows, setRows, highlight, adding, setAdding, create } = useLedgerRows("costs", year, initial as Row[]);
+  const payerOptions = costPayers(lists.payers);
   const [filter, setFilter] = useState("Vse");
   const [query, setQuery] = useState("");
   const [onlyRefunds, setOnlyRefunds] = useState(false);
@@ -36,7 +39,8 @@ export function CostsWorkspace({ year, rows: initial, lists }: { year: number; r
 
   const total = rows.reduce((s, c) => s + (c.amount ?? 0), 0);
   const fromFund = rows.filter((c) => isFund(c.payer)).reduce((s, c) => s + (c.amount ?? 0), 0);
-  const personal = rows.filter((c) => c.payer && !isFund(c.payer)).reduce((s, c) => s + (c.amount ?? 0), 0);
+  const fromCash = rows.filter((c) => isCash(c.payer)).reduce((s, c) => s + (c.amount ?? 0), 0);
+  const personal = rows.filter((c) => c.payer && !isFundPot(c.payer)).reduce((s, c) => s + (c.amount ?? 0), 0);
 
   const byCategory = new Map<string, number>();
   for (const c of rows) {
@@ -49,7 +53,7 @@ export function CostsWorkspace({ year, rows: initial, lists }: { year: number; r
     ...(rest > 0 ? [{ label: "Ostalo", value: rest, color: PALETTE[6], display: formatEur(rest) }] : []),
   ];
 
-  const payers = lists.payers
+  const payers = payerOptions
     .map((payer, i) => ({ payer, value: rows.filter((c) => (c.payer ?? "").toLowerCase() === payer.toLowerCase()).reduce((s, c) => s + (c.amount ?? 0), 0), color: PALETTE[i % PALETTE.length] }))
     .filter((p) => p.value > 0 || isFund(p.payer));
 
@@ -58,8 +62,8 @@ export function CostsWorkspace({ year, rows: initial, lists }: { year: number; r
     { key: "category", label: "Kategorija", type: "select", options: lists.costCategories, width: 220 },
     { key: "description", label: "Opis", type: "text", width: 290 },
     { key: "amount", label: "Znesek €", type: "money", width: 110 },
-    { key: "payer", label: "Plačal", type: "select", options: lists.payers, width: 140 },
-    { key: "source", label: "Vir sredstev", type: "computed", width: 160, value: costSource, tone: (row) => (isFund(row.payer) ? "n" : "no") },
+    { key: "payer", label: "Plačal", type: "select", options: payerOptions, width: 190 },
+    { key: "source", label: "Vir sredstev", type: "computed", width: 160, value: costSource, tone: (row) => (isFundPot(row.payer) ? "n" : "no") },
     { key: "pair", label: "Par", type: "computed", width: 140, value: (row) => payerPair(row.payer) },
     { key: "refunded", label: "Povrnjeno €", type: "money", width: 112 },
     { key: "remaining", label: "Še za povračilo €", type: "computed", numeric: true, strong: true, width: 150, value: costRemaining },
@@ -70,7 +74,7 @@ export function CostsWorkspace({ year, rows: initial, lists }: { year: number; r
     { key: "amount", label: "Znesek €", kind: "money", required: true, placeholder: "0,00" },
     { key: "category", label: "Kategorija", kind: "select", options: lists.costCategories, required: true, wide: true, placeholder: "Izberi kategorijo" },
     { key: "description", label: "Opis", kind: "text", required: true, wide: true, placeholder: "Npr. Canva, papir, prispevki" },
-    { key: "payer", label: "Plačal", kind: "seg", options: lists.payers, wide: true },
+    { key: "payer", label: "Plačal", kind: "seg", options: payerOptions, wide: true },
   ];
 
   return (
@@ -108,6 +112,7 @@ export function CostsWorkspace({ year, rows: initial, lists }: { year: number; r
           items={[
             { label: "Vsi stroški", value: total, format: "eur" },
             { label: "Iz skupnega fonda", value: fromFund, format: "eur" },
+            { label: "Iz gotovine", value: fromCash, format: "eur" },
             { label: "Osebno plačano", value: personal, format: "eur" },
             { label: "Vnosi", value: rows.length, format: "int" },
           ]}
@@ -125,6 +130,10 @@ export function CostsWorkspace({ year, rows: initial, lists }: { year: number; r
       <SheetHint title="Logika stroškov">
         <p className="m-0">Par 1: Maja + Jan. Par 2: Julija + Mitja.</p>
         <p className="m-0">Stroški iz skupnega fonda so normalni poslovni stroški, vendar ne ustvarjajo povračila paru.</p>
+        <p className="m-0">
+          Skupni fond (gotovina) je plačano z gotovino z dogodka (študent na mestu, gorivo …). Je strošek, a ne zmanjša fonda na TRR, ampak
+          gotovino, ki si jo para razdelita 50/50. Pri dogodku zato vedno vpiši celotno gotovino, ki jo je dal naročnik.
+        </p>
         <p className="m-0">Če kdo od štirih osebno plača strošek ali študenta, se to pripiše njegovemu paru. Ko se znesek vrne, ga vpiši v Povrnjeno €.</p>
         <p className="m-0">»Še za povračilo« se izračuna samo, če je izpolnjen Opis.</p>
       </SheetHint>
@@ -136,9 +145,9 @@ export function CostsWorkspace({ year, rows: initial, lists }: { year: number; r
         title="Dodaj strošek"
         fields={fields}
         summary={(v) => {
-          const own = Boolean(v.payer) && !isFund(v.payer);
+          const own = Boolean(v.payer) && !isFundPot(v.payer);
           return [
-            ["Vir sredstev", own ? "Osebna sredstva" : FUND],
+            ["Vir sredstev", costSource({ payer: v.payer || null }) ?? FUND],
             ["Par", payerPair(v.payer) ?? "—"],
             ["Še za povračilo", formatEur(own ? parseAmount(v.amount) : 0)],
           ];

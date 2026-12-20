@@ -247,6 +247,7 @@ export function OfferFormFields({ options, update, prefill }: Props & { prefill?
     <>
       <div className="rounded-xl border border-adm-accent/40 bg-adm-card p-4">
         <p className="text-sm font-medium">Koliko km je do kraja dogodka (v eno smer, iz Lenarta)?</p>
+        {isBoothService(options.service) && <p className="text-xs text-adm-muted">Vnesi celotno razdaljo. Prvih 20 km se odšteje samodejno.</p>}
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <Field label="Razdalja (km)">
             <input

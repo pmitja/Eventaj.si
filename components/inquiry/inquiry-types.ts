@@ -14,6 +14,7 @@ export type InquiryData = {
   albumColor: AlbumColor;
   eventType: string;
   date: string;
+  startTime: string;
   location: string;
   name: string;
   email: string;
@@ -35,6 +36,7 @@ export const initialInquiryData: InquiryData = {
   albumColor: "",
   eventType: "",
   date: "",
+  startTime: "",
   location: "",
   name: "",
   email: "",

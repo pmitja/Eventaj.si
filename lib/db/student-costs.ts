@@ -1,4 +1,4 @@
-import { FUND, FUND_CARD } from "@/lib/ledger/compute";
+import { FUND, FUND_CARD, FUND_CASH } from "@/lib/ledger/compute";
 import { getSlovenianDateString } from "@/lib/slovenian-date";
 import { sql } from "./index";
 
@@ -19,17 +19,20 @@ type Student = {
 export type StudentPayState = { paid: boolean; amount: number | null; payer: string | null };
 
 const same = (payer: string | null, name: string) => (payer ?? "").trim().toLowerCase() === name.toLowerCase();
-// A cash payment from Skupni fond is not a cost: it never goes to Stroški, so the fund is not lowered.
-const payable = (row: StudentPayState) => row.paid && row.amount !== null && !same(row.payer, FUND);
-// Paid with the fund's card: in Stroški it is a Skupni fond cost, so the fund goes down and no pair is refunded.
-const costPayer = (payer: string | null) => (same(payer, FUND_CARD) ? FUND : payer);
+// Every paid student is a cost, however it was paid, so profit is revenue minus all of them. The event's Gotovina
+// is the full amount the client paid in cash, before students and fuel were paid out of it.
+const payable = (row: StudentPayState) => row.paid && row.amount !== null;
+// The card is the fund's (TRR): in Stroški a Skupni fond cost, so the fund goes down. Cash from the event stays
+// Skupni fond (gotovina): it comes off the cash that is split, not off the fund. In Študenti a plain
+// "Skupni fond" is the old spelling of cash. No pair is refunded for any of the three.
+const costPayer = (payer: string | null) => (same(payer, FUND_CARD) ? FUND : same(payer, FUND) ? FUND_CASH : payer);
 
 export async function studentPayState(id: number): Promise<StudentPayState | null> {
   const rows = (await sql()`SELECT paid, amount::float8 AS amount, payer FROM ledger_students WHERE id = ${id}`) as StudentPayState[];
   return rows[0] ?? null;
 }
 
-// Paying a student (Plačano? = DA with an amount, paid personally) books the payment in Stroški. The linked cost then
+// Paying a student (Plačano? = DA with an amount) books the payment in Stroški. The linked cost then
 // follows the student row: amount, payer and description update, and it goes away when the
 // payment is undone. Rows that were already paid before this existed have their costs entered by
 // hand, so only a change into "paid" creates one.

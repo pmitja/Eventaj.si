@@ -22,13 +22,15 @@ type Props = {
   children: ReactNode;
 };
 
-type Location = { section: "inquiries" | "calendar" | "ledger" | "settings" | "profile" | "log"; year: number | null; tab: string };
+type Location = { section: "inquiries" | "conversations" | "calendar" | "invoices" | "ledger" | "settings" | "profile" | "log"; year: number | null; tab: string };
 
 function locate(pathname: string): Location {
   const parts = pathname.split("/").filter(Boolean); // ["admin", "poslovanje", "2026", "dogodki"]
   if (parts[1] === "profil") return { section: "profile", year: null, tab: "" };
   if (parts[1] === "dnevnik") return { section: "log", year: null, tab: "" };
+  if (parts[1] === "pogovori") return { section: "conversations", year: null, tab: "" };
   if (parts[1] === "koledar") return { section: "calendar", year: null, tab: "" };
+  if (parts[1] === "racuni") return { section: "invoices", year: null, tab: "" };
   if (parts[1] === "poslovanje") {
     if (parts[2] === "nastavitve") return { section: "settings", year: null, tab: "" };
     const year = Number(parts[2]);
@@ -75,7 +77,10 @@ export function AdminShell({ user, inquiryCount, years, counts, children }: Prop
         </SheetContent>
       </Sheet>
 
-      <div className="mx-auto box-border flex w-full min-w-0 max-w-[1560px] flex-col gap-7 px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-9">
+      <div className={cn(
+        "mx-auto box-border flex w-full min-w-0 max-w-[1560px] flex-col gap-7 px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-9",
+        pathname === "/admin/pogovori" && "max-w-none px-2 pb-4 pt-4 sm:px-4 sm:pb-6 lg:px-5 lg:pt-7",
+      )}>
         {children}
       </div>
     </div>
@@ -112,7 +117,9 @@ function SidebarNav({ user, inquiryCount, years, counts, pathname }: Omit<Props,
             <span className="rounded-full bg-adm-accent px-2 py-0.5 text-[11px] font-semibold tabular text-adm-card">{inquiryCount}</span>
           )}
         </NavItem>
+        <NavItem href="/admin/pogovori" active={here.section === "conversations"} label="Pogovori" />
         <NavItem href="/admin/koledar" active={activeKey === "calendar"} label="Koledar" />
+        <NavItem href="/admin/racuni" active={here.section === "invoices"} label="Računi" />
       </div>
 
       <div className="flex flex-col gap-0.5">

@@ -1,12 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { Resend } from "resend";
-import EventDetailsRequestEmail from "@/emails/event-details-request";
+import { onBookingConfirmed, sendEventForm } from "@/lib/conversations/event-details";
 import { requireAdminAction } from "@/lib/admin-auth";
 import { audit, change, inquiryLabel, inquirySnapshot } from "@/lib/audit";
 import { sql } from "@/lib/db";
-import { ensureEventDetailsRequest, markEventDetailsEmailed } from "@/lib/db/event-details";
+import { ensureEventDetailsRequest } from "@/lib/db/event-details";
 import { deleteInquiry, getInquiry, inquiryStatuses, saveInquiry, setInquiryBackgroundReady, setInquiryCrew, setInquiryNote, setInquiryStatus, setInquiryStudentsNeeded, type InquiryStatus, type InquiryWithOffers, type StoredFormData } from "@/lib/db/inquiries";
 import { getLists } from "@/lib/db/ledger";
 import { dropInquiryFromLedger, syncInquiryNoteToLedger, syncInquiryToLedger } from "@/lib/db/ledger-sync";
@@ -15,7 +14,6 @@ import { standingTable } from "@/content/eventaj/equipment";
 import { PHOTOGRAPHER_FULL_DAY } from "@/content/eventaj/photographer";
 import { NO_DELIVERY, splitPeople } from "@/lib/ledger/lists";
 import { serviceForInquiry, tableRental } from "@/lib/offers/services";
-import { formatSlovenianDate } from "@/lib/slovenian-date";
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -164,7 +162,7 @@ export async function changeInquiryStatus(id: number, status: InquiryStatus) {
   const result = await attempt(async () => {
     if (!inquiryStatuses.includes(status)) throw new Error("Neznan status");
     const before = await getInquiry(id);
-    await setInquiryStatus(id, status);
+    const changed = await setInquiryStatus(id, status);
     await syncInquiryToLedger(id);
     await audit({
       action: "update",
@@ -174,6 +172,7 @@ export async function changeInquiryStatus(id: number, status: InquiryStatus) {
       summary: `Status povpraševanja ${before ? inquiryLabel(before) : `#${id}`}`,
       details: { changes: change("Status", before ? STATUS_LABELS[before.status] : null, STATUS_LABELS[status]) },
     });
+    return changed && status === "confirmed" ? await onBookingConfirmed(id) : "skipped" as const;
   });
   // Dogodki, Študenti, the calendar and the sidebar counts all change with it.
   if (result.ok) revalidatePath("/admin", "layout");
@@ -267,36 +266,13 @@ export async function createEventDetailsLink(id: number) {
   return result;
 }
 
-export async function sendEventDetailsForm(id: number) {
+export async function sendEventDetailsForm(id: number, resend = false) {
   await requireAdminAction();
   const result = await attempt(async () => {
-    const inquiry = await confirmedInquiry(id);
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
-    if (!baseUrl) throw new Error("NEXT_PUBLIC_BASE_URL ni nastavljen");
-
-    const token = await ensureEventDetailsRequest({ inquiryId: id });
-    const data = inquiry.formData;
-    const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
-      from: "Eventaj.si <info@eventaj.si>",
-      to: data.email,
-      subject: "Podatki za vaš dogodek – Eventaj.si",
-      react: EventDetailsRequestEmail({
-        name: data.name?.split(" ")[0] ?? "",
-        date: data.date ? formatSlovenianDate(data.date) : "",
-        url: `${baseUrl.replace(/\/$/, "")}/podatki/${token}`,
-        combo: data.type === "both",
-      }),
-    });
-    if (error) throw new Error(`E-pošta ni bila poslana: ${error.message}`);
-    await markEventDetailsEmailed(id);
-    await audit({
-      action: "send",
-      area: "inquiries",
-      entity: "inquiry",
-      entityId: id,
-      summary: `Obrazec za dogodek poslan stranki ${inquiryLabel(inquiry)}`,
-    });
+    await confirmedInquiry(id);
+    const delivery = await sendEventForm(id, resend ? "resend" : "manual");
+    if (delivery !== "sent") throw new Error("Preveri stanje obrazca. Pošiljanje je že v teku ali pa je obrazec že poslan.");
   });
-  if (result.ok) revalidatePath("/admin");
+  if (result.ok) revalidatePath("/admin", "layout");
   return result;
 }

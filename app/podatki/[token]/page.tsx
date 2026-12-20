@@ -84,8 +84,7 @@ export default async function EventDetailsPage({
                 Podatki za vaš <em>dogodek</em>
               </h1>
               <p className="ev-lede mt-6 text-[var(--ev-mist)]">
-                Kmalu se vidimo! Ker se vaš dogodek hitro približuje, vas
-                prosimo za naslednje podatke.
+                Izberite ozadje, opišite svoje želje za okvir in vpišite dogovorjene podatke o dogodku.
               </p>
             </div>
           </div>

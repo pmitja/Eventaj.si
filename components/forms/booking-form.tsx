@@ -490,6 +490,7 @@ export function BookingForm({
 }
 
 export type FormField = {
+  startTime?: string;
   name: string;
   email: string;
   phone: string;

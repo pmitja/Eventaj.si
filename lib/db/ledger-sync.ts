@@ -40,8 +40,11 @@ type Linked = { id: number; year: number; transfer: number | null; cash: number 
 // The offer the customer accepted: the last one sent, else the last one made.
 async function acceptedOffer(inquiryId: number) {
   const offers = (await sql()`
-    SELECT options, content, total::float8 AS total FROM offers WHERE inquiry_id = ${inquiryId}
-    ORDER BY sent_at IS NULL, sent_at DESC, created_at DESC LIMIT 1
+    SELECT o.options, o.content,
+      CASE WHEN i.form_data->>'selectedOfferId'=o.id::text AND i.form_data->>'hours'=o.options->>'compareHours'
+        THEN (o.options->'variants'->1->>'total')::float8 ELSE o.total::float8 END AS total
+    FROM offers o JOIN inquiries i ON i.id=o.inquiry_id WHERE o.inquiry_id = ${inquiryId}
+    ORDER BY o.sent_at IS NULL, o.sent_at DESC, o.created_at DESC LIMIT 1
   `) as { options: OfferOptions; content: { dogodek?: { lokacija?: string } }; total: number }[];
   return offers[0] ?? null;
 }
@@ -80,12 +83,14 @@ export async function syncInquiryToLedger(inquiryId: number, previous: EventDeta
 
   const by = `Povpraševanje #${inquiryId}`;
   const albumName = album(row.form_data, row.details);
-  const hours = Number(row.details?.hours || row.form_data.hours) || null;
+  const packageHours = Number(row.form_data.hours) || null;
+  const extraHours = offer?.options.hours === row.form_data.hours || offer?.options.compareHours === row.form_data.hours ? offer?.options.extraHours ?? 0 : 0;
+  const inquiryHours = packageHours && packageHours + extraHours;
+  const hours = Number(row.details?.hours) || inquiryHours;
   // Hours typed in Dogodki are kept; only a row still holding the inquiry's hours follows the customer.
-  const inquiryHours = Number(row.form_data.hours) || null;
   // Start time and location come from what the customer told us. The exact address from the event-details
   // form replaces the town from the inquiry, but a value someone typed in Dogodki is kept.
-  const startTime = row.details?.startTime || null;
+  const startTime = row.details?.startTime || row.form_data.startTime || null;
   const location = row.details?.location?.trim() || row.form_data.location?.trim() || null;
   const answers = formAnswers(row.details);
   const before = formAnswers(previous);
@@ -98,7 +103,7 @@ export async function syncInquiryToLedger(inquiryId: number, previous: EventDeta
     await sql()`
       UPDATE ledger_events SET year = ${year}, date = ${date}, client = ${fields.client}, contact = COALESCE(contact, ${row.form_data.email || null}),
         hours = CASE WHEN hours IS NULL OR hours = ${inquiryHours} THEN ${hours} ELSE hours END, service = ${service},
-        start_time = CASE WHEN start_time IS NULL OR start_time = ${previous?.startTime || null} THEN COALESCE(${startTime}, start_time) ELSE start_time END,
+        start_time = CASE WHEN start_time IS NULL OR start_time = ${previous?.startTime || row.form_data.startTime || null} THEN COALESCE(${startTime}, start_time) ELSE start_time END,
         location = CASE WHEN location IS NULL OR lower(trim(location)) IN (lower(trim(${row.form_data.location || null})), lower(trim(${previous?.location || null})))
           THEN COALESCE(${location}, location) ELSE location END,
         event_type = CASE WHEN event_type IS NULL OR event_type = ${before.eventType} THEN ${answers.eventType} ELSE event_type END,
@@ -123,7 +128,7 @@ export async function syncInquiryToLedger(inquiryId: number, previous: EventDeta
       startTime,
       location,
       transfer: total,
-      paid: total === null ? "DA" : "NE",
+      paid: "NE",
     });
     eventId = Number(inserted.id);
     await sql()`UPDATE ledger_events SET inquiry_id = ${inquiryId} WHERE id = ${eventId}`;
@@ -229,7 +234,7 @@ async function syncTableRental(inquiryId: number, row: { status: string; form_da
     location,
     tableCount,
     transfer,
-    paid: transfer === null ? "DA" : "NE",
+    paid: "NE",
     deliveredBy,
     notes: row.note,
   });

@@ -179,6 +179,9 @@ export async function insertLedgerRow(
     if (value !== null) for (const [col, v] of assignments(def, value)) values[col] = v;
   }
   if (name === "events" || name === "tables") {
+    // A new row is not paid until someone marks it, so a past event without money waits in "čaka plačilo"
+    // instead of landing in Zaključeni.
+    values.paid ??= false;
     const rows = (await sql().query(`SELECT code FROM ${table} WHERE year = $1`, [year])) as { code: string | null }[];
     values.code ??= nextCode(name === "events" ? "EVT" : "OPR",rows.map((row) => row.code));
   }

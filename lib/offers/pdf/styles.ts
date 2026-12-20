@@ -1,8 +1,9 @@
 import path from "path";
+import { readFileSync } from "node:fs";
 import { Font, StyleSheet } from "@react-pdf/renderer";
 
 const fontDir = path.join(process.cwd(), "lib/offers/fonts");
-export const logoPath = path.join(process.cwd(), "lib/offers/assets/logo.png");
+export const logo = readFileSync(path.join(process.cwd(), "lib/offers/assets/logo.png"));
 
 Font.register({
   family: "Poppins",
