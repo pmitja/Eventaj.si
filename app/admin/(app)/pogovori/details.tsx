@@ -1,5 +1,7 @@
 import { BellRing, CalendarDays, Camera, Check, ChevronRight, Clock3, MapPin, PartyPopper } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { changeKnowledge, knowledge } from "./actions";
+import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { formatEur } from "@/lib/offers/pricing";
 import { cn } from "@/lib/utils";
@@ -7,6 +9,39 @@ import { EmailBody } from "./email-body";
 import { reminderDay, type Lead } from "./model";
 
 export type Panel = "rules" | "event" | "offer" | "reminder" | "decline" | "confirm" | "generate" | "unlock";
+
+function Knowledge() {
+  const [rules, setRules] = useState<Awaited<ReturnType<typeof knowledge>>>();
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    knowledge().then(setRules).catch(() => toast.error("Pravil ni bilo mogoče naložiti."));
+  }, []);
+  async function save(id: number, previous: string, value: string | null) {
+    if (value === null && !window.confirm("Odstranim to pravilo iz baze znanja?")) return;
+    setBusy(true);
+    try {
+      if (!await changeKnowledge(id, previous, value)) toast.error("Pravilo se je medtem spremenilo.");
+      else toast.success(value === null ? "Pravilo odstranjeno." : "Pravilo shranjeno.");
+      setRules(await knowledge());
+    } catch { toast.error("Spremembe ni bilo mogoče shraniti."); }
+    finally { setBusy(false); }
+  }
+  return <details className="rounded-2xl border border-adm-soft p-3">
+    <summary className="cursor-pointer font-semibold">Telegram · baza znanja {rules && " (" + rules.length + ")"}</summary>
+    <p className="mt-2 text-adm-muted">Z gumbom »Zapomni si« v Telegramu shrani splošno pravilo za osnutke. Uporabi se zadnjih 40 pravil. Cene in rezervacije ostanejo v aplikaciji.</p>
+    {rules?.map(({ id, body }) => (
+      <div key={id + body} className="mt-3 space-y-2">
+        <textarea id={"rule-" + id} aria-label={"Pravilo " + id} defaultValue={body} maxLength={400}
+          className="w-full rounded-xl border border-adm-soft bg-adm-card p-2" />
+        <div className="flex gap-2">
+          <button type="button" className={primary} disabled={busy} onClick={() =>
+            save(id, body, (document.getElementById("rule-" + id) as HTMLTextAreaElement).value)}>Shrani</button>
+          <button type="button" className={secondary} disabled={busy} onClick={() => save(id, body, null)}>Odstrani</button>
+        </div>
+      </div>
+    ))}
+  </details>;
+}
 export type Context = {
   lead: Lead;
   before: number;
@@ -161,6 +196,7 @@ export function ConversationPanel(props: Props) {
         {panel === "event" && <Details {...props} />}
         {panel === "rules" && (
           <div className="space-y-4 text-sm leading-6">
+              <Knowledge />
             <p>
               <strong>{enabled ? "Samodejno pošiljanje je vključeno." : "Pošiljanje je v tem okolju izključeno."}</strong> Pri
               novih spletnih povpraševanjih za stojnice AI primerja sporočilo z obrazcem. Jasne dodatke obračunamo po ceniku.

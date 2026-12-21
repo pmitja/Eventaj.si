@@ -28,6 +28,7 @@ await sql`
 await sql`CREATE INDEX IF NOT EXISTS offers_inquiry_id_idx ON offers (inquiry_id)`;
 await sql`ALTER TABLE offers ADD COLUMN IF NOT EXISTS sent_at TIMESTAMPTZ`;
 await import("./conversations.mjs");
+await import("./telegram.mjs");
 await import("./invoices.mjs");
 await sql`ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'new'`;
 // Kdo gre na potrjen dogodek: izvedba (kot "Izvedba dogodka" v Dogodkih) in študenti.

@@ -9,6 +9,22 @@ import { syncMailbox } from "@/lib/conversations/imap";
 import { ensureThread, sendMessage } from "@/lib/conversations/send";
 import { changeInquiryStatus } from "../actions";
 
+export async function knowledge() {
+  await requireAdminAction();
+  return await sql()`SELECT id,body FROM conversation_knowledge ORDER BY id DESC` as { id: number; body: string }[];
+}
+
+export async function changeKnowledge(id: number, previous: string, value: string | null) {
+  await requireAdminAction();
+  z.number().int().positive().parse(id);
+  const db = sql();
+  const changed = value === null
+    ? await db`DELETE FROM conversation_knowledge WHERE id=${id} AND body=${previous} RETURNING id`
+    : await db`UPDATE conversation_knowledge SET body=${z.string().trim().min(1).max(400).parse(value)}
+        WHERE id=${id} AND body=${previous} RETURNING id`;
+  return Array.isArray(changed) && changed.length > 0;
+}
+
 const schema = z.object({
   id: z.number().int().positive(),
   revision: z.number().int().nonnegative(),

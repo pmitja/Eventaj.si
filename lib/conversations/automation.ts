@@ -7,6 +7,7 @@ import { defaultPricePerKm } from "@/lib/offers/pricing";
 import { isBoothService, serviceForInquiry } from "@/lib/offers/services";
 import { checkCalendar, distance } from "./schedule";
 import { mailEnabled } from "./mail";
+import { notifyOwner } from "./telegram";
 import { automationAllowed } from "./rollout";
 import { asksForBookingDetails, bookingDetailsAnswer } from "./booking-details";
 import { sendMessage } from "./send";
@@ -48,11 +49,14 @@ export async function automate(id: number) {
     dialogue: Dialogue | null;
   }[];
   if (!job) return;
-  const review = (
+  const review = async (
     reason: string,
     waitingFor: number | null = null,
-  ) => db`UPDATE conversations SET state='review', waiting_for=${waitingFor}, reason=${reason}, revision=revision+1, updated_at=now()
-    WHERE inquiry_id=${id} AND state='processing' AND revision=${job.revision}`;
+  ) => {
+    const changed = await db`UPDATE conversations SET state='review', waiting_for=${waitingFor}, reason=${reason}, revision=revision+1, updated_at=now()
+      WHERE inquiry_id=${id} AND state='processing' AND revision=${job.revision} RETURNING inquiry_id` as unknown[];
+    if (changed.length) await notifyOwner(id, "review");
+  };
   try {
     const inquiry = await getInquiry(id);
     if (!inquiry || inquiry.status !== "new" || !mailEnabled() || !automationAllowed(inquiry.formData.email, inquiry.createdAt))
@@ -181,9 +185,11 @@ export async function automate(id: number) {
 export async function runDue(inboxChecked: boolean) {
   if (!mailEnabled()) return;
   const db = sql();
-  await db`UPDATE conversations SET state=CASE WHEN state='sending' THEN 'uncertain' ELSE 'review' END,
+  const interrupted = await db`UPDATE conversations SET state=CASE WHEN state='sending' THEN 'uncertain' ELSE 'review' END,
     reason='Obdelava prekinjena. Preveri ponudbo in dostavo v Resend.', revision=revision+1, updated_at=now()
-    WHERE automation_date IS NOT NULL AND state IN ('sending','processing') AND updated_at < now() - interval '10 minutes'`;
+    WHERE automation_date IS NOT NULL AND state IN ('sending','processing') AND updated_at < now() - interval '10 minutes'
+    RETURNING inquiry_id,state` as { inquiry_id: number; state: string }[];
+  for (const row of interrupted) if (row.state === "review") await notifyOwner(row.inquiry_id, "review");
   const jobs =
     (await db`SELECT inquiry_id FROM conversations WHERE automation_date IS NOT NULL AND state='queued' ORDER BY updated_at LIMIT 2`) as {
       inquiry_id: number;

@@ -17,6 +17,7 @@ export type SendRequest = {
   dialogue?: Dialogue;
   offerId?: number;
   text?: string;
+  telegramRecipient?: string;
 };
 
 export async function ensureThread(id: number) {
@@ -28,6 +29,8 @@ export async function sendMessage(input: SendRequest, automatic = false, extraHo
   if (!mailEnabled() || !process.env.RESEND_API_KEY) throw new Error("Pošiljanje v tem okolju ni omogočeno.");
   const db = sql();
   const inquiry = await getInquiry(id);
+  if (input.telegramRecipient && (kind !== "reply" || inquiry?.formData.email !== input.telegramRecipient))
+    throw new Error("Prejemnik se je spremenil.");
   if (automatic && inquiry && !automationAllowed(inquiry.formData.email, inquiry.createdAt))
     throw new Error("Samodejno pošiljanje za to povpraševanje ni omogočeno.");
   if (!inquiry || !z.email().safeParse(inquiry.formData.email).success) throw new Error("Manjka veljaven e-naslov.");
@@ -85,6 +88,8 @@ export async function sendMessage(input: SendRequest, automatic = false, extraHo
     UPDATE conversations c SET state='sending', updated_at=now(), revision=revision+1
     FROM inquiries i WHERE i.id=c.inquiry_id AND c.inquiry_id=${id} AND c.revision=${revision}
       AND c.state NOT IN ('sending','uncertain')
+      AND (${!input.telegramRecipient} OR (i.status='new' AND c.state IN ('review','answered')
+        AND i.form_data->>'email'=${input.telegramRecipient ?? null}))
       AND (${kind}='reply' OR ${automatic} OR c.state NOT IN ('queued','processing'))
       AND (${kind}='reply' OR i.status='new')
       AND (${kind} <> 'busy' OR ${automatic} OR i.form_data=${JSON.stringify(inquiry.formData)}::jsonb)
@@ -144,7 +149,7 @@ export async function sendMessage(input: SendRequest, automatic = false, extraHo
     throw new Error("Dostave ni mogoče potrditi. Preveri Resend.");
   }
   await audit({
-    by: automatic ? SYSTEM_ACTOR : undefined,
+    by: automatic ? SYSTEM_ACTOR : input.telegramRecipient ? { name: "Skrbnik prek Telegrama", email: null } : undefined,
     action: "send",
     area: "inquiries",
     entity: "inquiry",

@@ -7,6 +7,7 @@ import { ensureEventDetailsRequest } from "@/lib/db/event-details";
 import { getInquiry } from "@/lib/db/inquiries";
 import { formatSlovenianDate, getSlovenianDateString, toDateKey } from "@/lib/slovenian-date";
 import { buildMail, deliver, mailEnabled } from "./mail";
+import { notifyOwner } from "./telegram";
 
 export type FormDelivery = "sent" | "skipped" | "failed";
 
@@ -87,10 +88,13 @@ export async function sendEventForm(id: number, mode: "automatic" | "manual" | "
 }
 
 export async function onBookingConfirmed(id: number): Promise<FormDelivery> {
+  let result: FormDelivery = "failed";
   try {
-    return await sendEventForm(id, "automatic");
+    result = await sendEventForm(id, "automatic");
   } catch (error) {
     console.error("Event form delivery failed", id, error instanceof Error ? error.name : "error");
-    return "failed";
   }
+  await notifyOwner(id, "booked", result === "failed" ? "Preveri dostavo obrazca." :
+    result === "sent" ? "Obrazec za ozadje in okvir je poslan." : "");
+  return result;
 }

@@ -6,6 +6,7 @@ const nextConfig = {
   // Examples uploaded in the event-details form (up to 4 MB each; Vercel caps a request at 4.5 MB).
   experimental: { serverActions: { bodySizeLimit: '4.5mb' } },
   outputFileTracingIncludes: {
+    "/api/webhooks/telegram": ["./email-podpis/eventaj-podpis-temen.png", "./lib/offers/assets/logo.png"],
     "/api/webhooks/resend": ["./email-podpis/eventaj-podpis-temen.png", "./lib/offers/fonts/**", "./lib/offers/assets/**", "./node_modules/**/pdfkit/js/standard-fonts/**"],
     "/admin/racuni": ["./email-podpis/eventaj-podpis-temen.png", "./lib/offers/fonts/**", "./lib/offers/assets/**", "./node_modules/**/pdfkit/js/standard-fonts/**"],
     "/admin/**": ["./email-podpis/eventaj-podpis-temen.png", "./lib/offers/assets/logo.png"],

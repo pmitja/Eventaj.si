@@ -10,6 +10,7 @@ import { serviceForInquiry } from "@/lib/offers/services";
 import { formatNumericSlovenianDate, getSlovenianDateString, toDateKey } from "@/lib/slovenian-date";
 import { continueDialogue, letter, type Dialogue } from "./dialogue";
 import { checkCalendar } from "./schedule";
+import { notifyOwner } from "./telegram";
 import { onBookingConfirmed } from "./event-details";
 import { mailEnabled } from "./mail";
 import { automationAllowed } from "./rollout";
@@ -263,8 +264,11 @@ export async function processReplies() {
       console.error("Confirmation check failed", job.inquiry_id, error instanceof Error ? error.name : "error");
       reason = "Samodejno preverjanje odgovora ni uspelo. Preveri dogovor in termin.";
     }
-    if (reason)
-      await db`UPDATE conversations SET pending_reply_id=NULL,reason=${reason},revision=revision+1
-      WHERE inquiry_id=${job.inquiry_id} AND revision=${job.revision} AND pending_reply_id=${job.pending_reply_id}`;
+    if (reason) {
+      const changed = await db`UPDATE conversations SET pending_reply_id=NULL,reason=${reason},revision=revision+1
+      WHERE inquiry_id=${job.inquiry_id} AND revision=${job.revision} AND pending_reply_id=${job.pending_reply_id}
+      RETURNING inquiry_id` as unknown[];
+      if (changed.length) await notifyOwner(job.inquiry_id, "review");
+    }
   }
 }
