@@ -2,7 +2,7 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { useState } from "react";
-import { cn } from "@/lib/utils";
+import { Info } from "lucide-react";
 
 export function QrGalleryInfo({
   selected,
@@ -20,14 +20,10 @@ export function QrGalleryInfo({
       <Dialog.Trigger asChild>
         <button
           type="button"
-          className={cn(
-            "py-1 text-xs underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4",
-            selected
-              ? "text-[#245536] decoration-[#2F6B47]/40 hover:decoration-[#2F6B47] focus-visible:outline-[#2F6B47]"
-              : "text-[#8F3029] decoration-[#A63830]/40 hover:decoration-[#A63830] focus-visible:outline-[#A63830]",
-          )}
+          aria-label="Kaj je QR galerija?"
+          className="-my-2 grid size-11 place-items-center rounded-full text-[var(--ev-stone)] hover:text-[var(--ev-wine)]"
         >
-          Kaj je QR galerija?
+          <Info size={16} />
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
@@ -36,17 +32,17 @@ export function QrGalleryInfo({
           onMouseDown={(event) => event.stopPropagation()}
         />
         <Dialog.Content
-          className="fixed left-1/2 top-1/2 z-[121] max-h-[90dvh] w-[calc(100%-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-[4px] border border-[#B4473D]/20 bg-[#FCF8F3] p-7 text-[#281C19] shadow-2xl sm:p-9"
+          className="ev-dialog-tokens fixed left-1/2 top-1/2 z-[121] max-h-[90dvh] w-[calc(100%-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 overflow-x-hidden overflow-y-auto overscroll-contain rounded-[18px] bg-[var(--eventaj-paper)] p-6 text-[var(--eventaj-ink)] shadow-2xl sm:p-9"
           onMouseDown={(event) => event.stopPropagation()}
         >
           <Dialog.Close
             type="button"
             aria-label="Zapri opis QR galerije"
-            className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border border-[#B4473D]/20 text-xl text-[#8F3029] hover:bg-[#F9EAE6]"
+            className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border border-[#B4473D]/20 text-xl text-[var(--eventaj-accent)] hover:bg-[#F9EAE6]"
           >
             ×
           </Dialog.Close>
-          <p className="mb-4 text-[11px] font-medium uppercase tracking-[0.18em] text-[#A63830]">
+          <p className="mb-4 text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--eventaj-accent)]">
             QR galerija dogodka
           </p>
           <Dialog.Title className="pr-4 font-serif-display text-3xl font-normal leading-tight">
@@ -60,7 +56,7 @@ export function QrGalleryInfo({
             Ujameš tudi trenutke s plesišča, omizij in iz zakulisja. Vse v zasebni
             galeriji, iz katere lahko po dogodku preneseš spomine.
           </p>
-          <p className="mt-6 text-sm font-medium text-[#8F3029]">
+          <p className="mt-6 text-sm font-medium text-[var(--eventaj-accent)]">
             +{price} € za cel dogodek
           </p>
           <button
@@ -69,7 +65,7 @@ export function QrGalleryInfo({
               if (!selected) onAdd();
               setOpen(false);
             }}
-            className="mt-4 w-full rounded-full bg-[#A63830] px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-[#842B25] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A63830]"
+            className="mt-4 w-full rounded-full bg-[var(--eventaj-ink)] px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-[var(--eventaj-ink-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A63830]"
           >
             {selected ? "Nazaj na povpraševanje" : "Dodaj QR galerijo"}
           </button>

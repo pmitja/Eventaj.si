@@ -1,18 +1,30 @@
 import { cn } from "@/lib/utils";
-import { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
+
+export function RequiredMark() {
+  return <span aria-hidden="true" className="font-semibold text-[var(--ev-wine)]">*</span>;
+}
 
 export function Field({
   label,
+  htmlFor,
+  required = false,
   children,
 }: {
   label: string;
+  htmlFor?: string;
+  required?: boolean;
   children: ReactNode;
 }) {
+  const labelId = useId();
+  const Label = htmlFor ? "label" : "span";
   return (
-    <div className="block">
-      <span className="mb-3 block text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--eventaj-muted)]">
+    <div className="min-w-0" role={htmlFor ? undefined : "group"} aria-labelledby={htmlFor ? undefined : labelId}>
+      <Label id={labelId} htmlFor={htmlFor} className="mb-2 block text-sm font-medium text-[var(--eventaj-muted)]">
         {label}
-      </span>
+        {required && <>&nbsp;<RequiredMark /></>}
+        {required && !htmlFor && <span className="sr-only"> (obvezno)</span>}
+      </Label>
       {children}
     </div>
   );
@@ -23,11 +35,15 @@ export function PillGrid({
   value,
   onChange,
   columns,
+  format,
+  children,
 }: {
   items: string[];
   value: string;
   onChange: (value: string) => void;
   columns: string;
+  format?: (item: string) => string;
+  children?: ReactNode;
 }) {
   return (
     <div className={cn("grid gap-2", columns)}>
@@ -38,15 +54,16 @@ export function PillGrid({
           onClick={() => onChange(item)}
           aria-pressed={value === item}
           className={cn(
-            "border px-4 py-3.5 text-center text-[13px] font-medium transition-colors",
+            "min-h-12 min-w-0 rounded-[12px] border px-2 py-3 text-center text-sm font-medium transition-colors sm:px-4",
             value === item
               ? "border-[var(--eventaj-ink)] bg-[var(--eventaj-ink)] text-[var(--eventaj-paper)]"
               : "border-[rgba(20,17,15,0.15)] bg-transparent text-[var(--eventaj-ink)] hover:border-[var(--eventaj-ink)]",
           )}
         >
-          {item}
+          {format ? format(item) : item}
         </button>
       ))}
+      {children}
     </div>
   );
 }

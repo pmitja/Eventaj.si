@@ -308,6 +308,8 @@ export function PricingConfigurator({ compact = false }: { compact?: boolean }) 
                 type: type === "photo" ? "Photo Booth" : type === "360" ? "360° Booth" : "Oba",
                 hours: String(hours),
                 qrGallery: selectedAddons.qrGallery,
+                woodenSigns: selectedAddons.woodenSigns || undefined,
+                animations360: (animations360Available && selectedAddons.animations360) || undefined,
                 albumSize: type === "photo" ? albumSize : "",
                 albumColor: type === "photo" ? albumColor : "",
               }}

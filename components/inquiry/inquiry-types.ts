@@ -1,15 +1,19 @@
 import type { AlbumColor, AlbumSize } from "@/content/eventaj/album-pricing";
+import type { EquipmentOption } from "@/content/eventaj/equipment";
 
 export type EquipmentSelection = {
   productId: string;
   quantity: number;
-  options?: string;
+  options?: EquipmentOption[];
 };
 
 export type InquiryData = {
   type: string;
   hours: string;
   qrGallery: boolean;
+  photographerQrLive: boolean;
+  woodenSigns?: boolean;
+  animations360?: boolean;
   albumSize: AlbumSize;
   albumColor: AlbumColor;
   eventType: string;
@@ -32,6 +36,7 @@ export const initialInquiryData: InquiryData = {
   type: "",
   hours: "",
   qrGallery: false,
+  photographerQrLive: false,
   albumSize: "",
   albumColor: "",
   eventType: "",

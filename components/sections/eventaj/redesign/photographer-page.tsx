@@ -41,11 +41,9 @@ import { FeatureList, SectionHead } from "./service-sections";
 
 const TYPE = photographerInquiryType;
 const BOOTH_PRICE = photoPackages[0].price;
-const QR_NOTE = `Želim tudi fotografije takoj prek QR kode (+${photographerQrLivePrice} €).`;
 
 const featureIcons: ReadonlyArray<LucideIcon> = [Wand2, Zap, CalendarClock, QrCode, Tag, Camera];
 const stepIcons: ReadonlyArray<LucideIcon> = [Send, FileCheck2, Images];
-
 
 function Occasions() {
   return (
@@ -219,7 +217,7 @@ function Packages() {
                   <ArrowRight aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
                 </InquiryTrigger>
                 <InquiryTrigger
-                  defaults={{ type: TYPE, hours: item.hours, notes: QR_NOTE }}
+                  defaults={{ type: TYPE, hours: item.hours, photographerQrLive: true }}
                   className="mt-4 text-center text-[14px] underline decoration-1 underline-offset-4 transition-opacity hover:opacity-70"
                 >
                   Dodajte fotografije takoj prek QR · +{photographerQrLivePrice} €

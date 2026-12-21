@@ -7,13 +7,9 @@ import {
   getAlbumPrice,
 } from "@/content/eventaj/album-pricing";
 import { useState } from "react";
+import { boothExtras, extraHourPrices, packagePrices } from "@/components/inquiry/inquiry-price";
 
 type ConfiguratorType = "photo" | "360" | "custom";
-
-export const packagePrices = {
-  photo: { 2: 299, 3: 349, 4: 399 },
-  "360": { 2: 319, 3: 369, 4: 419 },
-} as const;
 
 const addonLabels = {
   qrGallery: "QR galerija dogodka",
@@ -32,11 +28,15 @@ export function usePricingConfigurator() {
   const [albumSize, setAlbumSize] = useState<AlbumSize>("small");
   const [albumColor, setAlbumColor] = useState<AlbumColor>("");
 
-  const addonPrices = { qrGallery: type === "360" ? qrGalleryPrice : photoBoothQrGalleryPrice, woodenSigns: 40, animations360: 59 };
+  const addonPrices = {
+    qrGallery: type === "360" ? qrGalleryPrice : photoBoothQrGalleryPrice,
+    woodenSigns: boothExtras.woodenSigns.price,
+    animations360: boothExtras.animations360.price,
+  };
   // Same rule as the offer generator: 2–4 h use the package price, only hours above 4 are extra.
   const baseHours = type === "custom" ? 0 : Math.min(hours, 4);
   const basePrice = type === "custom" ? 0 : packagePrices[type][baseHours as 2 | 3 | 4];
-  const hourPrice = type === "360" ? 80 : 60;
+  const hourPrice = type === "360" ? extraHourPrices["360"] : extraHourPrices.photo;
   const extraHours = type === "custom" ? 0 : Math.max(0, hours - 4);
   const albumPrice = type === "photo" ? getAlbumPrice(hours, albumSize) : 0;
   const animations360Available = type === "360";

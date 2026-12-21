@@ -270,6 +270,8 @@ export function PriceBoard() {
                 type: c.type === "photo" ? "Photo Booth" : c.type === "360" ? "360° Booth" : "Oba",
                 hours: String(c.hours),
                 qrGallery: c.selectedAddons.qrGallery,
+                woodenSigns: c.selectedAddons.woodenSigns || undefined,
+                animations360: (c.animations360Available && c.selectedAddons.animations360) || undefined,
                 albumSize: c.type === "photo" ? c.albumSize : "",
                 albumColor: c.type === "photo" ? c.albumColor : "",
               }}

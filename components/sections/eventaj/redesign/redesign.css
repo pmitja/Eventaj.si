@@ -723,6 +723,40 @@ body:has(.ev) {
   font-family: var(--eventaj-sans);
 }
 
+/* The root scrolls independently of the body because both use overflow-x: clip. */
+html:has(.ev-inquiry-overlay) {
+  overflow-y: hidden;
+}
+
+/* Leave the total visible beside the local Next.js development badge. */
+@media (max-width: 767px) {
+  body:has(nextjs-portal) .ev-inquiry-footer {
+    padding-left: 4rem;
+  }
+}
+
+@media (pointer: coarse) and (max-height: 500px) {
+  .ev-inquiry-overlay {
+    padding: 0;
+  }
+
+  .ev-inquiry-overlay > [role="dialog"] {
+    height: 100%;
+    max-height: 100%;
+    max-width: none;
+    border-radius: 0;
+  }
+}
+
+/* Keep native time fields inside their column and avoid focus zoom on iOS. */
+.ev-inquiry-overlay .eventaj-input {
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 12px;
+  padding: 13px 15px;
+  font-size: 16px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ev *,
   .ev *::before,

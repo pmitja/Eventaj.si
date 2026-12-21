@@ -378,6 +378,17 @@ products.push({
 
 export const equipmentProducts: ReadonlyArray<EquipmentProduct> = [standingTable, ...products];
 
+export function getEquipmentPrice(product: EquipmentProduct, quantity: number, options: EquipmentOption[] = []) {
+  const tierPrice = product.quantityTiers?.reduce(
+    (price, tier) => quantity >= tier.min ? tier.unitPrice : price,
+    product.price,
+  ) ?? product.price;
+  const unitPrice = options.reduce((price, option) => option.price ?? price, tierPrice);
+  const extras = options.reduce((sum, option) => sum + (option.priceDelta ?? 0), 0);
+  const subtotal = (product.pricingMode === "per-unit" ? unitPrice * quantity : unitPrice) + extras;
+  return { unitPrice, subtotal, total: Math.round((subtotal + (product.shippingPrice ?? 0)) * 100) / 100 };
+}
+
 export type EquipmentFulfillment = "post" | "transport" | "pickup";
 
 const fulfillmentLabels: Record<EquipmentFulfillment, string> = {

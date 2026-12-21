@@ -1,7 +1,7 @@
 "use client";
 
 import { InquiryTrigger } from "@/components/inquiry/inquiry-trigger";
-import { getEquipmentFulfillment, getFulfillmentLabel, type EquipmentProduct } from "@/content/eventaj/equipment";
+import { getEquipmentFulfillment, getEquipmentPrice, type EquipmentProduct } from "@/content/eventaj/equipment";
 import { Check, Minus, Plus, Truck } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -22,14 +22,7 @@ export function EquipmentInquiryCard({ product }: { product: EquipmentProduct })
     () => product.selectors?.map((selector, index) => selector.options[selections[index] ?? 0]) ?? [],
     [product.selectors, selections],
   );
-  const tierUnitPrice = product.quantityTiers?.reduce(
-    (price, tier) => quantity >= tier.min ? tier.unitPrice : price,
-    product.price,
-  ) ?? product.price;
-  const unitPrice = chosenOptions.reduce((price, option) => option?.price ?? price, tierUnitPrice);
-  const extras = chosenOptions.reduce((sum, option) => sum + (option?.priceDelta ?? 0), 0);
-  const subtotal = (product.pricingMode === "per-unit" ? unitPrice * quantity : unitPrice) + extras;
-  const total = subtotal + (product.shippingPrice ?? 0);
+  const { unitPrice, subtotal, total } = getEquipmentPrice(product, quantity, chosenOptions);
   const selectedLabel = chosenOptions.map((option) => option.label).join(", ");
   const fulfillment = getEquipmentFulfillment(product, quantity);
 
@@ -101,7 +94,15 @@ export function EquipmentInquiryCard({ product }: { product: EquipmentProduct })
       </div>
 
       <div className="mb-6 flex gap-3 border border-[rgba(20,17,15,0.12)] bg-[var(--eventaj-paper-2)] p-4"><Truck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--eventaj-accent)]" /><p className="text-xs leading-relaxed text-[var(--eventaj-muted)]">{fulfillment === "pickup" ? product.pickupText : product.deliveryText}</p></div>
-      <InquiryTrigger defaults={{ type: "Oprema za dogodke", product: product.name, quantity: String(quantity), tableclothColor: selectedLabel, fulfillment: getFulfillmentLabel([fulfillment]), notes: `${product.name}: ${selectedLabel}`, estimatedPrice: String(total) }} className="w-full rounded-full bg-[var(--eventaj-ink)] px-6 py-4 text-sm font-medium text-[var(--eventaj-paper)] transition-colors hover:bg-[var(--eventaj-accent)]">{product.cta} →</InquiryTrigger>
+      <InquiryTrigger
+        defaults={{
+          type: "Oprema za dogodke",
+          equipmentSelections: [{ productId: product.id, quantity, options: chosenOptions }],
+        }}
+        className="w-full rounded-full bg-[var(--eventaj-ink)] px-6 py-4 text-sm font-medium text-[var(--eventaj-paper)] transition-colors hover:bg-[var(--eventaj-accent)]"
+      >
+        {product.cta} →
+      </InquiryTrigger>
       <p className="mt-4 text-center text-xs leading-relaxed text-[var(--eventaj-muted)]">{product.finePrint}</p>
     </aside>
   );

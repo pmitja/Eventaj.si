@@ -2,20 +2,18 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useHoneypot } from "@/components/forms/honeypot";
-import { calculateInquiryPrice } from "./inquiry-price";
+import { getInquiryQuote } from "./inquiry-quote";
 import { trackLead } from "@/lib/analytics";
-import { getAlbumPrice } from "@/content/eventaj/album-pricing";
-import { photoBoothQrGalleryPrice, qrGalleryPrice } from "@/content/eventaj/qr-gallery-pricing";
 import { equipmentProducts, getSelectionsFulfillmentLabel } from "@/content/eventaj/equipment";
-import { getPhotographerPrice, photographerHourOptions, photographerInquiryType } from "@/content/eventaj/photographer";
+import { photographerQrLivePrice, photographerHourOptions, photographerInquiryType } from "@/content/eventaj/photographer";
 import { EquipmentSelection, InquiryData, initialInquiryData } from "./inquiry-types";
 
-export const PHOTOGRAPHER_TYPE = photographerInquiryType;
-const boothHourOptions = ["2", "3", "4"];
+const emptyDefaults = {};
+const boothHourOptions = ["2", "3", "4", "5", "6", "7", "8"];
 
 export function useInquiryForm(
   open: boolean,
-  defaults: Partial<InquiryData> = {},
+  defaults: Partial<InquiryData> = emptyDefaults,
 ) {
   const [step, setStep] = useState(1);
   const [data, setData] = useState<InquiryData>(initialInquiryData);
@@ -23,6 +21,7 @@ export function useInquiryForm(
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const honeypot = useHoneypot();
+  const quote = getInquiryQuote(data);
 
   useEffect(() => {
     if (open) {
@@ -32,7 +31,7 @@ export function useInquiryForm(
           ? [{
               productId: defaultProduct.id,
               quantity: Number(defaults.quantity) || defaultProduct.quantity?.defaultValue || 1,
-              options: defaults.tableclothColor,
+              options: defaults.tableclothColor ? [{ label: defaults.tableclothColor }] : [],
             }]
           : []);
       setStep(1);
@@ -61,9 +60,10 @@ export function useInquiryForm(
         } else if (Number(next.hours) >= 3 && !next.albumSize) {
           next.albumSize = "small";
         }
-        if (value === "Oprema za dogodke" || value === PHOTOGRAPHER_TYPE) next.qrGallery = false;
+        if (value === "Oprema za dogodke" || value === photographerInquiryType) next.qrGallery = false;
+        if (value !== photographerInquiryType) next.photographerQrLive = false;
         // Fotograf has its own durations (2, 4, cel dan): drop a choice the new service does not offer.
-        const allowedHours = value === PHOTOGRAPHER_TYPE ? photographerHourOptions : boothHourOptions;
+        const allowedHours = value === photographerInquiryType ? photographerHourOptions : boothHourOptions;
         if (next.hours && !allowedHours.includes(next.hours)) next.hours = "";
       }
 
@@ -84,25 +84,19 @@ export function useInquiryForm(
     setError("");
   };
 
-  const canNext = () => {
-    if (step === 1) {
-      if (data.type === "Oprema za dogodke") {
-        return Boolean(data.type && data.equipmentSelections.length > 0);
-      }
-      return Boolean(data.type && data.hours);
-    }
-    if (step === 2) {
-      return Boolean(data.date && data.location);
-    }
-    return Boolean(data.name && data.email && data.phone);
-  };
+  const canNext = step === 1 ? quote.ready
+    : step === 2 ? Boolean(data.date && data.location.trim())
+    : Boolean(data.name.trim() && data.email.trim() && data.phone.trim());
 
-  const back = (onClose: () => void) =>
-    step > 1 ? setStep((value) => value - 1) : onClose();
+  const goTo = (target: 1 | 2) => {
+    if (loading) return;
+    setError("");
+    setStep(target);
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!canNext()) return;
+    if (loading || !canNext) return;
     if (step < 3) {
       setStep((value) => value + 1);
       return;
@@ -110,47 +104,16 @@ export function useInquiryForm(
 
     try {
       setLoading(true);
-      const serviceType =
-        data.type === "360° Booth"
-          ? "360"
-          : data.type === "Oba"
-            ? "both"
-            : data.type === "Oprema za dogodke"
-              ? "equipment"
-              : data.type === PHOTOGRAPHER_TYPE
-                ? "photographer"
-                : "basic";
-      const equipmentTotal = data.equipmentSelections.reduce((sum, selection) => {
-        const product = equipmentProducts.find((item) => item.id === selection.productId);
-        if (!product) return sum;
-        const unitPrice = product.quantityTiers?.reduce(
-          (price, tier) => selection.quantity >= tier.min ? tier.unitPrice : price,
-          product.price,
-        ) ?? product.price;
-        return sum + unitPrice * selection.quantity;
-      }, 0);
-      const boothPrice = serviceType === "equipment"
-        ? 0
-        : serviceType === "photographer"
-          ? getPhotographerPrice(data.hours)
-          : calculateInquiryPrice(serviceType, data.hours, 1);
-      const qrGallery = data.qrGallery && serviceType !== "equipment" && serviceType !== "photographer";
-      const qrGalleryAddonPrice = qrGallery
-        ? serviceType === "360" ? qrGalleryPrice : photoBoothQrGalleryPrice
-        : 0;
-      const albumPrice = serviceType === "basic"
-        ? getAlbumPrice(data.hours, data.albumSize)
-        : 0;
-      const totalPrice = boothPrice + equipmentTotal + qrGalleryAddonPrice + albumPrice;
+      const { serviceType, totalPrice, qrGallery, livePhotos, equipment } = quote;
       const hours = serviceType === "equipment" ? "1 dan" : data.hours;
-      const equipmentSummary = data.equipmentSelections.map((selection) => {
-        const product = equipmentProducts.find((item) => item.id === selection.productId);
-        if (!product) return "";
-        return `${product.name}: ${selection.quantity}${selection.options ? `, ${selection.options}` : ""}`;
-      }).filter(Boolean).join("\n");
+      const equipmentSummary = equipment.items.map(({ product, quantity, details }) =>
+        `${product.name}: ${quantity}${details ? `, ${details}` : ""}`
+      ).join("\n");
       const fulfillment = getSelectionsFulfillmentLabel(data.equipmentSelections);
       const message = [
         data.notes,
+        ...quote.selectedExtras.map((item) => `${item.label} (+${item.price} €)`),
+        livePhotos ? `Želim tudi fotografije takoj prek QR kode (+${photographerQrLivePrice} €).` : "",
         data.eventType ? `Tip dogodka: ${data.eventType}` : "",
         data.type === "Oba" ? "Storitev: Photo Booth + 360° Booth po meri" : "",
       ]
@@ -197,5 +160,5 @@ export function useInquiryForm(
     }
   };
 
-  return { step, data, submitted, loading, error, update, canNext, back, submit, honeypotField: honeypot.field };
+  return { step, data, submitted, loading, error, update, canNext, quote, goTo, submit, honeypotField: honeypot.field };
 }

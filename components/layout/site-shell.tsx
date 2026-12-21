@@ -27,13 +27,6 @@ export default function SiteShell({ children }: SiteShellProps) {
     return () => window.removeEventListener("eventaj:open-inquiry", open);
   }, []);
 
-  useEffect(() => {
-    document.body.style.overflow = inquiryOpen ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [inquiryOpen]);
-
   if (isBare) {
     return <div className="eventaj-redesign min-h-screen bg-[var(--eventaj-paper)] text-[var(--eventaj-ink)]">{children}</div>;
   }
@@ -41,13 +34,11 @@ export default function SiteShell({ children }: SiteShellProps) {
   return (
     <div className="eventaj-redesign min-h-screen">
       <RedesignChrome>{children}</RedesignChrome>
-      <div className="ev-dialog-tokens">
-        <InquiryDialog
-          open={inquiryOpen}
-          onClose={() => setInquiryOpen(false)}
-          initialData={inquiryDefaults}
-        />
-      </div>
+      <InquiryDialog
+        open={inquiryOpen}
+        onClose={() => setInquiryOpen(false)}
+        initialData={inquiryDefaults}
+      />
     </div>
   );
 }
