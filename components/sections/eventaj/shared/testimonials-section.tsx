@@ -32,7 +32,7 @@ export function TestimonialsSection() {
             </span>
           ))}
           <span className="ml-3 text-sm text-[var(--eventaj-muted)]">
-            {REVIEW_RATING_LABEL} / 5 · {REVIEW_COUNT} Google ocen
+            Google · {REVIEW_RATING_LABEL} iz {REVIEW_COUNT} ocen
           </span>
         </div>
         <blockquote

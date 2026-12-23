@@ -94,7 +94,7 @@ export function RedesignHeader() {
   };
 
   // Hover opens a menu for mouse users only; touch keeps the tap toggle.
-  const openOnHover = (menu: MenuId) => (event: PointerEvent) => {
+  const openOnHover = (menu: MenuId, event: PointerEvent) => {
     if (event.pointerType !== "mouse") return;
     cancelClose();
     setOpenMenu(menu);
@@ -107,7 +107,7 @@ export function RedesignHeader() {
   };
 
   // A mouse click lands after hover already opened the menu, so it must not toggle it shut again.
-  const toggleMenu = (menu: MenuId) => (event: MouseEvent<HTMLButtonElement>) => {
+  const toggleMenu = (menu: MenuId, event: MouseEvent<HTMLButtonElement>) => {
     if ((event.nativeEvent as globalThis.PointerEvent).pointerType === "mouse") {
       cancelClose();
       setOpenMenu(menu);
@@ -153,11 +153,11 @@ export function RedesignHeader() {
         "fixed inset-x-0 top-0 z-50 text-[var(--ev-porcelain)] transition-[background-color,border-color,padding] duration-500",
         solid
           ? "border-b border-[var(--ev-rule-dark)] bg-[var(--ev-night)] py-3"
-          : "border-b border-transparent bg-transparent py-5 md:py-6",
+          : "border-b border-transparent bg-[linear-gradient(180deg,rgba(28,13,23,0.82),rgba(28,13,23,0.62)_65%,transparent)] py-5 md:py-6",
       )}
     >
       <div className="ev-wrap flex items-center gap-3 md:gap-6">
-        <Link href="/" className="flex shrink-0 items-center gap-3" aria-label="Eventaj.si, domov">
+        <Link href="/" className="flex min-h-11 shrink-0 items-center gap-3" aria-label="Eventaj.si, domov">
           <Image src="/application/logo.svg" alt="" width={44} height={44} priority className="h-10 w-10 md:h-11 md:w-11" />
           <span className="ev-display text-[23px] leading-none">Eventaj</span>
         </Link>
@@ -170,7 +170,7 @@ export function RedesignHeader() {
                   key={item.href}
                   ref={equipmentRef}
                   className="relative"
-                  onPointerEnter={openOnHover("equipment")}
+                  onPointerEnter={(event) => openOnHover("equipment", event)}
                   onPointerLeave={closeOnLeave}
                   onBlur={(event) => {
                     if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
@@ -187,14 +187,14 @@ export function RedesignHeader() {
                       aria-expanded={equipmentOpen}
                       aria-controls="ev-equipment-menu"
                       aria-label={equipmentOpen ? "Zapri meni opreme" : "Odpri meni opreme"}
-                      onClick={toggleMenu("equipment")}
+                      onClick={(event) => toggleMenu("equipment", event)}
                       className="-mr-2 flex h-10 w-8 items-center justify-center"
                     >
                       <ChevronDown
                         aria-hidden="true"
                         strokeWidth={1.5}
                         className={cn(
-                          "h-4 w-4 transition-[transform,color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                          "h-4 w-4 transition-[transform,color] duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)]",
                           equipmentOpen && "rotate-180 text-[var(--ev-champagne)]",
                         )}
                       />
@@ -250,7 +250,7 @@ export function RedesignHeader() {
             <li
               ref={infoRef}
               className="relative"
-              onPointerEnter={openOnHover("info")}
+              onPointerEnter={(event) => openOnHover("info", event)}
               onPointerLeave={closeOnLeave}
               onBlur={(event) => {
                 if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
@@ -262,7 +262,7 @@ export function RedesignHeader() {
                 type="button"
                 aria-expanded={infoOpen}
                 aria-controls="ev-info-menu"
-                onClick={toggleMenu("info")}
+                onClick={(event) => toggleMenu("info", event)}
                 className="flex items-center gap-1 py-2 text-[15px]"
               >
                 <span data-active={infoOpen || infoActive} className="ev-nav-link py-1">
@@ -272,7 +272,7 @@ export function RedesignHeader() {
                   aria-hidden="true"
                   strokeWidth={1.5}
                   className={cn(
-                    "h-4 w-4 transition-[transform,color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                    "h-4 w-4 transition-[transform,color] duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)]",
                     infoOpen && "rotate-180 text-[var(--ev-champagne)]",
                   )}
                 />

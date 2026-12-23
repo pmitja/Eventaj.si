@@ -20,7 +20,7 @@ export function RedesignHero() {
   const show = useHeroSlides(slides.length);
 
   const proof = [
-    `${REVIEW_RATING_LABEL} ★ na Googlu (${REVIEW_COUNT} ocen)`,
+    `Google · ${REVIEW_RATING_LABEL} iz ${REVIEW_COUNT} ocen`,
     `${EVENTS_DONE} izvedenih dogodkov`,
     "Ponudba v 24 urah",
   ];

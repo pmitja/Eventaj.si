@@ -224,7 +224,7 @@ function Testimonial({ landing }: { landing: EventLanding }) {
             <Star key={index} aria-hidden="true" className="h-4 w-4 fill-current" />
           ))}
           <span className="ev-tabular ml-3 text-[14px] text-[var(--ev-mist)]">
-            {REVIEW_RATING_LABEL} / 5 · {REVIEW_COUNT} Google ocen
+            Google · {REVIEW_RATING_LABEL} iz {REVIEW_COUNT} ocen
           </span>
         </p>
         <blockquote className="ev-display mx-auto mt-8 max-w-[28ch] text-[clamp(28px,3.4vw,48px)] leading-[1.15]">

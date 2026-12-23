@@ -42,7 +42,7 @@ export function BoothNamesGuide() {
             title="Pet imen, ena storitev"
             body="Izjema je samo 360 booth, kjer namesto fotografije nastane kratek video."
             href="/photo-booth"
-            cta="Poglej pakete"
+            cta="Photo booth najem"
             secondary={{ href: "/nasveti/koliko-stane-najem-photo-bootha", label: "Koliko to stane" }}
           />
         }

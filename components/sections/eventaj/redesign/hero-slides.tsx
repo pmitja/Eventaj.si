@@ -82,7 +82,13 @@ export function HeroSlideControls({
 }) {
   return (
     <div className="flex items-center gap-2.5">
-      <ul className="flex items-center gap-2" aria-label="Fotografije z dogodkov">
+      <ul
+        aria-label="Fotografije z dogodkov"
+        className={cn(
+          "flex flex-wrap items-center gap-2",
+          slides.length === 8 && "max-w-[200px] min-[510px]:max-w-none",
+        )}
+      >
         {slides.map((slide, slideIndex) => {
           const active = slideIndex === index;
           return (
@@ -108,7 +114,7 @@ export function HeroSlideControls({
         onClick={() => setPaused(!paused)}
         aria-label={paused ? "Predvajaj menjavanje fotografij" : "Ustavi menjavanje fotografij"}
         aria-pressed={paused}
-        className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--ev-rule-dark)] text-[var(--ev-porcelain)] transition-colors hover:bg-white/10 sm:h-12 sm:w-12"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--ev-rule-dark)] text-[var(--ev-porcelain)] transition-colors hover:bg-white/10 sm:h-12 sm:w-12"
       >
         {paused ? (
           <Play aria-hidden="true" strokeWidth={1.75} className="ml-0.5 h-4 w-4" />

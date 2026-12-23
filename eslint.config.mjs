@@ -11,6 +11,8 @@ const eslintConfig = defineConfig([
     },
   },
   globalIgnores([
+    // Third-party agent tools are independent of the Next.js application.
+    ".agents/skills/**",
     ".next/**",
     "out/**",
     "build/**",

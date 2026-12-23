@@ -1,4 +1,5 @@
 import { ClientMarquee } from "./client-marquee";
+import { PhotoBoothLocations } from "./photo-booth-locations";
 import { PartyYear } from "./party-year";
 import { PriceBoard } from "./price-board";
 import { PriceSpotlight } from "./price-spotlight";
@@ -29,6 +30,7 @@ export function RedesignPage() {
       <RedesignReviews />
       <PriceBoard />
       <RedesignFaq />
+      <PhotoBoothLocations />
       <RedesignClosing />
     </>
   );

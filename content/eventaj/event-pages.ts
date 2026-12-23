@@ -112,13 +112,13 @@ export const eventLandings: Record<string, EventLanding> = {
     ...photoBase,
     slug: "photo-booth-za-poroko",
     breadcrumbLabel: "Za poroko",
-    eyebrow: "Foto box za poroko",
-    title: "Vajina poroka, ujeta",
+    eyebrow: "Photo booth za poroko",
+    title: "Photo booth za poroko — vajin dan, ujet",
     italicWord: "v fotografijah",
     description:
       "Foto box za poroko, ki mu rečemo tudi photo booth, foto stojnica ali selfie box, s tiskom, usklajenim z vajinimi imeni, datumom in stilom poroke. Gostje ustvarjajo spomine, spominska knjiga pa se polni sama.",
     proof: `${REVIEW_RATING_LABEL}/5 · ${EVENTS_DONE} izvedenih dogodkov`,
-    seoTitle: "Foto box za poroko z neomejenim tiskom | Eventaj.si",
+    seoTitle: "Photo booth za poroko (foto box) z neomejenim tiskom | Eventaj.si",
     metaDescription:
       "Foto box (photo booth, foto stojnica, selfie box) za poroko z neomejenim tiskom, dizajnom z vajinimi imeni in spominsko knjigo za goste. Po vsej Sloveniji.",
     keywords: ["foto box za poroko", "fotobox za poroko", "photo booth za poroko", "foto stojnica za poroko", "selfie box za poroko", "foto kotiček za poroko", "spominska knjiga poroka"],
@@ -303,7 +303,7 @@ export const eventLandings: Record<string, EventLanding> = {
     slug: "photo-booth-za-poslovni-dogodek",
     breadcrumbLabel: "Za poslovni dogodek",
     eyebrow: "Photo Booth za poslovni dogodek",
-    title: "Vaš logotip na",
+    title: "Photo booth za poslovni dogodek — vaš logotip na",
     italicWord: "vsaki fotografiji",
     description:
       "Photo Booth z brandiranim tiskom za novoletne zabave, team buildinge in konference. Vaša znamka na fotografijah, ki jih gostje odnesejo domov.",

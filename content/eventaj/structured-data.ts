@@ -1,6 +1,6 @@
 import type { AggregateRating, FAQPage, WithContext } from "schema-dts";
 import { faqItems } from "./data";
-import { REVIEW_COUNT, REVIEW_RATING } from "./proof";
+import { REVIEW_BEST_RATING, REVIEW_COUNT, REVIEW_RATING, REVIEW_WORST_RATING } from "./proof";
 
 export { REVIEW_COUNT, REVIEW_RATING };
 
@@ -8,8 +8,8 @@ export const eventajAggregateRating: AggregateRating = {
   "@type": "AggregateRating",
   ratingValue: REVIEW_RATING,
   reviewCount: REVIEW_COUNT,
-  bestRating: "5",
-  worstRating: "1",
+  bestRating: REVIEW_BEST_RATING,
+  worstRating: REVIEW_WORST_RATING,
 };
 
 /** Rolling offer validity so priceValidUntil never silently expires. */

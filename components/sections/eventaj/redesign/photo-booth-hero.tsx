@@ -1,5 +1,6 @@
 "use client";
 
+import { InquiryTrigger } from "@/components/inquiry/inquiry-trigger";
 import { photoPackages } from "@/content/eventaj/data";
 import { serviceHeroProof } from "@/content/eventaj/service-visuals";
 import { cn } from "@/lib/utils";
@@ -8,7 +9,7 @@ import { HeroSlide, HeroSlideControls, HeroSlideImages, useHeroSlides } from "./
 
 const BASE_PRICE = photoPackages[0].price;
 
-const slides: ReadonlyArray<HeroSlide> = [
+const photos: ReadonlyArray<HeroSlide> = [
   { src: "/application/birthday-parties/matej-50.webp", label: "Matej 50", position: "50% 30%" },
   { src: "/application/wedding-photos/karmen-in-marko.webp", label: "Karmen in Marko", position: "55% 35%" },
   { src: "/application/photo-booth-hero/halcom-2027.webp", label: "Halcom", position: "50% 35%" },
@@ -23,6 +24,7 @@ export type ServiceHeroCopy = {
   h1: string;
   title: React.ReactNode;
   lede: string;
+  cityCta?: string;
 };
 
 const defaultCopy: ServiceHeroCopy = {
@@ -36,6 +38,8 @@ const defaultCopy: ServiceHeroCopy = {
 };
 
 export function PhotoBoothHero({ copy = defaultCopy }: { copy?: ServiceHeroCopy }) {
+  const slides = copy.cityCta ? photos.slice(0, 4) : photos;
+  const packagesHref = copy.cityCta ? "#paketi" : "#cenik";
   const show = useHeroSlides(slides.length);
 
   return (
@@ -48,20 +52,33 @@ export function PhotoBoothHero({ copy = defaultCopy }: { copy?: ServiceHeroCopy 
 
       <div className="ev-wrap flex flex-1 flex-col justify-end pb-12 pt-32 md:pb-16 lg:justify-center lg:pb-20">
         <div className="ev-rise max-w-[720px]">
-          <h1 className="sr-only">{copy.h1}</h1>
-          <p className="mb-7 text-[19px] sm:text-[23px]">
-            <a href="#cenik" className="ev-tag transition-transform hover:-translate-y-0.5">
+          {!copy.cityCta && <h1 className="sr-only">{copy.h1}</h1>}
+          <p className="mb-5 text-[19px] sm:mb-7 sm:text-[23px]">
+            <a href={packagesHref} className="ev-tag !py-3 transition-transform hover:-translate-y-0.5">
               <small>Paketi od</small> {BASE_PRICE} €
             </a>
           </p>
-          <p aria-hidden="true" className="ev-display text-[clamp(42px,6vw,88px)] leading-[1.02]">
-            {copy.title}
-          </p>
+          {copy.cityCta ? (
+            <h1 className="ev-display text-[clamp(32px,9vw,36px)] sm:text-[clamp(36px,4.8vw,72px)] leading-[1.04]">{copy.title}</h1>
+          ) : (
+            <p aria-hidden="true" className="ev-display text-[clamp(42px,6vw,88px)] leading-[1.02]">
+              {copy.title}
+            </p>
+          )}
           <p className="ev-lede mt-7 text-[var(--ev-porcelain)]/90">
             {copy.lede}
           </p>
 
-          <HeroDateCheck defaults={{ type: "Photo Booth" }} className="mt-10" />
+          {copy.cityCta ? (
+            <div className="mt-8 flex flex-wrap gap-3">
+              <InquiryTrigger defaults={{ type: "Photo Booth" }} className="ev-btn ev-btn-primary w-full !whitespace-normal sm:w-auto">
+                {copy.cityCta}
+              </InquiryTrigger>
+              <a href={packagesHref} className="ev-btn ev-btn-ghost w-full sm:w-auto">Poglej pakete in cene</a>
+            </div>
+          ) : (
+            <HeroDateCheck defaults={{ type: "Photo Booth" }} className="mt-10" />
+          )}
           <div className="mt-8">
             <HeroSlideControls slides={slides} {...show} />
           </div>

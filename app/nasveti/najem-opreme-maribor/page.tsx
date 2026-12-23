@@ -124,7 +124,10 @@ export default function GuidePage() {
               Slovensko Bistrico, Slovenske Konjice, Mursko Soboto, Ljutomer,
               Ormož, Gornjo Radgono in druge kraje v okolici. Spodaj
               predstavljamo svojo ponudbo in vprašanja, ki jih je smiselno
-              zastaviti pred najemom.
+              zastaviti pred najemom. Če želite fotografije s takojšnjim tiskom, preverite{" "}
+              <Link href="/photo-booth-maribor" className="underline underline-offset-4">
+                najem photo bootha v Mariboru
+              </Link>.
             </P>
           </GuideSection>
           <GuideSection

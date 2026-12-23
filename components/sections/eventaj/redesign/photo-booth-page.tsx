@@ -12,10 +12,12 @@ import {
   MessageSquareQuote,
   Palette,
   PenLine,
-  Printer,
+  Truck,
   UserCheck,
 } from "lucide-react";
 import Image from "next/image";
+import { BoothComparison } from "./booth-comparison";
+import { PhotoBoothLocations } from "./photo-booth-locations";
 import { RedesignFaq } from "./redesign-faq";
 import { RedesignClosing } from "./redesign-footer";
 import { RedesignReviews } from "./redesign-reviews";
@@ -26,7 +28,7 @@ import { EventCardGrid, FeatureList, PackageCards, QrGalleryUpsell, SectionHead,
 
 const BASE_PRICE = photoPackages[0].price;
 
-const featureIcons: ReadonlyArray<LucideIcon> = [InfinityIcon, Printer, Palette, Glasses, UserCheck, Images];
+const featureIcons: ReadonlyArray<LucideIcon> = [InfinityIcon, UserCheck, Palette, Glasses, Images, Truck];
 
 const albums = [
   { size: "small", name: "Mali album", image: "/application/mali-album.webp" },
@@ -237,7 +239,7 @@ export function PhotoBoothRedesignPage({
           title={
             featureTitle ?? (
               <>
-                Vse vključeno, <em>brez skritih stroškov</em>
+                Kaj je vedno vključeno v <em>photo booth najem?</em>
               </>
             )
           }
@@ -285,11 +287,13 @@ export function PhotoBoothRedesignPage({
             </>
           }
         />
+        <BoothComparison />
         <RedesignReviews />
         <RedesignFaq
           items={faqItems}
           moreLink={{ href: "/photo-booth/faq", label: "Vsa vprašanja o photo boothu" }}
         />
+        <PhotoBoothLocations />
         <RedesignClosing />
     </>
   );

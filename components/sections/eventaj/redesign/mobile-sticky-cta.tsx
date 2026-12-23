@@ -66,7 +66,7 @@ export function MobileStickyCta() {
       aria-hidden={!shown}
       inert={!shown}
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 border-t border-[var(--ev-rule-dark)] bg-[color-mix(in_srgb,var(--ev-night)_92%,transparent)] px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 backdrop-blur-md transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] md:hidden",
+        "fixed inset-x-0 bottom-0 z-40 border-t border-[var(--ev-rule-dark)] bg-[color-mix(in_srgb,var(--ev-night)_92%,transparent)] px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 backdrop-blur-md transition-transform duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] md:hidden",
         shown ? "translate-y-0" : "translate-y-full",
       )}
     >

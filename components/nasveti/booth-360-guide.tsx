@@ -43,7 +43,7 @@ export function Booth360Guide() {
             body="360 booth potrebuje 3 × 3 m prostih tal in vtičnico, photo booth pa 2,5 × 2 m. Izmerite prej, kot rezervirate."
             href="/360-photo-booth"
             cta="360° Booth paketi"
-            secondary={{ href: "/photo-booth", label: "Photo Booth paketi" }}
+            secondary={{ href: "/photo-booth", label: "Photo booth najem" }}
           />
         }
       >

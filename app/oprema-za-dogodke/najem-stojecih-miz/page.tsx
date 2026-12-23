@@ -1,5 +1,6 @@
 import { EquipmentProductRedesign as EquipmentProductPage } from "@/components/sections/eventaj/redesign/equipment-redesign";
 import { standingTable, standingTableFaq } from "@/content/eventaj/equipment";
+import { buildFaqPageSchema, eventajAggregateRating } from "@/content/eventaj/structured-data";
 import type { Metadata } from "next";
 import { JsonLd } from "react-schemaorg";
 import type { BreadcrumbList, FAQPage, Service } from "schema-dts";
@@ -52,6 +53,7 @@ export default function StandingTablePage() {
           category: "Oprema za dogodke",
           provider: { "@type": "Organization", name: "Eventaj.si", url: "https://www.eventaj.si" },
           areaServed: { "@type": "Country", name: "Slovenija" },
+          aggregateRating: eventajAggregateRating,
           offers: {
             "@type": "Offer",
             url: pageUrl,
@@ -73,17 +75,7 @@ export default function StandingTablePage() {
           ],
         }}
       />
-      <JsonLd<FAQPage>
-        item={{
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: standingTableFaq.map((faq) => ({
-            "@type": "Question",
-            name: faq.q,
-            acceptedAnswer: { "@type": "Answer", text: faq.a },
-          })),
-        }}
-      />
+      <JsonLd<FAQPage> item={buildFaqPageSchema(standingTableFaq)} />
       <EquipmentProductPage product={standingTable} />
     </>
   );

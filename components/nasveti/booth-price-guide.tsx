@@ -45,7 +45,7 @@ export function BoothPriceGuide() {
             body="Neomejeno tiskanje, prisotna ekipa in fotografije v 48 urah so vključeni v vsak paket."
             href="/cenik"
             cta="Odpri cenik"
-            secondary={{ href: "/photo-booth", label: "Photo Booth paketi" }}
+            secondary={{ href: "/photo-booth", label: "Photo booth najem" }}
           />
         }
       >

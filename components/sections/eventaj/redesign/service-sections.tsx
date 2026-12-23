@@ -247,7 +247,7 @@ export function PackageCards({
               featured ? "ev-dark ev-berry-bg" : "bg-[var(--ev-white)]",
             )}
           >
-            <div className="flex items-baseline justify-between gap-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h3 className="ev-display text-[28px]">{item.name}</h3>
               {featured && <span className="ev-badge mr-0">Najpogostejša izbira</span>}
             </div>
@@ -274,7 +274,7 @@ export function PackageCards({
             </InquiryTrigger>
             <InquiryTrigger
               defaults={{ type, hours: String(item.hours), qrGallery: true, albumSize: withAlbum(item.hours) }}
-              className="mt-4 text-center text-[14px] underline decoration-1 underline-offset-4 transition-opacity hover:opacity-70"
+              className="mt-4 min-h-11 text-center text-[14px] underline decoration-1 underline-offset-4 transition-opacity hover:opacity-70"
             >
               Dodaj QR galerijo · +{qrPrice} € / dogodek
             </InquiryTrigger>

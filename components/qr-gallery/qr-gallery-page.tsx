@@ -129,7 +129,7 @@ function ProofStrip() {
     <section className="border-b ev-rule">
       <div className="ev-wrap flex flex-wrap items-center justify-center gap-x-4 gap-y-2 py-5 text-center text-[14px] text-[var(--ev-stone)]">
         <span className="ev-tabular">
-          {REVIEW_RATING_LABEL} ★ iz {REVIEW_COUNT} Google ocen
+          Google · {REVIEW_RATING_LABEL} iz {REVIEW_COUNT} ocen
         </span>
         <span aria-hidden="true">·</span>
         <span>{EVENTS_DONE} izvedenih dogodkov</span>

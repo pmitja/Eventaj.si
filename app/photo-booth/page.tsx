@@ -1,21 +1,8 @@
 import { PhotoBoothRedesignPage } from "@/components/sections/eventaj/redesign/photo-booth-page";
-import {
-  buildFaqPageSchema,
-  eventajAggregateRating,
-  priceValidUntil,
-} from "@/content/eventaj/structured-data";
-import { Metadata } from "next";
-import { JsonLd } from "react-schemaorg";
-import { BreadcrumbList, FAQPage, Service } from "schema-dts";
+import { PhotoBoothSchema } from "@/components/sections/eventaj/photo-booth-schema";
+import type { Metadata } from "next";
 
 const photoBoothPageTitle = "Photo booth najem po vsej Sloveniji od 299 € | Eventaj.si";
-
-const pricingPlans = [
-  { name: "Basic", price: "299", description: "2 uri najema photo bootha" },
-  { name: "Standard", price: "349", description: "3 ure najema photo bootha" },
-  { name: "Premium", price: "399", description: "4 ure najema photo bootha" },
-  { name: "Basic + QR galerija", price: "324", description: "2 uri Photo Booth najema in QR galerija dogodka" },
-] as const;
 
 export const metadata: Metadata = {
   title: photoBoothPageTitle,
@@ -72,66 +59,7 @@ export const metadata: Metadata = {
 export default function PhotoBooth() {
   return (
     <>
-      <JsonLd<Service>
-        item={{
-          "@context": "https://schema.org",
-          "@type": "Service",
-          name: "Photo booth najem",
-          url: "https://www.eventaj.si/photo-booth",
-          provider: {
-            "@type": "LocalBusiness",
-            name: "Eventaj.si",
-            url: "https://www.eventaj.si",
-            image: "https://www.eventaj.si/application/logo.svg",
-            email: "info@eventaj.si",
-            telephone: "+386 31 285 143",
-            address: {
-              "@type": "PostalAddress",
-              addressCountry: "SI",
-              addressLocality: "Lenart v Slovenskih goricah",
-              addressRegion: "Štajerska",
-              postalCode: "2230",
-              streetAddress: "Slomškova ulica 1",
-            },
-          },
-          areaServed: "Slovenija",
-          aggregateRating: eventajAggregateRating,
-          description:
-            "Profesionalni najem photo bootha za poroke, poslovne dogodke, festivale in zabave po vsej Sloveniji. Vključuje operaterja, rekvizite, personalizirane predloge in takojšnje tiskanje fotografij.",
-          offers: {
-            "@type": "AggregateOffer",
-            lowPrice: "299",
-            highPrice: "399",
-            priceCurrency: "EUR",
-            availability: "https://schema.org/InStock",
-            priceValidUntil,
-          },
-          serviceType: "Photo Booth Rental",
-          category: ["Photo Booth", "Event Services", "Photography Services"],
-          hasOfferCatalog: {
-            "@type": "OfferCatalog",
-            name: "Photo Booth Packages",
-            itemListElement: pricingPlans.map((plan) => ({
-              "@type": "Offer",
-              name: plan.name,
-              price: plan.price,
-              priceCurrency: "EUR",
-              description: plan.description,
-            })),
-          },
-        }}
-      />
-      <JsonLd<BreadcrumbList>
-        item={{
-          "@context": "https://schema.org",
-          "@type": "BreadcrumbList",
-          itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Domov", item: "https://www.eventaj.si" },
-            { "@type": "ListItem", position: 2, name: "Photo booth", item: "https://www.eventaj.si/photo-booth" },
-          ],
-        }}
-      />
-      <JsonLd<FAQPage> item={buildFaqPageSchema()} />
+      <PhotoBoothSchema />
       <PhotoBoothRedesignPage />
     </>
   );

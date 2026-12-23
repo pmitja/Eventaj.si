@@ -440,28 +440,28 @@ export const booth360FaqItems = [
 
 export const photoFeatures = [
   {
-    title: "Neomejeno fotografij",
-    desc: "Gostje lahko skozi celoten dogodek ustvarijo in natisnejo neomejeno število fotografij.",
+    title: "Neomejeno fotografij in takojšnjega tiska",
+    desc: "Fotografiramo s fotoaparatom DSLR in studijsko osvetlitvijo. Vsak gost lahko takoj dobi svoj izvod.",
   },
   {
-    title: "Fotografije v nekaj sekundah",
-    desc: "Vsaka fotografija je natisnjena takoj. Spomin, ki ga gost odnese domov še isti večer.",
+    title: "Operater ves čas najema",
+    desc: "Naša ekipa pripravi opremo, pomaga gostom pri fotografiranju in skrbi za tisk.",
   },
   {
-    title: "Personaliziran dizajn",
-    desc: "Okvir fotografij prilagodimo vašemu dogodku (z imeni, datumom, logotipom ali vizualno podobo).",
+    title: "Personaliziran okvir",
+    desc: "Na vsako fotografijo dodamo imena, datum dogodka ali logotip podjetja.",
   },
   {
-    title: "Izbrani rekviziti",
-    desc: "Skrbno izbrani rekviziti, ki dopolnijo vzdušje in poskrbijo za sproščene fotografije.",
+    title: "Izbor zabavnih rekvizitov",
+    desc: "Gostje lahko izbirajo med očali, klobuki in tablicami s šaljivimi napisi.",
   },
   {
-    title: "Popolna podpora na dogodku",
-    desc: "Za postavitev, pomoč gostom in nemoten potek poskrbi član naše ekipe.",
+    title: "Zasebna galerija v 48 urah",
+    desc: "Vse fotografije prejmeš v polni ločljivosti. Med dogodkom je možno tudi deljenje prek QR kode.",
   },
   {
-    title: "Digitalna galerija",
-    desc: "Vse fotografije prejmete v 48 urah v zasebni digitalni galeriji za ogled, deljenje in prenos.",
+    title: "Brezplačen prevoz do 20 km",
+    desc: "Do 20 km od Lenarta pri Mariboru sta prevoz in postavitev brezplačna. Za druge kraje po Sloveniji strošek navedemo vnaprej v ponudbi.",
   },
 ] as const;
 

@@ -58,13 +58,34 @@ export const standingTable: EquipmentProduct = {
   ],
   helpTitle: "Potrebuješ pomoč pri količini?", helpText: "Sporoči število gostov in tip dogodka. Pomagali ti bomo oceniti število miz ter uskladiti dostavo.",
   faq: [
-    { q: "Koliko miz je na voljo?", a: "Na voljo je do 17 stoječih miz. Razpoložljivost preverimo po prejemu povpraševanja." },
-    { q: "Ali je prt vključen v ceno?", a: "Da. Pri vsaki mizi lahko izbereš bel ali črn prt." },
-    { q: "Ali lahko kombiniram bele in črne prte?", a: "Da. Želeno razmerje zapiši v opombe povpraševanja." },
-    { q: "Kako se obračuna prevoz?", a: "Dostavljamo od 5 miz naprej, v radiju 50 km od Maribora. Prevoz se obračuna posebej po 0,40 €/km." },
-    { q: "Ali lahko najamem manj kot 5 miz?", a: "Da. Za manj kot 5 miz je možen samo osebni prevzem." },
-    { q: "Za kakšne dogodke so mize primerne?", a: "Za poroke, poslovne dogodke, sprejeme, praznovanja in pogostitve." },
-    { q: "Kdaj je rezervacija potrjena?", a: "Rezervacija je potrjena ob prejemu predplačila." },
+    {
+      q: "Koliko stoječih barskih miz je na voljo in kakšna je cena?",
+      a: "Na voljo je do 17 stoječih barskih miz po ceni 12,50 € na mizo na dan. V ceno je že vključen bel ali črn raztegljiv prt po izbiri, barvi pa lahko poljubno kombinirate.",
+    },
+    {
+      q: "Kje vse dostavljate stoječe barske mize in koliko stane prevoz?",
+      a: "Stoječe barske mize dostavljamo od 5 miz naprej v radiju 50 km od Maribora (Maribor, Lenart, Ptuj, Slovenska Bistrica, Gornja Radgona, Murska Sobota in okolica). Prevoz se obračuna posebej po tarifi 0,40 €/km. Za manj kot 5 miz je možen osebni prevzem v Lenartu v Slovenskih goricah.",
+    },
+    {
+      q: "Ali lahko najamem stoječe barske mize skupaj s photo boothom?",
+      a: "Da. Če najamete stoječe barske mize skupaj s photo boothom ali 360° boothom, uskladimo skupno dostavo in postavitev na vaši lokaciji, kar vam prihrani čas in usklajevanje z več ponudniki.",
+    },
+    {
+      q: "Koliko stoječih barskih miz potrebujem glede na število gostov?",
+      a: "Kot okvirno pravilo priporočamo 1 stoječo barsko mizo na 6 do 8 gostov za sproščen sprejem ali aperitiv. Za 40 gostov običajno zadostuje 5–6 miz, za 80 gostov 10–12 miz, za večje dogodke do 140 gostov pa do 17 miz.",
+    },
+    {
+      q: "Ali lahko mize prevzamem sam in jih vrnem naslednji dan?",
+      a: "Da, za osebni prevzem v Lenartu v Slovenskih goricah se dogovorimo vnaprej ob potrditvi termina. Ob povpraševanju vam sporočimo natančne mere zloženih miz, da lahko pripravite primerno vozilo, ter uskladimo uro prevzema in vračila.",
+    },
+    {
+      q: "Ali moram prte po dogodku oprati sam?",
+      a: "Ne, za čiščenje in pranje prtov po dogodku poskrbimo mi. Mize in prte vrnete po dogovoru brez dodatnega dela za vas.",
+    },
+    {
+      q: "Kdaj je rezervacija stoječih barskih miz potrjena?",
+      a: "Razpoložljivost preverimo takoj po prejemu povpraševanja (odgovor v 24 urah), rezervacija pa je potrjena ob prejemu predplačila.",
+    },
   ],
   seoTitle: "Najem stoječih barskih miz – 12,50 €/dan | Eventaj.si", seoDescription: "Najem in izposoja stoječih barskih miz za poroke in dogodke: 12,50 € na mizo na dan, bel ali črn prt vključen. Do 17 miz, dostava okoli Maribora.", sku: "EVENTAJ-STOJ-MIZA", availability: "LimitedAvailability",
   images: [

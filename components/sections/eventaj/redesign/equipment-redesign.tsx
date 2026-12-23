@@ -10,6 +10,7 @@ import { EquipmentInquiryCard } from "../equipment/equipment-inquiry-card";
 import { ProductImageCarousel } from "../equipment/product-image-carousel";
 import { RedesignFaq } from "./redesign-faq";
 import { RedesignClosing } from "./redesign-footer";
+import { StandingTableGuide } from "./standing-table-guide";
 import { FeatureList, SectionHead } from "./service-sections";
 
 const productGuides: Record<string, { slug: string; label: string }> = {
@@ -290,6 +291,8 @@ export function EquipmentProductRedesign({ product }: { product: EquipmentProduc
         items={product.useCases.map((item) => ({ title: item.title, desc: item.text }))}
         icons={[Sparkles, Sparkles, Sparkles]}
       />
+
+      {product.id === "standing-table" && <StandingTableGuide />}
 
       <section aria-labelledby="eq-help-title" className="ev-blush-bg py-20 md:py-28">
         <div className="ev-wrap grid items-center gap-10 lg:grid-cols-[1fr_auto]">

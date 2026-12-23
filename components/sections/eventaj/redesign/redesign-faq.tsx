@@ -10,9 +10,11 @@ type FaqItem = { q: string; a: string };
 
 export function RedesignFaq({
   items = faqItems,
+  title,
   moreLink = { href: "/pogosta-vprasanja", label: "Vsa pogosta vprašanja" },
   formal = false,
 }: {
+  title?: React.ReactNode;
   items?: ReadonlyArray<FaqItem>;
   moreLink?: { href: string; label: string };
   /** Vikanje, za strani, ki nagovarjajo z "vi". */
@@ -26,7 +28,7 @@ export function RedesignFaq({
       <div className="ev-wrap grid gap-12 lg:grid-cols-12 lg:gap-10">
         <div className="lg:sticky lg:top-28 lg:col-span-4 lg:self-start">
           <h2 id="ev-faq-title" className="ev-display ev-h2">
-            Vse, kar {formal ? "vas" : "te"} <em>zanima</em>
+            {title ?? <>Vse, kar {formal ? "vas" : "te"} <em>zanima</em></>}
           </h2>
           <p className="mt-6 max-w-[38ch] text-[16px] leading-relaxed text-[var(--ev-stone)]">
             Vse pomembne informacije na enem mestu. {formal ? "Če imate dodatno vprašanje, nam pišite na" : "Če imaš dodatno vprašanje, nam piši na"}{" "}

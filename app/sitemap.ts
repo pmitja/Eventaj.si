@@ -1,13 +1,14 @@
 import { MetadataRoute } from 'next'
 import { qrGalleryUseCases } from '@/content/qr-gallery'
 import { guides } from '@/content/nasveti'
+import { photoBoothLocations } from '@/content/eventaj/locations'
 import { equipmentProducts } from '@/content/eventaj/equipment'
 
 export default function sitemap(): MetadataRoute.Sitemap {
 	const baseUrl = 'https://www.eventaj.si'
 	// Release date — bump this when content meaningfully changes (avoids a
 	// fresh lastmod on every build, which Google learns to distrust).
-	const currentDate = '2026-11-09'
+	const currentDate = '2026-12-23'
 
 	return [
 		// Main pages
@@ -100,6 +101,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
 			lastModified: guide.updated,
 			changeFrequency: 'monthly' as const,
 			priority: 0.8,
+		})),
+		...Object.values(photoBoothLocations).map(({ href }) => ({
+			url: baseUrl + href,
+			lastModified: currentDate,
+			changeFrequency: 'monthly' as const,
+			priority: 0.85,
 		})),
 		// SEO landing pages by event type
 		...[
