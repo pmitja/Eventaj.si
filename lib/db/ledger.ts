@@ -1,5 +1,5 @@
 import { computeOverview, parseClockHours } from "@/lib/ledger/compute";
-import { defaultLists, LIST_KEYS, type LedgerLists, type ListKey } from "@/lib/ledger/lists";
+import { defaultLists, LIST_KEYS, RENTAL_SERVICES, withRentalServices, type LedgerLists, type ListKey } from "@/lib/ledger/lists";
 import { LEDGER_TABLES, type FieldDef, type FieldType, type LedgerTableName, type LedgerYear } from "@/lib/ledger/schema";
 import { standingTable } from "@/content/eventaj/equipment";
 import { sql } from "./index";
@@ -58,6 +58,7 @@ export async function getLists(): Promise<LedgerLists> {
   for (const row of rows) {
     if ((LIST_KEYS as string[]).includes(row.key)) lists[row.key as ListKey] = row.items;
   }
+  lists.services = withRentalServices(lists.services);
   return lists;
 }
 
@@ -279,6 +280,9 @@ export type DoneEvent = {
 // The latest offer of an inquiry: the one sent last, else the one made last.
 const LATEST_OFFER = `ORDER BY o.sent_at IS NULL, o.sent_at DESC, o.created_at DESC LIMIT 1`;
 
+// Storitev values of the Dogodki rows Koledar shows.
+const CALENDAR_ROWS = ["Photo Booth", "360° Booth", "Bundle", ...RENTAL_SERVICES].map((name) => name.toLowerCase());
+
 // Completed events from every ledger year, with the students who worked them, for the calendar.
 export async function listDoneEvents(): Promise<DoneEvent[]> {
   const rows = (await sql().query(`
@@ -297,12 +301,12 @@ export async function listDoneEvents(): Promise<DoneEvent[]> {
     FROM ledger_events e
     LEFT JOIN ledger_students s ON s.event_id = e.id
     LEFT JOIN inquiries i ON i.id = e.inquiry_id
-    -- Koledar shows booths only; a row without Storitev stays (not decided yet).
+    -- Koledar shows booths and the vintage and retro rentals; a row without Storitev stays (not decided yet).
     WHERE e.date IS NOT NULL
-      AND (NULLIF(trim(e.service), '') IS NULL OR lower(trim(e.service)) IN ('photo booth', '360° booth', 'bundle'))
+      AND (NULLIF(trim(e.service), '') IS NULL OR lower(trim(e.service)) = ANY($1::text[]))
     GROUP BY e.id, i.id
     ORDER BY e.date, e.code
-  `)) as (Omit<DoneEvent, "tables" | "tablecloth"> & { equipmentSummary: string | null; offerOptions: Parameters<typeof tableInfo>[1] })[];
+  `, [CALENDAR_ROWS])) as (Omit<DoneEvent, "tables" | "tablecloth"> & { equipmentSummary: string | null; offerOptions: Parameters<typeof tableInfo>[1] })[];
   return rows.map(({ equipmentSummary, offerOptions, ...row }) => ({ ...row, ...tableInfo(equipmentSummary, offerOptions) }));
 }
 

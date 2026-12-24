@@ -1,14 +1,11 @@
 import { eventTypeText, type EventDetails } from "@/lib/event-details/schema";
-import { NO_DELIVERY } from "@/lib/ledger/lists";
+import { INQUIRY_LEDGER_SERVICES, NO_DELIVERY } from "@/lib/ledger/lists";
 import type { OfferOptions } from "@/lib/offers/schema";
 import { serviceForInquiry, tableSelectionFromInquiry } from "@/lib/offers/services";
 import { toDateKey } from "@/lib/slovenian-date";
 import type { StoredFormData } from "./inquiries";
 import { sql } from "./index";
 import { createYear, insertLedgerRow } from "./ledger";
-
-// Inquiry type → "Storitev" in Dogodki. Equipment rentals are not photo booth events.
-const SERVICES: Partial<Record<StoredFormData["type"], string>> = { basic: "Photo Booth", "360": "360° Booth", both: "Bundle" };
 
 // Same names as the album items in Zaloga, so stock usage keeps counting them.
 function stockAlbum(size: string | undefined, color: string | undefined) {
@@ -49,7 +46,7 @@ async function acceptedOffer(inquiryId: number) {
   return offers[0] ?? null;
 }
 
-// A confirmed booth inquiry keeps one row in Poslovanje → Dogodki, plus a Študenti row per student
+// A confirmed booth, vintage or retro inquiry keeps one row in Poslovanje → Dogodki, plus a Študenti row per student
 // going. Only what the inquiry knows is written (date, client, hours, service, album, execution) and
 // the accepted offer's total as Nakazilo, marked not paid yet: after the event the row waits in
 // "Opravljeni, čaka plačilo" until someone marks it paid. Km and cartridge stay manual. Kontakt gets the inquiry's e-mail unless someone typed another. The inquiry's note fills Opombe when the row is first made. Rows nobody has touched are removed again when the
@@ -69,7 +66,7 @@ export async function syncInquiryToLedger(inquiryId: number, previous: EventDeta
   const row = rows[0];
   const offer = await acceptedOffer(inquiryId);
   if (row && serviceForInquiry(row.form_data) === "tables") return syncTableRental(inquiryId, row);
-  const service = row ? SERVICES[row.form_data.type] : undefined;
+  const service = row ? INQUIRY_LEDGER_SERVICES[row.form_data.type] : undefined;
   const date = row ? toDateKey(row.form_data.date) : null;
 
   if (!row || row.status !== "confirmed" || !service || !date) {

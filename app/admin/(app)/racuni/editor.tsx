@@ -30,6 +30,8 @@ import { formatNumericSlovenianDate as date } from "@/lib/slovenian-date";
 import { cn } from "@/lib/utils";
 import { previewInvoice, resolveDelivery, saveInvoice, saveLetter, sendInvoice } from "./actions";
 import { field, primary, secondary } from "./list";
+import { invoiceCatalog } from "@/lib/invoices/catalog";
+import { CompanyInput } from "./company-input";
 
 type Props = {
   lastIssued: Record<string, number>;
@@ -68,6 +70,7 @@ export function InvoiceEditor({ today, initial, saved, source, lastIssued }: Pro
   const locked = issued && saved.state !== "issued";
   const key = saved ? { id: saved.id, revision: saved.revision } : null;
   const amount = total(data);
+  const catalog = invoiceCatalog(data.service);
   const pdf = "/api/admin/invoices?id=" + saved?.id;
   const edit = (index: number, change: Partial<Invoice["items"][number]>) =>
     setData({ ...data, items: data.items.map((v, i) => (i === index ? { ...v, ...change } : v)) });
@@ -197,13 +200,29 @@ export function InvoiceEditor({ today, initial, saved, source, lastIssued }: Pro
                 <input readOnly className={cn(field, "bg-adm-bg font-semibold tabular")} value={data.number} />
               </Label>
               {input("place", "Kraj izdaje")}
-              {input("name", "Ime in priimek ali naziv podjetja", "text", true)}
+              <CompanyInput
+                value={data.name}
+                disabled={issued}
+                onChange={(change) => setData({ ...data, ...change })}
+              />
               {input("address", "Ulica in hišna številka")}
               {input("city", "Poštna številka in kraj")}
               {input("tax", "Davčna št. / ID za DDV (neobvezno)")}
               {input("service", "Datum storitve", "date")}
               {input("date", "Datum izdaje", "date")}
               {input("due", "Rok plačila", "date")}
+              {(data.purchaseOrder || !issued) && (
+                <Label wide title="Po naročilnici št. (neobvezno)">
+                  <input
+                    className={field}
+                    disabled={issued}
+                    value={data.purchaseOrder ?? ""}
+                    maxLength={160}
+                    placeholder="Npr. 2026-123 z dne 15. 12. 2026"
+                    onChange={(e) => setData({ ...data, purchaseOrder: e.target.value })}
+                  />
+                </Label>
+              )}
             </div>
             {!issued && (
               <p className="m-0 text-[13px] text-adm-muted">
@@ -219,6 +238,29 @@ export function InvoiceEditor({ today, initial, saved, source, lastIssued }: Pro
           >
             {data.items.map((item, i) => (
               <div className="grid min-w-0 grid-cols-3 items-end gap-2 border-b border-adm-line pb-4" key={i}>
+                {!issued && (
+                  <select
+                    className={cn(field, "col-span-3 cursor-pointer")}
+                    aria-label={`Izberi iz cenika za postavko ${i + 1}`}
+                    value=""
+                    onChange={(e) => {
+                      const [group, index] = e.target.value.split("-").map(Number);
+                      const selected = catalog[group].options[index];
+                      edit(i, { ...selected, price: String(selected.price).replace(".", ",") });
+                    }}
+                  >
+                    <option value="" disabled>Izberi iz cenika ali vpiši spodaj</option>
+                    {catalog.map((group, g) => (
+                      <optgroup key={group.label} label={group.label}>
+                        {group.options.map((option, j) => (
+                          <option key={j} value={`${g}-${j}`}>
+                            {option.description} · {euro(Math.round(option.price * 100))}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                )}
                 <label className="col-span-3 flex min-w-0 flex-col gap-1.5 text-[13px] text-adm-sub">
                   Opis storitve {i + 1}
                   <textarea
@@ -279,7 +321,7 @@ export function InvoiceEditor({ today, initial, saved, source, lastIssued }: Pro
                   onClick={() => setData({ ...data, items: [...data.items, { ...emptyItem }] })}
                 >
                   <Plus size={16} />
-                  Postavka
+                  Dodaj postavko
                 </button>
               )}
               <div className="ml-auto text-right">

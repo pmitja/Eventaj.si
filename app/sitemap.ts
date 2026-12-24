@@ -4,6 +4,8 @@ import { guides } from '@/content/nasveti'
 import { photoBoothLocations } from '@/content/eventaj/locations'
 import { equipmentProducts } from '@/content/eventaj/equipment'
 
+import { retroPhoto, retroVideo } from '@/content/eventaj/retro'
+
 export default function sitemap(): MetadataRoute.Sitemap {
 	const baseUrl = 'https://www.eventaj.si'
 	// Release date — bump this when content meaningfully changes (avoids a
@@ -20,6 +22,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
 		},
 
 		// Product pages
+		...[retroPhoto, retroVideo].map((item) => ({
+			url: baseUrl + item.path,
+			lastModified: '2026-12-24',
+			changeFrequency: 'weekly' as const,
+			priority: 0.9,
+			images: [baseUrl + '/application/retro/' + (item === retroPhoto ? 'foto' : 'film') + '.webp'],
+		})),
+		{
+			url: `${baseUrl}/vintage-photo-booth`,
+			lastModified: '2026-12-24',
+			changeFrequency: 'weekly',
+			priority: 0.9,
+			images: [`${baseUrl}/application/vintage/kabina.webp`],
+		},
 		{
 			url: `${baseUrl}/360-photo-booth`,
 			lastModified: currentDate,

@@ -24,7 +24,7 @@ export function InquirySummary({ data, quote, onEdit }: {
                 {" · "}{quote.albumPrice ? `+${formatPrice(quote.albumPrice)}` : "vključen"}
               </li>
             )}
-            {quote.qrGallery && <li>QR galerija · +{formatPrice(quote.galleryPrice)}</li>}
+            {quote.qrGallery && <li>QR galerija · {quote.galleryPrice ? `+${formatPrice(quote.galleryPrice)}` : "vključena"}</li>}
             {quote.livePhotos && <li>Fotografije takoj prek QR kode · +{formatPrice(photographerQrLivePrice)}</li>}
             {quote.selectedExtras.map(({ key, label, price }) => <li key={key}>{label} · +{formatPrice(price)}</li>)}
             {quote.equipment.items.map(({ product, quantity, details, price }) => (

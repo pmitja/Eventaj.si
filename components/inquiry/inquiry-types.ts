@@ -10,6 +10,7 @@ export type EquipmentSelection = {
 export type InquiryData = {
   type: string;
   hours: string;
+  secondCamera?: boolean;
   qrGallery: boolean;
   photographerQrLive: boolean;
   woodenSigns?: boolean;

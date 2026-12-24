@@ -6,11 +6,12 @@ import { audit } from "@/lib/audit";
 import { formatAuditDate } from "@/lib/audit-labels";
 import { createYear, insertLedgerRow, parseValue } from "@/lib/db/ledger";
 import { sql } from "@/lib/db";
+import { CALENDAR_SERVICES } from "@/lib/ledger/lists";
 import { deleteAbsence, insertAbsence, listAbsences } from "@/lib/db/absences";
 
 export type NewCalendarEvent = {
   date: string;
-  service: "Photo Booth" | "360° Booth" | "Mize";
+  service: (typeof CALENDAR_SERVICES)[number];
   client: string;
   contact: string;
   location: string;
@@ -25,7 +26,7 @@ export type NewCalendarEvent = {
 
 type Result = { ok: true } | { ok: false; error: string };
 
-// A day clicked in Koledar becomes a row in Poslovanje: booths go to Dogodki, tables to Najem miz,
+// A day clicked in Koledar becomes a row in Poslovanje: booths, vintage and retro rentals go to Dogodki, tables to Najem miz,
 // and each student picked gets a Študenti row linked to it, as if typed in there.
 export async function addCalendarEvent(input: NewCalendarEvent): Promise<Result> {
   const user = await requireAdminAction();
@@ -33,7 +34,7 @@ export async function addCalendarEvent(input: NewCalendarEvent): Promise<Result>
     const date = parseValue("date", input.date);
     if (typeof date !== "string") throw new Error("Manjka datum");
     if (!input.client.trim()) throw new Error("Manjka naročnik");
-    if (!["Photo Booth", "360° Booth", "Mize"].includes(input.service)) throw new Error("Neznana storitev");
+    if (!CALENDAR_SERVICES.includes(input.service)) throw new Error("Neznana storitev");
 
     const year = Number(date.slice(0, 4));
     const years = (await sql()`SELECT 1 FROM ledger_years WHERE year = ${year}`) as unknown[];

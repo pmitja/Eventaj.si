@@ -84,7 +84,7 @@ export const standingTable: EquipmentProduct = {
     },
     {
       q: "Kdaj je rezervacija stoječih barskih miz potrjena?",
-      a: "Razpoložljivost preverimo takoj po prejemu povpraševanja (odgovor v 24 urah), rezervacija pa je potrjena ob prejemu predplačila.",
+      a: "Razpoložljivost preverimo takoj po prejemu povpraševanja (odgovor v 24 urah), rezervacija pa je potrjena, ko pisno potrdite ponudbo. Avansa ni, celoten znesek poravnate najkasneje 72 ur pred začetkom dogodka. Podjetja lahko plačajo po dogodku na podlagi računa, morebitno varščino pa vnaprej.",
     },
   ],
   seoTitle: "Najem stoječih barskih miz – 12,50 €/dan | Eventaj.si", seoDescription: "Najem in izposoja stoječih barskih miz za poroke in dogodke: 12,50 € na mizo na dan, bel ali črn prt vključen. Do 17 miz, dostava okoli Maribora.", sku: "EVENTAJ-STOJ-MIZA", availability: "LimitedAvailability",
@@ -120,7 +120,7 @@ products.push({
     { q: "Ali lahko uporabim svoje barve in pisavo?", a: "Pri nakupu po meri da. Pri najemu izbiraš med belo in ogledalno podlago." },
     { q: "Kaj če se poroka zamakne in urnik ne drži?", a: "Priporočamo približne ure, saj se urnik dogodka pogosto zamakne." },
     { q: "Ali tabla zdrži zunaj?", a: "Da, dibond in pleksi sta odporna proti dežju. Ob močnejšem vetru stojalo obtežimo." },
-    { q: "Kdaj je rezervacija potrjena?", a: "Ko potrdiš osnutek in prejmemo predplačilo." },
+    { q: "Kdaj je rezervacija potrjena?", a: "Ko pisno potrdiš ponudbo in osnutek. Avansa ni, celoten znesek poravnaš najkasneje 72 ur pred začetkom dogodka. Podjetja lahko plačajo po dogodku na podlagi računa. Morebitna varščina se plača vnaprej." },
   ],
   seoTitle: "Tabla dobrodošlice za poroko – najem ali nakup | Eventaj.si", seoDescription: "Najem ali izdelava table dobrodošlice 60 × 90 cm z imeni in datumom. Bela ali ogledalna izvedba, stojalo vključeno.", sku: "EVENTAJ-TABLA-DOBRODOSLICE", availability: "LimitedAvailability", images: [
     { src: "/application/oprema/tabla-dobrodoslice/tabla-dobrodoslice-crno-bela-program.webp", alt: "Črno-bela dvodelna tabla dobrodošlice z urnikom poročnega dne na kovinskem stojalu", fit: "contain" },

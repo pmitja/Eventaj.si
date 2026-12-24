@@ -87,8 +87,8 @@ export function PriceBoard() {
             Sestavi svojo <em>ponudbo</em>
           </h2>
           <p className="ev-lede text-[var(--ev-stone)] lg:col-span-4 lg:col-start-9">
-            Sestavi okvirno ponudbo glede na svoje želje. Končno ponudbo pripravimo in potrdimo pred
-            rezervacijo. Celoten cenik je na strani{" "}
+            Tu izberi klasični Photo Booth, 360° Booth ali oba. Za{" "}
+            <a href="#retro" className="underline underline-offset-4">Vintage in retro pakete</a> izberi najem posebej. Vse cene najdeš na strani{" "}
             <Link href="/cenik" className="text-[var(--ev-night)] underline decoration-1 underline-offset-4">
               cenik
             </Link>

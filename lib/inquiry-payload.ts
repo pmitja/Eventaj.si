@@ -16,7 +16,7 @@ export const inquiryFormSchema = z.object({
   hours: optional(40),
   startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
   message: optional(4000),
-  type: z.enum(["360", "basic", "both", "equipment", "photographer"]),
+  type: z.enum(["360", "basic", "both", "equipment", "photographer", "vintage", "retroPhoto", "retroVideo"]),
   eventType: optional(200),
   guests: optional(40),
   product: optional(200),

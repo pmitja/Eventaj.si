@@ -65,7 +65,7 @@ export function RedesignServices() {
       <div className="ev-wrap">
         <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
           <h2 id="ev-services-title" className="ev-display ev-h2 lg:col-span-7">
-            Dva načina ustvarjanja <em>spominov</em>
+            Fotografija ali <em>360° video?</em>
           </h2>
           <p className="ev-lede text-[var(--ev-stone)] lg:col-span-4 lg:col-start-9">
             Photo Booth s takojšnjim tiskom ali 360° Booth. Oba pripeljemo, postavimo

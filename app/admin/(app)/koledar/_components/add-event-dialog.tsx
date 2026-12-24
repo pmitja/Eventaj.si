@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { FormDialog, type FieldSpec, type FormValues } from "@/app/admin/_components/form-dialog";
 import type { Absence } from "@/lib/db/absences";
-import { NO_DELIVERY, splitPeople } from "@/lib/ledger/lists";
+import { isRetroService } from "@/content/eventaj/retro";
+import { vintageInquiryType } from "@/content/eventaj/vintage";
+import { CALENDAR_SERVICES, NO_DELIVERY, splitPeople } from "@/lib/ledger/lists";
 import { addAbsence, addCalendarEvent, type NewCalendarEvent } from "../actions";
 import { absenceWarning, absentAmong } from "./absences";
 
@@ -12,12 +14,15 @@ import { absenceWarning, absentAmong } from "./absences";
 export type CalendarLists = { executions: string[]; students: string[]; tableDrivers: string[]; people: string[] };
 
 export const ABSENCE = "Odsotnost";
-const SERVICES = ["Photo Booth", "360° Booth", "Mize", ABSENCE] as const;
+// The full name does not fit the button.
+const SERVICES = [...CALENDAR_SERVICES, ABSENCE].map((name) => ({ value: name, label: name === vintageInquiryType ? "Vintage Booth" : name }));
 
 const isAbsence = (values: FormValues) => values.service === ABSENCE;
 const isTables = (values: FormValues) => values.service === "Mize";
 const isBooth = (values: FormValues) => !isTables(values) && !isAbsence(values);
 const isEvent = (values: FormValues) => !isAbsence(values);
+// Retro cameras are lent for the whole event, without a start time or hours.
+const hasTime = (values: FormValues) => isBooth(values) && !isRetroService(values.service);
 
 function dateLabel(date: string) {
   return new Date(`${date}T12:00:00Z`).toLocaleDateString("sl-SI", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
@@ -25,16 +30,16 @@ function dateLabel(date: string) {
 
 type Props = { date: string | null; service?: string; lists: CalendarLists; absences: Absence[]; onClose: () => void };
 
-// Adds a booth event to Dogodki, a rental to Najem miz, or an absence, starting on the clicked day.
+// Adds a booth, vintage or retro event to Dogodki, a rental to Najem miz, or an absence, starting on the clicked day.
 export function AddEventDialog({ date, service, lists, absences, onClose }: Props) {
   const router = useRouter();
 
   const fields: FieldSpec[] = [
-    { key: "service", label: "Vrsta", kind: "seg", wide: true, options: [...SERVICES], initial: service },
+    { key: "service", label: "Vrsta", kind: "seg", wide: true, options: SERVICES, initial: service },
     { key: "client", label: "Naročnik", kind: "text", required: true, placeholder: "Ime ali podjetje", when: isEvent },
     { key: "contact", label: "Kontakt", kind: "text", placeholder: "E-pošta ali telefon", when: isBooth },
-    { key: "startTime", label: "Ura pričetka", kind: "text", placeholder: "npr. 19:00", when: isBooth },
-    { key: "hours", label: "Ure", kind: "number", placeholder: "npr. 3", when: isBooth },
+    { key: "startTime", label: "Ura pričetka", kind: "text", placeholder: "npr. 19:00", when: hasTime },
+    { key: "hours", label: "Ure", kind: "number", placeholder: "npr. 3", when: hasTime },
     { key: "location", label: "Lokacija", kind: "text", wide: true, placeholder: "Naslov dogodka", when: isEvent },
     { key: "execution", label: "Izvedba dogodka", kind: "select", wide: true, options: lists.executions, when: isBooth },
     {
@@ -90,8 +95,8 @@ export function AddEventDialog({ date, service, lists, absences, onClose }: Prop
           client: values.client,
           contact: tables ? "" : values.contact,
           location: values.location,
-          startTime: tables ? "" : values.startTime,
-          hours: tables ? "" : values.hours,
+          startTime: hasTime(values) ? values.startTime : "",
+          hours: hasTime(values) ? values.hours : "",
           studentsNeeded: tables ? "" : values.studentsNeeded,
           tableCount: tables ? values.tableCount : "",
           execution: tables ? values.deliveredBy : values.execution,

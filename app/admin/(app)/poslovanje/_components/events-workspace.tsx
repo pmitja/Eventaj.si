@@ -8,6 +8,7 @@ import { EventFormCell } from "@/app/admin/_components/event-form-link";
 import { FormDialog, type FieldSpec } from "@/app/admin/_components/form-dialog";
 import { Panel } from "@/app/admin/_components/panel";
 import { formatEur, isOwed, isPaid, paymentMethod, rowTotal, unpaidAmount } from "@/lib/ledger/compute";
+import { isRetroService } from "@/content/eventaj/retro";
 import { STUDENTS_NEEDED } from "@/lib/ledger/lists";
 import { cn } from "@/lib/utils";
 import type { EventDetailsRequest } from "@/lib/db/event-details";
@@ -52,7 +53,7 @@ function readiness(row: Row, students: string[], form: EventDetailsRequest | und
   return [
     { label: "Izvedba", ok: Boolean(row.execution) },
     ...(studentsNeeded ? [{ label: `Študenti ${students.length}/${needed}`, ok: students.length >= needed }] : []),
-    { label: "Ura pričetka", ok: Boolean(row.startTime) },
+    ...(isRetroService(row.service ?? "") ? [] : [{ label: "Ura pričetka", ok: Boolean(row.startTime) }]),
     ...(prints(row.service) ? [{ label: "Obrazec", ok: Boolean(form?.submittedAt) }, { label: "Ozadje", ok: Boolean(row.background) }] : []),
   ];
 }
@@ -245,8 +246,8 @@ export function EventsWorkspace({ year, rows: initial, lists, albums, cartridges
     { key: "client", label: "Naročnik", kind: "text", required: true, placeholder: "Ime ali podjetje" },
     { key: "contact", label: "Kontakt", kind: "text", wide: true, placeholder: "E-naslov, Instagram, telefon …" },
     { key: "km", label: "Km", kind: "number", placeholder: "0" },
-    { key: "hours", label: "Ure", kind: "number", required: true, placeholder: "0" },
-    { key: "startTime", label: "Ura pričetka", kind: "text", placeholder: "npr. 19:00" },
+    { key: "hours", label: "Ure", kind: "number", required: true, placeholder: "0", when: (v) => !isRetroService(v.service) },
+    { key: "startTime", label: "Ura pričetka", kind: "text", placeholder: "npr. 19:00", when: (v) => !isRetroService(v.service) },
     { key: "location", label: "Lokacija", kind: "text", placeholder: "Naslov dogodka" },
     { key: "service", label: "Storitev", kind: "select", options: lists.services, wide: true, initial: lists.services[0] ?? "" },
     { key: "transfer", label: "Nakazilo €", kind: "money", placeholder: "0,00" },

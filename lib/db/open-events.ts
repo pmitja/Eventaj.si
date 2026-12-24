@@ -1,6 +1,6 @@
 import type { EventDetails } from "@/lib/event-details/schema";
 import { eventTypeText } from "@/lib/event-details/schema";
-import { STUDENTS_NEEDED } from "@/lib/ledger/lists";
+import { INQUIRY_LEDGER_SERVICES, STUDENTS_NEEDED } from "@/lib/ledger/lists";
 import { cleanTime, toDateKey } from "@/lib/slovenian-date";
 import type { StoredFormData } from "./inquiries";
 import { sql } from "./index";
@@ -27,7 +27,8 @@ export type OpenEvent = {
   free: number;
 };
 
-const SERVICES: Partial<Record<StoredFormData["type"], string>> = { basic: "Photo Booth", "360": "360° Booth", both: "Photo Booth + 360°" };
+// Students do not know the ledger's name "Bundle".
+const SERVICES: Partial<Record<string, string>> = { ...INQUIRY_LEDGER_SERVICES, both: "Photo Booth + 360°" };
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 

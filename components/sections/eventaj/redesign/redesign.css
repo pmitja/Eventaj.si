@@ -809,3 +809,14 @@ html:has(.ev-inquiry-overlay) {
    Reserve the gutter permanently and drop the compensating margin so nothing moves. */
 html:has(.ev) { scrollbar-gutter: stable; }
 html:has(.ev) body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !important; }
+
+/* Service cards on /nov-landing: champagne action on dark grounds, night on light ones. */
+.ev .ev-btn-card {
+  background: var(--ev-night);
+  color: var(--ev-porcelain);
+}
+
+.ev .ev-dark .ev-btn-card {
+  background: var(--ev-champagne);
+  color: var(--ev-night);
+}

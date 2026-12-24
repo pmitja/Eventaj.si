@@ -15,7 +15,7 @@ const GROUPS: { title: string; lists: { key: ListKey; usedIn: string }[] }[] = [
   {
     title: "Dogodki in ekipa",
     lists: [
-      { key: "services", usedIn: "Storitev v Dogodkih" },
+      { key: "services", usedIn: "Storitev v Dogodkih. Vintage in retro najemi so vedno na voljo" },
       { key: "executions", usedIn: "Kdo izvede dogodek – Dogodki, Koledar, povpraševanja" },
       { key: "initialHelp", usedIn: "Kdo pride samo na postavitev" },
       { key: "students", usedIn: "Študenti na dogodkih, v Študentih in dostopih" },

@@ -32,7 +32,7 @@ function CityPackages({ city }: { city: PhotoBoothCity }) {
         <SectionHead
           id="packages-title"
           title={<>Paketi in cene za <em>{city.name === "Ljubljana" ? "Ljubljano" : city.name}</em></>}
-          lede="Akontacije ni. Celoten znesek poravnaš po predračunu najkasneje 72 ur pred dogodkom. DDV se ne obračuna."
+          lede="Akontacije ni. Celoten znesek poravnaš po predračunu najkasneje 72 ur pred dogodkom. Podjetja lahko plačajo po dogodku na podlagi računa, morebitno varščino pa vnaprej. DDV se ne obračuna."
         />
         <PackageCards packages={photoPackages} type="Photo Booth" qrPrice={photoBoothQrGalleryPrice} />
         <div className="mt-14 grid gap-6 border-t ev-rule pt-8 lg:grid-cols-3">

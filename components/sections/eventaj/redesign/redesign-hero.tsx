@@ -48,8 +48,8 @@ export function RedesignHero() {
             Spomini, ki trajajo <em>dlje kot zabava</em>
           </h1>
           <p className="ev-lede mt-7 text-[var(--ev-porcelain)]/90">
-            Photo Booth s takojšnjim tiskom in 360° Booth za rojstne dneve, poroke in
-            poslovne zabave. Pridemo, postavimo in ostanemo z vami ves večer, kjerkoli v Sloveniji.
+            Photo Booth s takojšnjim tiskom in 360° Booth za poroke, rojstne dneve in poslovne zabave po Sloveniji.{" "}
+            <a href="#retro" className="underline decoration-1 underline-offset-4 hover:text-[var(--ev-champagne)]">Odkrij še vintage kabino, retro fotoaparate in kamero.</a>
           </p>
 
           <HeroDateCheck className="mt-10" />

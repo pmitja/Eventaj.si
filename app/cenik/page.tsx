@@ -1,24 +1,25 @@
 import { CenikRedesignPage } from "@/components/sections/eventaj/redesign/cenik-redesign";
 import { booth360Packages, photoPackages } from "@/content/eventaj/data";
 import { photoBoothQrGalleryPrice, qrGalleryPrice } from "@/content/eventaj/qr-gallery-pricing";
+import { vintageInquiryType, vintagePackages, vintagePath } from "@/content/eventaj/vintage";
 import { priceValidUntil } from "@/content/eventaj/structured-data";
 import { Metadata } from "next";
 import { JsonLd } from "react-schemaorg";
 import type { BreadcrumbList, Offer, OfferCatalog } from "schema-dts";
 
-const pageTitle = "Cenik Photo Bootha, 360° Bootha in QR galerije | Eventaj.si";
+const pageTitle = "Cenik za Photo Booth, 360° Booth in retro najem | Eventaj.si";
 
 export const metadata: Metadata = {
   title: pageTitle,
   description:
-    "Pregleden cenik za Photo Booth, 360° Booth in QR galerijo. Photo Booth od 299 €, 360° Booth od 319 €, QR galerija 35 € na dogodek.",
+    "Primerjaj cene za Photo Booth, 360° Booth, Vintage Photo Booth, retro fotoaparate za svate, retro video kamero z montažo in QR galerijo.",
   alternates: {
     canonical: "https://www.eventaj.si/cenik",
   },
   openGraph: {
     title: pageTitle,
     description:
-      "Paketi za Photo Booth in 360° Booth ter QR galerija za 35 € na dogodek.",
+      "Paketi za Photo Booth, 360° Booth, vintage kabino, retro fotoaparate, video kamero in QR galerijo.",
     url: "https://www.eventaj.si/cenik",
     siteName: "Eventaj.si",
     images: [
@@ -36,7 +37,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: pageTitle,
     description:
-      "Paketi za Photo Booth in 360° Booth ter QR galerija za 35 € na dogodek.",
+      "Paketi za Photo Booth, 360° Booth, vintage kabino, retro fotoaparate, video kamero in QR galerijo.",
     images: ["/og/eventaj-og.jpg"],
   },
   robots: {
@@ -66,6 +67,11 @@ export default function CenikPage() {
           name: "Cenik Eventaj.si",
           url: "https://www.eventaj.si/cenik",
           itemListElement: [
+            {
+              "@type": "OfferCatalog",
+              name: vintageInquiryType,
+              itemListElement: vintagePackages.map((pkg) => offer(pkg.name, pkg.price, `${vintageInquiryType} · ${pkg.duration}`, `https://www.eventaj.si${vintagePath}`)),
+            },
             {
               "@type": "OfferCatalog",
               name: "Photo booth najem",
@@ -108,7 +114,7 @@ export default function CenikPage() {
           ],
         }}
       />
-      <CenikRedesignPage h1={pageTitle.replace(/s*|s*Eventaj.si$/, "")} />
+      <CenikRedesignPage h1={pageTitle.split(" | ")[0]} />
     </>
   );
 }

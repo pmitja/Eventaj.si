@@ -10,7 +10,7 @@ import type { Absence } from "@/lib/db/absences";
 import { formatPlain } from "@/lib/ledger/compute";
 import { splitPeople } from "@/lib/ledger/lists";
 import { absenceWarning, absentAmong } from "./absences";
-import { crewText, isDone, rentalWho, typeLabels, whoText, type Entry } from "./calendar-entries";
+import { crewText, durationText, isDone, rentalWho, typeLabels, whoText, type Entry } from "./calendar-entries";
 import { ExecutionPicker } from "./execution-picker";
 import { QuickInfo } from "./quick-info";
 import { StudentsPicker } from "./students-picker";
@@ -46,7 +46,7 @@ function rows(entry: Entry, execution: string | null, students: string[]): [stri
       ["Začetek", event.startTime],
       ["Lokacija", event.location || "ni znana"],
       ["Storitev", typeLabels[event.type] ?? event.type],
-      ["Trajanje", event.type !== "equipment" && event.hours ? `${event.hours} h` : null],
+      [event.type.startsWith("retro") ? "Paket" : "Trajanje", event.type !== "equipment" && event.hours ? durationText(event.hours) : null],
       ["Album", !booth ? null : event.album === "Ne" ? "brez albuma" : event.album ?? "še ni znano"],
       ["Obrazec", booth ? (event.detailsSubmitted ? "oddan" : "čaka na obrazec") : null],
       ["Kdo gre", crewText(execution, students) ?? "ni določeno"],

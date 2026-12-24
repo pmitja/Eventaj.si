@@ -7,7 +7,7 @@ import { LocalBusiness, Organization, WebSite } from "schema-dts";
 export const metadata: Metadata = {
   title: "Eventaj.si | Photo Booth in 360° Booth za dogodke",
   description:
-    "Eventaj.si ustvarja Photo Booth in 360° Booth doživetja za poroke, poslovne dogodke in praznovanja po Sloveniji. Oglejte si storitve, pakete in proste termine.",
+    "Najem Photo Bootha, 360° Bootha, vintage kabine, retro fotoaparatov in video kamere za poroke in dogodke po Sloveniji. Preveri pakete in proste termine.",
   keywords: [
     "Eventaj.si",
     "Photo Booth dogodki",

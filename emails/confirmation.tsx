@@ -4,6 +4,8 @@ import { photoBoothQrGalleryPrice, qrGalleryPrice } from "@/content/eventaj/qr-g
 import { albumColorLabels, albumSizeLabels, getAlbumPrice } from "@/content/eventaj/album-pricing";
 import { formatSlovenianDate } from "@/lib/slovenian-date";
 import { BrandEmail } from "./brand";
+import { retroPhoto, retroVideo } from "@/content/eventaj/retro";
+import { vintageInquiryType, vintagePackage } from "@/content/eventaj/vintage";
 
 export type ReceiptProps = { formData: FormField; id?: number };
 
@@ -16,6 +18,9 @@ export function InquiryReceipt({ formData: d, id, internalTotal }: ReceiptProps 
     both: "Photo Booth + 360° Booth",
     equipment: "Oprema za dogodke",
     photographer: "Fotografiranje dogodkov",
+    vintage: vintageInquiryType,
+    retroPhoto: retroPhoto.name,
+    retroVideo: retroVideo.name,
   }[d.type];
   const album =
     d.albumSize && d.type === "basic"
@@ -32,11 +37,12 @@ export function InquiryReceipt({ formData: d, id, internalTotal }: ReceiptProps 
     ["Datum", d.date && formatSlovenianDate(d.date)],
     ["Lokacija", d.location],
     ["Začetek najema", d.startTime],
-    ["Trajanje", d.hours && (/^\d+$/.test(d.hours) && d.type !== "equipment" ? d.hours + " h" : d.hours)],
+    [d.type.startsWith("retro") ? "Paket" : "Trajanje", d.hours && (/^\d+$/.test(d.hours) && d.type !== "equipment" ? d.hours + " h" : d.hours)],
     ["Dogodek", d.eventType],
     ["Gostov", d.guests],
     ["Album", album],
-    ["QR galerija", d.qrGallery && "+" + (d.type === "360" ? qrGalleryPrice : photoBoothQrGalleryPrice) + " €"],
+    ["QR galerija", d.qrGallery && (d.type === "vintage" && vintagePackage(d.hours)?.includesQr
+      ? "vključena v paket" : "+" + (d.type === "360" || d.type === "retroVideo" || (d.type === "retroPhoto" && d.hours !== retroPhoto.options[1]) ? qrGalleryPrice : photoBoothQrGalleryPrice) + " €")],
     ["Izdelek", d.product],
     ["Količina", d.quantity],
     ["Prt", d.tableclothColor],
@@ -45,7 +51,7 @@ export function InquiryReceipt({ formData: d, id, internalTotal }: ReceiptProps 
     ["Ime", d.name],
     ["E-pošta", d.email],
     ["Telefon", d.phone],
-    [d.type === "both" ? "Dodatki in oprema" : "Okvirna cena", internalTotal && internalTotal + " €"],
+    [d.type === "both" || (d.type === "retroPhoto" && d.hours !== retroPhoto.options[0]) ? "Dodatki in oprema" : "Okvirna cena", internalTotal && internalTotal + " €"],
   ].filter(([, v]) => v);
   return (
     <BrandEmail

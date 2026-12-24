@@ -1,4 +1,4 @@
-import { boothFaq } from "@/content/eventaj/booth-faq";
+import { photoBoothFaqPage as faqItems } from "@/content/eventaj/booth-faq";
 import { RedesignClosing } from "@/components/sections/eventaj/redesign/redesign-footer";
 import { FAQSection } from "@/components/sections/faq-section";
 import { Metadata } from "next";
@@ -59,94 +59,6 @@ export const metadata: Metadata = {
     apple: "https://www.eventaj.si/application/icon-256x256.png",
   },
 };
-
-const faqItems = [
-  {
-    question: "Ali dobimo fotografije v digitalni obliki?",
-    answer:
-      "Da, poleg tiskanih fotografij prejmete tudi vse fotografije v digitalni obliki v visoki ločljivosti. Fotografije so primerne za tisk in deljenje na družbenih omrežjih.",
-  },
-  {
-    question: "Kako hitro so fotografije natisnjene?",
-    answer:
-      boothFaq.printing,
-  },
-  {
-    question: "Kakšen prostor potrebujemo za Photo Booth?",
-    answer:
-      boothFaq.photoSpace,
-  },
-  {
-    question: "Kako poteka rezervacija najema?",
-    answer:
-      "Rezervacija najema Photo Booth poteka preko telefona +386 31 285 143 ali e-pošte info@eventaj.si. Posredujte nam datum, lokacijo in okvirni urnik, mi pa pripravimo ponudbo in pogodbo za potrditev termina.",
-  },
-  {
-    question: "Ali pokrivate Ljubljano, Maribor, Celje in Primorsko?",
-    answer:
-      "Da, Eventaj.si pokriva celotno Slovenijo. Brezplačen prevoz z vključeno postavitvijo nudimo do 20 km iz Lenarta v Slovenskih goricah, za ostale regije pripravimo jasno ponudbo z doplačilom za potne stroške.",
-  },
-  {
-    question: "Ali je v ceno vključena postavitev in asistenca?",
-    answer:
-      boothFaq.setup,
-  },
-  {
-    question: "Kako je z dodatnimi kilometri ali daljšim najemom?",
-    answer:
-      "Vsak paket vključuje brezplačen prevoz do 20 km in dogovorjeno trajanje (2–4 ure). Za daljše razdalje ali dodatne ure pripravimo jasno ponudbo, zato nam ob povpraševanju sporočite lokacijo in želene čase.",
-  },
-  {
-    question: "Kaj je potrebno za najem Photo Bootha?",
-    answer:
-      "Potrebno je imeti dostop do elektrike. V kolikor želite rezervirati Photo Booth, vas prosimo kontaktirajte.",
-  },
-  {
-    question: "Kaj vključuje najem Photo Bootha?",
-    answer:
-      "Najem vključuje foto kabino, profesionalno opremo, rekvizite, personalizirane predloge za fotografije, tiskanje na licu mesta in pomoč asistenta.",
-  },
-  {
-    question: "Ali lahko uporabljamo Photo Booth na prostem?",
-    answer:
-      boothFaq.outdoors,
-  },
-  {
-    question: "Koliko časa lahko najamemo Photo Booth?",
-    answer:
-      "Ponujamo različne pakete najema, od nekaj ur do celodnevnega dogodka, odvisno od vaših potreb.",
-  },
-  {
-    question: "Kakšne vrste dogodkov so primerne za Photo Booth?",
-    answer:
-      "Photo Booth je idealen za poroke, rojstne dneve, korporativne dogodke, promocije, sejme in zabave.",
-  },
-  {
-    question: "Kdaj je treba rezervirati Photo Booth?",
-    answer:
-      "Priporočamo, da rezervacijo opravite čim prej, saj so termini pogosto zasedeni, zlasti ob vikendih.",
-  },
-  {
-    question: "Ali je možno prilagoditi ozadje?",
-    answer:
-      "Da, nudimo različna ozadja ali izdelamo unikatno ozadje, ki ustreza vaši tematiki.",
-  },
-  {
-    question: "Kako je s plačilom?",
-    answer:
-      "Avansa ni. Celoten znesek poravnate z bančnim nakazilom najkasneje 72 ur pred začetkom dogodka.",
-  },
-  {
-    question: "Ali ponujate tematske Photo Booth-e?",
-    answer:
-      "Da, pripravimo tematski Photo Booth, ki se ujema z vašim dogodkom (npr. retro, glam, boho).",
-  },
-  {
-    question: "Kako hitro po dogodku dobimo digitalne fotografije?",
-    answer:
-      boothFaq.gallery,
-  },
-];
 
 export default function PhotoBoothFAQPage() {
   return (

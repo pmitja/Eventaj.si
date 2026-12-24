@@ -1,9 +1,15 @@
-import { Check, ChevronDown, Pencil, Plus } from "lucide-react";
+import { ServiceIcon } from "@/components/icons/ServiceIcon";
+import { qrGalleryOrderUrl } from "@/content/qr-gallery";
+import { qrGalleryPrice } from "@/content/eventaj/qr-gallery-pricing";
+import { ArrowUpRight, Check, ChevronDown, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import { SlovenianDatePicker } from "@/components/ui/slovenian-date-picker";
 import { getSelectionsFulfillmentLabel } from "@/content/eventaj/equipment";
 import { photographerHourOptions, photographerInquiryType, photographerQrLivePrice } from "@/content/eventaj/photographer";
 import { cn } from "@/lib/utils";
+import { isRetroService, retroPhoto, retroVideo } from "@/content/eventaj/retro";
+import { VintageHours } from "./vintage-hours";
+import { vintageHourOptions, vintageInquiryType, vintagePackage } from "@/content/eventaj/vintage";
 import { EquipmentPicker } from "./equipment-picker";
 import { Field, PillGrid } from "./inquiry-fields";
 import { durationLabel, formatPrice, type InquiryQuote } from "./inquiry-quote";
@@ -29,10 +35,23 @@ function AddControl({ selected, edit = false }: { selected: boolean; edit?: bool
   );
 }
 
-export function InquiryStepService({ data, update, quote }: StepProps & { quote: InquiryQuote }) {
+const choices = [
+  "Photo Booth", "360° Booth", vintageInquiryType, "Oba",
+  retroPhoto.name, retroVideo.name, photographerInquiryType, "QR galerija",
+];
+const choiceLabel = (name: string) => name === "Oba" ? "Photo Booth + 360°" : name;
+const choiceClass = "flex min-h-14 items-center gap-2 rounded-xl border border-[var(--ev-rule)] px-2 py-2 text-left text-sm font-medium hover:border-[var(--ev-wine)] focus-visible:outline-[var(--ev-wine)] aria-pressed:border-[var(--ev-wine)] aria-pressed:bg-[var(--ev-porcelain)] sm:gap-3 sm:px-4";
+
+export function InquiryStepService({ data, update, quote, changing, setChanging }: StepProps & {
+  quote: InquiryQuote;
+  changing: boolean;
+  setChanging: (value: boolean) => void;
+}) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const equipmentOnly = quote.serviceType === "equipment";
   const photographer = quote.serviceType === "photographer";
+  const vintage = quote.serviceType === "vintage";
+  const vintagePrints = vintage && vintagePackage(data.hours)?.prints;
   const hasEquipment = quote.equipment.items.length > 0;
   const hasQr = photographer ? quote.livePhotos : quote.qrGallery;
   const qrName = photographer ? "Fotografije prek QR kode" : "QR galerija";
@@ -40,25 +59,74 @@ export function InquiryStepService({ data, update, quote }: StepProps & { quote:
 
   return (
     <div className="grid grid-cols-1 gap-6">
-      <PillGrid
-        columns="grid-cols-2 [&>button:last-child]:col-span-2"
-        items={["Photo Booth", "360° Booth", "Oba", photographerInquiryType, "Oprema za dogodke"]}
-        value={data.type}
-        onChange={(value) => {
-          update("type", value);
-          if (value === "Oprema za dogodke") setPickerOpen(true);
-        }}
-      />
-      {data.type && !equipmentOnly && (
+      {data.type && !changing && (
+        <button type="button" className={cn(choiceClass, "bg-[var(--ev-porcelain)]")}
+          onClick={() => setChanging(true)}>
+          <ServiceIcon name={data.type} />
+          <span className="flex-1 text-base">{choiceLabel(data.type)}</span>
+          <span className="text-[var(--ev-wine)] underline underline-offset-4">Spremeni</span>
+        </button>
+      )}
+      {(!data.type || changing) && (
+        <div className="grid grid-cols-1 min-[370px]:grid-cols-2 gap-2">
+          {choices.map((item) => item === "QR galerija" ? (
+            <a key={item} href={qrGalleryOrderUrl} target="_blank" rel="noopener noreferrer" className={choiceClass}>
+              <ServiceIcon name={item} />
+              <span className="flex-1">{item}<span className="block text-xs text-[var(--ev-stone)]">Naroči za {qrGalleryPrice} €</span></span>
+              <ArrowUpRight size={16} aria-hidden />
+            </a>
+          ) : (
+            <button type="button" key={item} aria-pressed={data.type === item} className={choiceClass}
+              onClick={() => {
+                if (item !== data.type) update("type", item);
+                setChanging(false);
+              }}>
+              <ServiceIcon name={item} />
+              <span>{choiceLabel(item)}</span>
+            </button>
+          ))}
+          <button type="button" className={cn(choiceClass, "col-span-full mt-2")} aria-pressed={equipmentOnly}
+            onClick={() => {
+              update("type", "Oprema za dogodke");
+              setChanging(false);
+              setPickerOpen(true);
+            }}>
+            <ServiceIcon name="Oprema za dogodke" />
+            <span className="flex-1">Oprema za dogodke</span>
+            <ChevronDown size={16} className="-rotate-90" aria-hidden />
+          </button>
+        </div>
+      )}
+      {!changing && data.type === retroPhoto.name && (
+        <Field label="Najem petih fotoaparatov" required>
+          <PillGrid columns="grid-cols-3" items={[...retroPhoto.options]} value={data.hours} onChange={(option) => update("hours", option)} />
+          <p className="mt-2 text-sm text-[var(--ev-stone)]">
+            {quote.customPrice ? "Ceno kompleta skupaj z izbrano kabino potrdimo v ponudbi." : "Zasebna spletna galerija je vključena v najem."}
+          </p>
+        </Field>
+      )}
+      {!changing && data.type === retroVideo.name && (
+        <>
+          <Field label="Dolžina poročnega filma" required>
+            <PillGrid columns="grid-cols-3" items={retroVideo.packages.map((p) => p.length)} value={data.hours} onChange={(length) => update("hours", length)} />
+          </Field>
+          <Field label="Število kamer za vikend" required>
+            <PillGrid columns="grid-cols-2" items={["1 kamera", "2 kameri"]} value={data.secondCamera ? "2 kameri" : "1 kamera"}
+              format={(item) => item === "2 kameri" ? item + " (+" + retroVideo.extraCamera + " €)" : item}
+              onChange={(item) => update("secondCamera", item === "2 kameri")} />
+          </Field>
+        </>
+      )}
+      {!changing && data.type && !equipmentOnly && !isRetroService(data.type) && (
         <Field label={photographer ? "Trajanje fotografiranja" : "Trajanje najema"} required>
           <PillGrid
-            columns={photographer ? "grid-cols-3" : "grid-cols-4"}
-            items={photographer ? photographerHourOptions : ["2", "3", "4"]}
+            columns={photographer || vintage ? "grid-cols-3" : "grid-cols-4"}
+            items={photographer ? photographerHourOptions : vintage ? vintageHourOptions : ["2", "3", "4"]}
             format={durationLabel}
-            value={data.hours}
+            value={vintage && extended ? "4" : data.hours}
             onChange={(value) => update("hours", value)}
           >
-            {!photographer && (
+            {!photographer && !vintage && (
               <div className={cn(
                 "relative flex items-center justify-center gap-1 rounded-[12px] border text-sm font-medium focus-within:ring-2 focus-within:ring-[var(--ev-wine)]",
                 extended ? "border-[var(--ev-night)] bg-[var(--ev-night)] text-[var(--ev-white)]" : "border-[var(--ev-rule)]",
@@ -78,12 +146,16 @@ export function InquiryStepService({ data, update, quote }: StepProps & { quote:
             )}
           </PillGrid>
           {photographer && <p className="mt-2 text-sm text-[var(--ev-stone)]">Urejanje fotografij je vključeno v ceno.</p>}
+          {vintage && Number(data.hours) >= 4 && (
+            <VintageHours hours={data.hours} onChange={(hours) => update("hours", hours)} />
+          )}
+          {vintage && <p className="mt-2 text-sm text-[var(--ev-stone)]">{vintagePrints ? `Cena vključuje ${vintagePrints}, album in digitalne fotografije.` : "Album in digitalne fotografije so vključeni v ceno."}{quote.galleryPrice === 0 && " Paket Premium vključuje tudi QR galerijo."}</p>}
         </Field>
       )}
-      {data.type && (
+      {!changing && data.type && (
         <Field label={equipmentOnly ? "Izbrana oprema" : "Dodatki po želji"} required={equipmentOnly}>
           <div className="divide-y divide-[var(--ev-rule)] border-y border-[var(--ev-rule)]">
-            {!equipmentOnly && (
+            {!equipmentOnly && quote.galleryPrice > 0 && (
               <div className="flex items-center gap-1">
                 <div className="min-w-0 flex-1 py-3">
                   <div className="flex items-center">
@@ -162,7 +234,7 @@ export function InquiryStepDetails({ data, update }: StepProps) {
           required
         />
       </Field>
-      {data.type !== "Oprema za dogodke" && (
+      {data.type !== "Oprema za dogodke" && !isRetroService(data.type) && (
         <Field label="Ura začetka najema (neobvezno)" htmlFor="inquiry-start">
           <input id="inquiry-start" type="time" value={data.startTime} onChange={(event) => update("startTime", event.target.value)} className="eventaj-input" />
         </Field>

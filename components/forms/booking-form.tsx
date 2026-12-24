@@ -498,7 +498,7 @@ export type FormField = {
   location: string;
   hours: string;
   message?: string;
-  type: "360" | "basic" | "both" | "equipment" | "photographer";
+  type: "360" | "basic" | "both" | "equipment" | "photographer" | "vintage" | "retroPhoto" | "retroVideo";
   eventType?: string;
   guests?: string;
   product?: string;

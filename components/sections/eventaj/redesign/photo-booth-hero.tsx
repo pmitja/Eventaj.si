@@ -37,26 +37,34 @@ const defaultCopy: ServiceHeroCopy = {
   lede: "Photo booth, ki mu rečemo tudi foto stojnica, fotobox ali foto kotiček, s takojšnjim tiskom fotografij. Neomejene fotografije, rekviziti in spletna galerija za poroke, poslovne dogodke in zasebna praznovanja po vsej Sloveniji.",
 };
 
-export function PhotoBoothHero({ copy = defaultCopy }: { copy?: ServiceHeroCopy }) {
-  const slides = copy.cityCta ? photos.slice(0, 4) : photos;
-  const packagesHref = copy.cityCta ? "#paketi" : "#cenik";
+export function PhotoBoothHero({ copy = defaultCopy, rental }: {
+  copy?: ServiceHeroCopy;
+  rental?: { slides: ReadonlyArray<HeroSlide>; type: string; price: number; note: string; priceLabel?: string; badge?: string };
+}) {
+  const slides = rental?.slides ?? (copy.cityCta ? photos.slice(0, 4) : photos);
+  const packagesHref = copy.cityCta || rental ? "#paketi" : "#cenik";
   const show = useHeroSlides(slides.length);
 
   return (
     <section className="ev-dark relative isolate flex min-h-[min(100svh,1040px)] flex-col overflow-hidden">
-      <div className="absolute inset-y-0 right-0 -z-10 w-full overflow-hidden lg:w-[64%]" aria-hidden="true">
-        <HeroSlideImages slides={slides} index={show.index} sizes="(max-width: 1023px) 160vh, 100vw" />
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(28,13,23,0.4)_0%,rgba(28,13,23,0.8)_32%,rgba(28,13,23,0.96)_62%)] lg:bg-[linear-gradient(90deg,rgba(28,13,23,1)_0%,rgba(28,13,23,0.6)_22%,rgba(28,13,23,0.1)_52%)]" />
+      <div className={cn("absolute inset-y-0 right-0 -z-10 w-full overflow-hidden lg:w-[64%]", rental && "max-lg:h-[clamp(360px,55svh,570px)]")} aria-hidden="true">
+        <HeroSlideImages slides={slides} index={show.index} sizes={rental ? "(max-width: 1023px) 100vw, 64vw" : "(max-width: 1023px) 160vh, 100vw"} />
+        <div className={cn("absolute inset-0 lg:bg-[linear-gradient(90deg,rgba(28,13,23,1)_0%,rgba(28,13,23,0.6)_22%,rgba(28,13,23,0.1)_52%)]", !rental && "bg-[linear-gradient(180deg,rgba(28,13,23,0.4)_0%,rgba(28,13,23,0.8)_32%,rgba(28,13,23,0.96)_62%)]")} />
         <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[var(--ev-night)] to-transparent" />
       </div>
 
-      <div className="ev-wrap flex flex-1 flex-col justify-end pb-12 pt-32 md:pb-16 lg:justify-center lg:pb-20">
-        <div className="ev-rise max-w-[720px]">
+      <div className={cn("ev-wrap flex flex-1 flex-col justify-end pb-12 pt-32 md:pb-16 lg:justify-center lg:pb-20", rental && "max-lg:pt-[clamp(235px,40svh,430px)]")}>
+        <div className={cn("ev-rise max-w-[720px]", rental && "lg:max-w-[min(46vw,590px)]")}>
           {!copy.cityCta && <h1 className="sr-only">{copy.h1}</h1>}
-          <p className="mb-5 text-[19px] sm:mb-7 sm:text-[23px]">
+          <p className="mb-5 flex flex-wrap items-center gap-3 text-[19px] sm:mb-7 sm:text-[23px]">
             <a href={packagesHref} className="ev-tag !py-3 transition-transform hover:-translate-y-0.5">
-              <small>Paketi od</small> {BASE_PRICE} €
+              <small>{rental ? rental.priceLabel ?? "Okvirno od" : "Paketi od"}</small> {rental?.price ?? BASE_PRICE} €
             </a>
+            {rental?.badge && (
+              <span className="rounded-full border border-[var(--ev-champagne)] bg-[var(--ev-night)]/70 px-4 py-2 text-[14px] font-medium leading-none text-[var(--ev-champagne)] sm:text-[15px]">
+                {rental.badge}
+              </span>
+            )}
           </p>
           {copy.cityCta ? (
             <h1 className="ev-display text-[clamp(32px,9vw,36px)] sm:text-[clamp(36px,4.8vw,72px)] leading-[1.04]">{copy.title}</h1>
@@ -77,7 +85,7 @@ export function PhotoBoothHero({ copy = defaultCopy }: { copy?: ServiceHeroCopy 
               <a href={packagesHref} className="ev-btn ev-btn-ghost w-full sm:w-auto">Poglej pakete in cene</a>
             </div>
           ) : (
-            <HeroDateCheck defaults={{ type: "Photo Booth" }} className="mt-10" />
+            <HeroDateCheck defaults={{ type: rental?.type ?? "Photo Booth" }} className="mt-10" />
           )}
           <div className="mt-8">
             <HeroSlideControls slides={slides} {...show} />
@@ -94,7 +102,7 @@ export function PhotoBoothHero({ copy = defaultCopy }: { copy?: ServiceHeroCopy 
             ))}
           </ul>
           <p className="mt-3 max-w-[52ch] text-[14px] text-[var(--ev-mist)]">
-            Med drugim so nam zaupali ŠKSG, AutoDelta, Forvis Mazars in Mlada Slovenija.
+            {rental?.note ?? "Med drugim so nam zaupali ŠKSG, AutoDelta, Forvis Mazars in Mlada Slovenija."}
           </p>
         </div>
       </div>

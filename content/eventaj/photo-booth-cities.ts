@@ -42,7 +42,7 @@ export const maribor = {
     },
     {
       q: "Kdaj je priporočljivo rezervirati termin za poroko ali decembrsko zabavo v Mariboru?",
-      a: "Za poletne poročne sobote priporočamo rezervacijo 6–12 mesecev vnaprej, za poslovne novoletne zabave v decembru in rojstne dneve pa 2–4 mesece vnaprej. Na povpraševanja odgovorimo v 24 urah, za rezervacijo pa ni potrebna akontacija — celoten znesek se poravna po predračunu najkasneje 72 ur pred dogodkom.",
+      a: "Za poletne poročne sobote priporočamo rezervacijo 6–12 mesecev vnaprej, za poslovne novoletne zabave v decembru in rojstne dneve pa 2–4 mesece vnaprej. Na povpraševanja odgovorimo v 24 urah, za rezervacijo pa ni potrebna akontacija — celoten znesek se poravna po predračunu najkasneje 72 ur pred dogodkom. Podjetja lahko plačajo po dogodku na podlagi računa, morebitno varščino pa vnaprej.",
     },
     {
       q: "Ali je možen osebni ogled opreme pred dogodkom?",
@@ -93,7 +93,7 @@ export const ljubljana = {
     },
     {
       q: "Kako poteka rezervacija in plačilo?",
-      a: "Po prejemu povpraševanja v 24 urah pripravimo točno ponudbo z vključenim prevozom za vašo lokacijo. Akontacije ne zahtevamo — celoten znesek se poravna po predračunu najkasneje 72 ur pred dogodkom. Podjetje ni zavezanec za DDV.",
+      a: "Po prejemu povpraševanja v 24 urah pripravimo točno ponudbo z vključenim prevozom za vašo lokacijo. Akontacije ne zahtevamo — celoten znesek se poravna po predračunu najkasneje 72 ur pred dogodkom. Podjetja lahko plačajo po dogodku na podlagi računa, morebitno varščino pa vnaprej. Eventaj ni zavezanec za DDV.",
     },
     {
       q: "Ali lahko najamemo tudi 360° photo booth ali QR galerijo v Ljubljani?",
@@ -144,7 +144,7 @@ export const celje = {
     },
     {
       q: "Koliko časa pred dogodkom je treba rezervirati in kdaj je plačilo?",
-      a: "Za poroke priporočamo rezervacijo 6–12 mesecev vnaprej, za rojstne dneve in poslovne dogodke pa 2–4 mesece prej. Ponudbo prejmete v 24 urah, akontacije ni, celoten znesek pa se poravna po predračunu najkasneje 72 ur pred dogodkom.",
+      a: "Za poroke priporočamo rezervacijo 6–12 mesecev vnaprej, za rojstne dneve in poslovne dogodke pa 2–4 mesece prej. Ponudbo prejmete v 24 urah, akontacije ni, celoten znesek pa se poravna po predračunu najkasneje 72 ur pred dogodkom. Podjetja lahko plačajo po dogodku na podlagi računa, morebitno varščino pa vnaprej.",
     },
   ],
 } as const;

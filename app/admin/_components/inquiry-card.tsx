@@ -23,6 +23,9 @@ import { InquiryStatusControl } from "./inquiry-status";
 import { ease, StaggerItem } from "./motion";
 
 export const typeLabels: Record<string, string> = {
+  vintage: "Vintage Photo Booth",
+  retroPhoto: "Retro fotoaparati",
+  retroVideo: "Retro video kamera",
   basic: "Photo Booth",
   "360": "360° Booth",
   both: "Photo Booth + 360° Booth",
@@ -233,7 +236,7 @@ export function InquiryDetails({ inquiry, onGenerate, crewLists, dayInfo, varian
   const details = [
     ["Datum dogodka", formatSlovenianDate(data.date)],
     ["Lokacija", data.location || "—"],
-    ["Trajanje", data.type === "equipment" || !/^\d+$/.test(data.hours) ? data.hours : `${data.hours} h`],
+    [data.type.startsWith("retro") ? "Paket" : "Trajanje", data.type === "equipment" || !/^\d+$/.test(data.hours) ? data.hours : `${data.hours} h`],
     ["Vrsta dogodka", data.eventType],
     ["Album", album],
     ["QR galerija", data.qrGallery ? "da" : null],

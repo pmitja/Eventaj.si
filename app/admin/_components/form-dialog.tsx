@@ -234,8 +234,9 @@ function Field({ field, value, invalid, onChange }: { field: FieldSpec; value: s
 
   if (field.kind === "seg") {
     const options = field.options ?? [];
-    const narrow = rowSpans(options.length, options.length <= 3 ? options.length : options.length === 4 ? 2 : 3);
-    const wide = field.wide ? rowSpans(options.length, options.length) : narrow;
+    const narrow = rowSpans(options.length, options.length <= 3 ? options.length : options.length === 4 || options.length > 6 ? 2 : 3);
+    // More than six (the service pickers) would not fit their labels in one row.
+    const wide = field.wide ? rowSpans(options.length, options.length > 6 ? 4 : options.length) : narrow;
     return (
       <ToggleGroup
         type="single"

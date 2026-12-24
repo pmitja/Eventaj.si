@@ -1,3 +1,4 @@
+import { isRetroService } from "@/content/eventaj/retro";
 import type { CalendarEvent } from "@/lib/db/inquiries";
 import type { DoneEvent, TableRentalEvent } from "@/lib/db/ledger";
 import { plural } from "@/app/admin/_components/plural";
@@ -18,6 +19,9 @@ export type OpenInquiry = { id: number; date: string; name: string; type: string
 export const isDone = (entry: Entry, today: string) => entry.kind === "done" || (entry.kind === "rental" && entry.date < today);
 
 export const typeLabels: Record<string, string> = {
+  vintage: "Vintage Photo Booth",
+  retroPhoto: "Retro fotoaparati",
+  retroVideo: "Retro video kamera",
   basic: "Photo Booth",
   "360": "360° Booth",
   both: "Photo Booth + 360°",
@@ -91,8 +95,15 @@ export function crewNames(entry: Entry) {
 // Nobody is set to work the event yet (no execution, no students, no table driver).
 export const missingCrew = (entry: Entry) => !whoShort(entry);
 
-// An upcoming event without a start time. Table rentals have no start time to fill in.
-export const missingTime = (entry: Entry, today: string) => entry.kind !== "rental" && !isDone(entry, today) && !entry.event.startTime;
+// Retro cameras are lent for the whole event, so like tables they have no start time to fill in.
+const isRetro = (entry: Entry) =>
+  entry.kind === "planned" ? entry.event.type.startsWith("retro") : entry.kind !== "rental" && isRetroService(entry.event.service ?? "");
+
+// An upcoming event without a start time. Table and retro camera rentals have none.
+export const missingTime = (entry: Entry, today: string) => entry.kind !== "rental" && !isRetro(entry) && !isDone(entry, today) && !entry.event.startTime;
+
+// "3" and "2,5" are hours; "Cel dan", "Cel vikend" or a film length already say it all.
+export const durationText = (hours: string | number) => (/^\d+([.,]\d+)?$/.test(String(hours)) ? `${hours} h` : String(hours));
 
 // Start time shown next to an upcoming event (confirmed inquiry or a Dogodki row still ahead).
 export const startTimeOf = (entry: Entry) => (entry.kind === "planned" || entry.kind === "booked" ? entry.event.startTime : null);
@@ -130,7 +141,7 @@ export function plannedFacts(event: CalendarEvent) {
   const booth = hasBooth(event);
   return [
     typeLabels[event.type] ?? event.type,
-    event.type !== "equipment" && event.hours ? `${event.hours} h` : null,
+    event.type !== "equipment" && event.hours ? durationText(event.hours) : null,
     !booth ? null : event.album === "Ne" ? "brez albuma" : event.album ? `album: ${event.album.replace(/ album/i, "").toLowerCase()}` : null,
     booth && !event.detailsSubmitted ? "čaka na obrazec" : null,
   ].filter(Boolean) as string[];

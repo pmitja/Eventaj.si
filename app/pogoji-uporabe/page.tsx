@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { retroDeposit } from "@/content/eventaj/retro";
 
 export const metadata: Metadata = {
   title: "Pogoji uporabe | Eventaj.si",
@@ -66,12 +67,14 @@ export default function TermsPage() {
           <SubHeading>2.2 Plačilni pogoji</SubHeading>
           <p>
             Celoten znesek se poravna z bančnim nakazilom najkasneje 72 ur pred
-            začetkom dogodka.
+            začetkom dogodka. Podjetja lahko znesek poravnajo po dogodku na
+            podlagi izdanega računa, morebitno vračljivo varščino pa plačajo
+            vnaprej.
           </p>
           <p>
             Ponudnik ni zavezanec za DDV, zato DDV ni obračunan (1. odstavek
-            94. člena ZDDV-1). Po opravljenem plačilu ponudnik izda račun v
-            elektronski obliki.
+            94. člena ZDDV-1). Ponudnik izda račun v elektronski obliki: po
+            opravljenem plačilu, podjetjem s plačilom po dogodku pa pred plačilom.
           </p>
         </Section>
 
@@ -79,8 +82,12 @@ export default function TermsPage() {
           <SubHeading>3.1 Odpoved rezervacije</SubHeading>
           <p>
             Rezervacijo lahko odpoveste po e-pošti ali telefonu. Ker avansa ni,
-            odpoved pred rokom za plačilo nima stroškov. Prosimo, da nam
+            odpoved do 72 ur pred začetkom dogodka nima stroškov. Prosimo, da nam
             odpoved sporočite čim prej, da lahko termin ponudimo drugim.
+          </p>
+          <p>
+            Pri izdelkih po meri je odpoved brezplačna do potrditve osnutka. Po
+            potrditvi naročnik plača celotno ceno izdelka.
           </p>
 
           <SubHeading>3.2 Sprememba termina</SubHeading>
@@ -97,13 +104,46 @@ export default function TermsPage() {
             primeru poškodbe opreme zaradi malomarnega ravnanja je naročnik
             dolžan poravnati stroške popravila ali zamenjave opreme.
           </p>
-          <p>Ponudnik zagotavlja:</p>
+          <p>Pri najemu Photo Bootha in 360° Bootha ponudnik zagotavlja:</p>
           <List>
             <li>Profesionalno postavitev opreme</li>
             <li>Prisotnost usposobljenega osebja med celotnim dogodkom</li>
             <li>Tehnično podporo in upravljanje opreme</li>
             <li>Zavarovanje opreme za primer okvare</li>
           </List>
+
+          <SubHeading id="retro-najem">4.1 Samostojni najem retro fotoaparatov in kamer</SubHeading>
+          <p>
+            Naročnik ob najemu plača vračljivo varščino, ki ni del cene najema:
+          </p>
+          <List>
+            <li>{retroDeposit.photoSet} € za komplet petih fotoaparatov Camp Snap CS-PRO</li>
+            <li>{retroDeposit.oneCamera} € za eno kamero Camp Snap CS-8 ali {retroDeposit.twoCameras} € za dve</li>
+            <li>
+              {retroDeposit.withBooth} €, če naročnik za isti dogodek najame tudi Photo Booth ali 360° Booth z
+              operaterjem ponudnika
+            </li>
+          </List>
+          <p>
+            Ponudnik varščino vrne v {retroDeposit.refundHours} urah po pregledu opreme in prenosu posnetkov.
+          </p>
+          <p>
+            Za izgubljeno ali popolnoma uničeno opremo naročnik plača:
+          </p>
+          <List>
+            <li>{retroDeposit.replacement.photoCamera} € za posamezen fotoaparat Camp Snap CS-PRO</li>
+            <li>{retroDeposit.replacement.videoCamera} € za posamezno kamero Camp Snap CS-8</li>
+            <li>{retroDeposit.replacement.accessory} € za posamezno spominsko kartico ali kabel</li>
+          </List>
+          <p>
+            Pri popravljivi poškodbi naročnik plača strošek popravila, vendar
+            največ znesek za izgubljeno napravo. Običajne praske in znaki
+            uporabe se ne zaračunajo.
+          </p>
+          <p>
+            Ponudnik te zneske odšteje od varščine. Če jo presegajo, naročnik
+            doplača razliko.
+          </p>
         </Section>
 
         <Section title="5. Hramba in uporaba posnetega gradiva">
@@ -170,9 +210,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function SubHeading({ children }: { children: React.ReactNode }) {
+function SubHeading({ id, children }: { id?: string; children: React.ReactNode }) {
   return (
-    <h3 className="pt-2 text-[15px] font-semibold uppercase tracking-[0.08em] text-[var(--eventaj-muted)]">
+    <h3 id={id} className="scroll-mt-28 pt-2 text-[15px] font-semibold uppercase tracking-[0.08em] text-[var(--eventaj-muted)]">
       {children}
     </h3>
   );

@@ -217,8 +217,12 @@ export function SpecList({
 
 type Package = {
   name: string;
-  price: number;
-  hours: number;
+  price: number | null;
+  secondCamera?: boolean;
+  hours: number | string;
+  duration?: string;
+  includesQr?: boolean;
+  badge?: string;
   tagline: string;
   features: ReadonlyArray<string>;
   featured?: boolean;
@@ -231,12 +235,12 @@ export function PackageCards({
   qrPrice,
 }: {
   packages: ReadonlyArray<Package>;
-  type: BoothType;
+  type: string;
   qrPrice: number;
 }) {
-  const withAlbum = (hours: number) => (type === "Photo Booth" && hours >= 3 ? "small" : "");
+  const withAlbum = (hours: Package["hours"]) => (type === "Photo Booth" && Number(hours) >= 3 ? "small" : "");
   return (
-    <div className="mt-14 grid gap-5 md:mt-20 lg:grid-cols-3">
+    <div className={cn("mt-14 grid gap-5 md:mt-20", packages.length === 2 ? "md:grid-cols-2" : "lg:grid-cols-3")}>
       {packages.map((item) => {
         const featured = Boolean(item.featured);
         return (
@@ -249,12 +253,14 @@ export function PackageCards({
           >
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h3 className="ev-display text-[28px]">{item.name}</h3>
-              {featured && <span className="ev-badge mr-0">Najpogostejša izbira</span>}
+              {featured && <span className="ev-badge mr-0">{item.badge ?? "Najpogostejša izbira"}</span>}
             </div>
-            <p className="ev-display ev-price ev-tabular mt-6 text-[clamp(56px,5.4vw,80px)] font-bold leading-none">{item.price} €</p>
+            <p className="ev-display ev-price ev-tabular mt-6 text-[clamp(56px,5.4vw,80px)] font-bold leading-none">
+              {item.price === null ? <span className="text-[0.63em]">Po dogovoru</span> : item.price.toLocaleString("sl-SI", { useGrouping: true }) + " €"}
+            </p>
             <p className={cn("mt-3 flex items-center gap-1.5 text-[15px]", featured ? "text-white/80" : "text-[var(--ev-stone)]")}>
               <Clock aria-hidden="true" strokeWidth={1.75} className="h-4 w-4" />
-              {item.hours} {item.hours === 2 ? "uri" : "ure"}
+              {item.duration ?? `${item.hours} ${item.hours === 2 ? "uri" : "ure"}`}
             </p>
             <p className="mt-6 max-w-[34ch] text-[16px] leading-relaxed">{item.tagline}</p>
             <ul className="mb-10 mt-8 grid border-t ev-rule">
@@ -266,18 +272,22 @@ export function PackageCards({
               ))}
             </ul>
             <InquiryTrigger
-              defaults={{ type, hours: String(item.hours), albumSize: withAlbum(item.hours) }}
+              defaults={{ type, secondCamera: item.secondCamera, hours: String(item.hours), albumSize: withAlbum(item.hours) }}
               className={cn("ev-btn mt-auto w-full", featured ? "ev-btn-primary" : "ev-btn-dark")}
             >
               Izberi paket
               <ArrowRight aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
             </InquiryTrigger>
-            <InquiryTrigger
-              defaults={{ type, hours: String(item.hours), qrGallery: true, albumSize: withAlbum(item.hours) }}
+            {item.includesQr ? (
+              <p className="mt-4 flex min-h-11 items-center justify-center gap-2 text-[14px]">
+                <Check aria-hidden size={16} />QR galerija je vključena
+              </p>
+            ) : item.price !== null && <InquiryTrigger
+              defaults={{ type, secondCamera: item.secondCamera, hours: String(item.hours), qrGallery: true, albumSize: withAlbum(item.hours) }}
               className="mt-4 min-h-11 text-center text-[14px] underline decoration-1 underline-offset-4 transition-opacity hover:opacity-70"
             >
               Dodaj QR galerijo · +{qrPrice} € / dogodek
-            </InquiryTrigger>
+            </InquiryTrigger>}
           </article>
         );
       })}

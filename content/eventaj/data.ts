@@ -1,15 +1,15 @@
 import { EVENTS_DONE, REVIEW_RATING_LABEL } from "./proof";
+import { retroPhoto, retroVideo } from "@/content/eventaj/retro";
 export const eventajNav = [
   { label: "Photo Booth", href: "/photo-booth" },
   { label: "360° Booth", href: "/360-photo-booth" },
+  { label: "Vintage Photo Booth", href: "/vintage-photo-booth", isNew: true },
+  { label: retroPhoto.name, href: retroPhoto.path, isNew: true },
+  { label: retroVideo.name, href: retroVideo.path, isNew: true },
   { label: "Fotografiranje", href: "/fotografiranje-dogodkov" },
+  { label: "QR galerija", href: "/qr-galerija" },
   {
-    label: "QR Galerija",
-    href: "/qr-galerija",
-    isNew: true,
-  },
-  {
-    label: "Oprema",
+    label: "Oprema za dogodke",
     href: "/oprema-za-dogodke",
     children: [
       {
@@ -86,7 +86,7 @@ export const eventajNav = [
   },
 ] as const;
 
-/** Secondary pages grouped under one header dropdown so the main bar stays short. */
+/** Direct links alongside the product menu. */
 export const eventajInfoNav = {
   label: "Informacije",
   children: [

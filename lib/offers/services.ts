@@ -259,6 +259,8 @@ export function serviceForInquiry(data: { type: string; equipmentSummary?: strin
 
 /** Koledar shows booths and table rentals only; photography gets offers but stays out of it. */
 export function showsInCalendar(data: { type: string; equipmentSummary?: string }) {
+  // Vintage and retro rentals have no automatic offer template, but still need a calendar entry.
+  if (["vintage", "retroPhoto", "retroVideo"].includes(data.type)) return true;
   const service = serviceForInquiry(data);
   return service !== null && service !== "photographer";
 }

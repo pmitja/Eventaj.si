@@ -1,8 +1,9 @@
 import { getAlbumPriceLabel } from "@/content/eventaj/album-pricing";
 import { backdrops } from "@/content/eventaj/backgrounds";
-import { faqItems, photoFeatures, photoPackages, photoSpecs } from "@/content/eventaj/data";
+import { booth360Packages, faqItems, photoFeatures, photoPackages, photoSpecs } from "@/content/eventaj/data";
 import { photoEventCards } from "@/content/eventaj/event-pages";
 import { photoBoothQrGalleryPrice } from "@/content/eventaj/qr-gallery-pricing";
+import { vintageInquiryType, vintagePackages, vintagePath } from "@/content/eventaj/vintage";
 import {
   Crown,
   Glasses,
@@ -16,7 +17,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import Image from "next/image";
-import { BoothComparison } from "./booth-comparison";
+import { VisualComparison } from "./visual-comparison";
 import { PhotoBoothLocations } from "./photo-booth-locations";
 import { RedesignFaq } from "./redesign-faq";
 import { RedesignClosing } from "./redesign-footer";
@@ -223,6 +224,46 @@ function Packages() {
   );
 }
 
+function Comparison() {
+  return (
+    <VisualComparison
+      heading={<>Klasični Photo Booth, 360° Booth ali <em>Vintage?</em></>}
+      products={[
+        {
+          title: "Klasični Photo Booth",
+          image: "/application/wedding-photos/alja-in-rene.webp",
+          position: "52% 50%",
+          price: `${BASE_PRICE} €`,
+          unit: "za 2 uri",
+          action: { label: "Preveri termin", inquiry: "Photo Booth" },
+        },
+        {
+          title: "360° Booth",
+          image: "/application/360-photo-booth-videos/posters/video-7.webp",
+          position: "50% 32%",
+          price: `${booth360Packages[0].price} €`,
+          unit: "za 2 uri",
+          action: { label: "Poglej 360° Booth", href: "/360-photo-booth" },
+        },
+        {
+          title: vintageInquiryType,
+          image: "/application/vintage/kabina-mobile.webp",
+          price: `${vintagePackages[0].price} €`,
+          unit: `za ${vintagePackages[0].duration}`,
+          action: { label: "Poglej Vintage", href: vintagePath },
+        },
+      ]}
+      rows={[
+        ["Zasnova", "Odprto stojalo z ozadjem", "Odprta platforma z vrtljivo kamero", "Zaprta kabina z zaveso"],
+        ["Število oseb", "Do 8 oseb", "1 do 4 osebe", "2 osebi"],
+        ["Kaj dobijo gostje", "Takoj natisnjene fotografije in digitalno galerijo", "Počasne 360° videoposnetke prek QR kode ali AirDropa", "Foto trakove ali velike fotografije in digitalno galerijo"],
+        ["Potreben prostor", "Približno 2,5 × 2 m in elektrika", "Približno 3 × 3 m in elektrika", "Približno 2 × 2 m in elektrika"],
+        ["Najprimernejše za", "Poroke, rojstne dneve, poslovne dogodke in spominsko knjigo", "Zabave s plesom, promocije in zaključke leta", "Poroke in fotografije v dvoje"],
+      ]}
+    />
+  );
+}
+
 export function PhotoBoothRedesignPage({
   heroCopy,
   featureTitle,
@@ -287,7 +328,7 @@ export function PhotoBoothRedesignPage({
             </>
           }
         />
-        <BoothComparison />
+        <Comparison />
         <RedesignReviews />
         <RedesignFaq
           items={faqItems}

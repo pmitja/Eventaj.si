@@ -1,3 +1,4 @@
+import { RetroOffers } from "./retro-offers";
 import { ClientMarquee } from "./client-marquee";
 import { PhotoBoothLocations } from "./photo-booth-locations";
 import { PartyYear } from "./party-year";
@@ -21,6 +22,7 @@ export function RedesignPage() {
       <ClientMarquee />
       <PriceSpotlight />
       <RedesignServices />
+      <RetroOffers />
       <PrintWall />
       <RedesignQrGallery />
       <RedesignEquipment />

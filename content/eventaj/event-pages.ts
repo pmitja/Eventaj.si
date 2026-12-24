@@ -382,7 +382,7 @@ export const eventLandings: Record<string, EventLanding> = {
     faqEyebrow: "Vprašanja podjetij",
     faq: [
       { q: "Ali lahko fotografije prilagodite naši blagovni znamki?", a: "Da. Fotografije oblikujemo po podobi vašega podjetja ter dodamo logotip, barve in druge elemente blagovne znamke." },
-      { q: "Ali lahko račun izstavite podjetju?", a: "Seveda. Ponudbo in račun izstavimo na podjetje, plačilo je možno po dogodku na podlagi računa." },
+      { q: "Ali lahko račun izstavite podjetju?", a: "Seveda. Ponudbo in račun izstavimo na podjetje, plačilo je možno po dogodku na podlagi računa. Morebitna varščina se plača vnaprej." },
       { q: "Koliko prostora potrebujete na lokaciji?", a: "Za postavitev Photo Bootha potrebujemo približno 2,5 × 2 m prostora. Potreben je tudi dostop do električne vtičnice v bližini. Vse podrobnosti uskladimo pred dogodkom." },
       { q: "Ali pokrivate dogodke po vsej Sloveniji?", a: "Da, izvajamo dogodke po celotni Sloveniji. Prevoz uskladimo glede na lokacijo in ga vključimo v ponudbo." },
       { q: "Kako gostje prejmejo fotografije?", a: "Fotografije natisnemo takoj na dogodku. Digitalne fotografije pa prejmete v zasebni spletni galeriji najpozneje v 48 urah po dogodku." },
@@ -639,7 +639,7 @@ export const eventLandings: Record<string, EventLanding> = {
     faqEyebrow: "Vprašanja podjetij",
     faq: [
       { q: "Ali lahko video popolnoma prilagodite naši znamki?", a: "Da. Digitalni okvir, animacije in glasbo oblikujemo po vašem CGP in pošljemo v potrditev pred dogodkom." },
-      { q: "Izstavite račun podjetju?", a: "Seveda. Ponudbo in račun izstavimo na podjetje, plačilo je možno po dogodku na podlagi računa." },
+      { q: "Izstavite račun podjetju?", a: "Seveda. Ponudbo in račun izstavimo na podjetje, plačilo je možno po dogodku na podlagi računa. Morebitna varščina se plača vnaprej." },
       { q: "Koliko prostora potrebujete na lokaciji?", a: "Približno 3 × 3 m in električno vtičnico. Z lokacijo se uskladimo vnaprej, postavitev traja 30–45 minut." },
       { q: "Ali pokrivate dogodke po vsej Sloveniji?", a: "Da, izvajamo dogodke po celotni Sloveniji. Prevoz uskladimo glede na lokacijo in ga vključimo v ponudbo." },
       { q: "Kako dostopamo do posnetkov po dogodku?", a: "Gostje videe prejmejo takoj prek QR kode, podjetje pa vse posnetke v zasebni galeriji v 48 urah." },
@@ -700,7 +700,7 @@ export const eventLandings: Record<string, EventLanding> = {
       { q: "Ali deluje tudi na sejmih in zunanjih lokacijah?", a: "Da. Potrebujemo približno 3 × 3 m prostora in električno vtičnico — pri zunanjih lokacijah uskladimo zaščito pred vremenom." },
       { q: "Koliko obiskovalcev lahko sprejme booth?", a: "Booth ima visoko prepustnost — posnetek nastane v približno minuti, naša ekipa pa skrbi za tekočo vrsto." },
       { q: "Ali dobimo posnetke za nadaljnjo uporabo?", a: "Da, vsi posnetki so v 48 urah na voljo v zasebni galeriji in jih lahko uporabite v svojih kampanjah." },
-      { q: "Izstavite račun podjetju?", a: "Seveda. Ponudbo in račun izstavimo na podjetje, plačilo je možno po dogodku na podlagi računa." },
+      { q: "Izstavite račun podjetju?", a: "Seveda. Ponudbo in račun izstavimo na podjetje, plačilo je možno po dogodku na podlagi računa. Morebitna varščina se plača vnaprej." },
     ],
     related: [
       { label: "360° Booth za poslovni dogodek", href: "/360-booth-za-poslovni-dogodek" },

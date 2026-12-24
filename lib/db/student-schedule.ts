@@ -86,6 +86,9 @@ const INQUIRY_SERVICES: Record<StoredFormData["type"], string> = {
   both: "Photo Booth + 360°",
   equipment: "Najem opreme",
   photographer: "Fotografiranje",
+  vintage: "Vintage Photo Booth",
+  retroPhoto: "Retro fotoaparati",
+  retroVideo: "Retro video kamera",
 };
 
 const same = (a: string | null | undefined, b: string) => (a ?? "").trim().toLowerCase() === b;

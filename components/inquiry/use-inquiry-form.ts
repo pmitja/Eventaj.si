@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useHoneypot } from "@/components/forms/honeypot";
 import { getInquiryQuote } from "./inquiry-quote";
+import { isRetroService, retroPhoto, retroVideo } from "@/content/eventaj/retro";
+import { vintageHourOptions, vintageInquiryType } from "@/content/eventaj/vintage";
 import { trackLead } from "@/lib/analytics";
 import { equipmentProducts, getSelectionsFulfillmentLabel } from "@/content/eventaj/equipment";
 import { photographerQrLivePrice, photographerHourOptions, photographerInquiryType } from "@/content/eventaj/photographer";
@@ -15,6 +17,7 @@ export function useInquiryForm(
   open: boolean,
   defaults: Partial<InquiryData> = emptyDefaults,
 ) {
+  const [changing, setChanging] = useState(false);
   const [step, setStep] = useState(1);
   const [data, setData] = useState<InquiryData>(initialInquiryData);
   const [submitted, setSubmitted] = useState(false);
@@ -35,7 +38,9 @@ export function useInquiryForm(
             }]
           : []);
       setStep(1);
+      setChanging(false);
       const nextData = { ...initialInquiryData, ...defaults, equipmentSelections: defaultEquipment };
+      if (nextData.type === retroPhoto.name && !nextData.hours) nextData.hours = retroPhoto.options[0];
       if (
         nextData.type === "Photo Booth" &&
         Number(nextData.hours) >= 3 &&
@@ -62,9 +67,12 @@ export function useInquiryForm(
         }
         if (value === "Oprema za dogodke" || value === photographerInquiryType) next.qrGallery = false;
         if (value !== photographerInquiryType) next.photographerQrLive = false;
-        // Fotograf has its own durations (2, 4, cel dan): drop a choice the new service does not offer.
-        const allowedHours = value === photographerInquiryType ? photographerHourOptions : boothHourOptions;
-        if (next.hours && !allowedHours.includes(next.hours)) next.hours = "";
+        const allowedHours = value === photographerInquiryType ? photographerHourOptions
+          : value === vintageInquiryType ? vintageHourOptions : boothHourOptions;
+        if (value !== retroVideo.name) next.secondCamera = false;
+        if (value === retroPhoto.name) next.hours = retroPhoto.options[0];
+        else if (value === retroVideo.name || !allowedHours.includes(next.hours)) next.hours = "";
+        if (isRetroService(next.type)) next.startTime = "";
       }
 
       if (key === "hours" && next.type === "Photo Booth") {
@@ -84,7 +92,7 @@ export function useInquiryForm(
     setError("");
   };
 
-  const canNext = step === 1 ? quote.ready
+  const canNext = step === 1 ? quote.ready && !changing
     : step === 2 ? Boolean(data.date && data.location.trim())
     : Boolean(data.name.trim() && data.email.trim() && data.phone.trim());
 
@@ -105,7 +113,7 @@ export function useInquiryForm(
     try {
       setLoading(true);
       const { serviceType, totalPrice, qrGallery, livePhotos, equipment } = quote;
-      const hours = serviceType === "equipment" ? "1 dan" : data.hours;
+      const hours = quote.hours;
       const equipmentSummary = equipment.items.map(({ product, quantity, details }) =>
         `${product.name}: ${quantity}${details ? `, ${details}` : ""}`
       ).join("\n");
@@ -160,5 +168,5 @@ export function useInquiryForm(
     }
   };
 
-  return { step, data, submitted, loading, error, update, canNext, quote, goTo, submit, honeypotField: honeypot.field };
+  return { changing, setChanging, step, data, submitted, loading, error, update, canNext, quote, goTo, submit, honeypotField: honeypot.field };
 }

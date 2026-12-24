@@ -20,7 +20,7 @@ export function InquiryDialog({
   initialData?: Partial<InquiryData>;
 }) {
   const formId = useId();
-  const { step, data, quote, submitted, loading, error, update, canNext, goTo, submit, honeypotField } =
+  const { changing, setChanging, step, data, quote, submitted, loading, error, update, canNext, goTo, submit, honeypotField } =
     useInquiryForm(open, initialData);
 
   if (!open) return null;
@@ -42,15 +42,15 @@ export function InquiryDialog({
     );
   }
 
-  const hint = !data.type ? "Izberi storitev" : quote.serviceType === "equipment" ? "Izberi opremo" : "Izberi trajanje";
+  const hint = !data.type ? "Izberi storitev ali opremo" : quote.serviceType === "equipment" ? "Izberi opremo" : quote.serviceType === "retroVideo" ? "Izberi dolžino filma" : "Izberi trajanje";
   const footer = (
     <>
       {error && <p role="alert" className="mb-3 text-sm text-[var(--ev-wine)]">{error}</p>}
       <div className="flex items-center justify-between gap-3">
         <div aria-live="polite" aria-atomic="true" className="min-w-0">
-          {quote.ready ? (
+          {quote.ready && !changing ? (
             <>
-              {quote.serviceType === "both" ? (
+              {quote.customPrice ? (
                 <p className="font-semibold">{quote.priceLabel}</p>
               ) : (
                 <>
@@ -61,7 +61,7 @@ export function InquiryDialog({
               <p className="text-xs text-[var(--ev-stone)]">{quote.serviceLabel}</p>
             </>
           ) : (
-            <p className="text-sm text-[var(--ev-stone)]">{hint}</p>
+            <p className="text-sm text-[var(--ev-stone)]">{changing ? "Izberi drugo storitev ali opremo" : hint}</p>
           )}
         </div>
         <button form={formId} type="submit" disabled={!canNext || loading} className={actionClass}>
@@ -85,20 +85,24 @@ export function InquiryDialog({
       <form id={formId} onSubmit={submit}>
         {honeypotField}
         <Title className="ev-display text-[30px] md:text-[36px]">
-          {step === 1 && <>Izberi <em>storitev</em>&nbsp;<RequiredMark /><span className="sr-only"> (obvezno)</span></>}
+          {step === 1 && (data.type && !changing ? <>Tvoje <em>povpraševanje</em></> : <>Izberi <em>storitev ali opremo</em></>)}
           {step === 2 && <>Kdaj in <em>kje</em> bo dogodek?</>}
           {step === 3 && <>Tvoji <em>kontaktni podatki</em></>}
         </Title>
-        <p className="mt-2 text-sm text-[var(--ev-stone)]">
+        {!changing && <p className="mt-2 text-sm text-[var(--ev-stone)]">
           {step === 1 && "Pošlji povpraševanje in prejmi ponudbo v 24 urah."}
           {step === 2 && "Za izbrani datum in kraj preverimo razpoložljivost."}
           {step === 3 && "Ponudbo ti pošljemo po e-pošti v 24 urah."}
-        </p>
-        <p className="mb-5 mt-1 text-xs text-[var(--ev-stone)]">
-          <RequiredMark /> Obvezno polje
-        </p>
+        </p>}
+        {changing ? (
+          <button type="button" className="mb-2 min-h-11 text-sm font-medium text-[var(--ev-wine)] underline underline-offset-4" onClick={() => setChanging(false)}>Prekliči spremembo</button>
+        ) : (
+          <p className="mb-5 mt-1 text-xs text-[var(--ev-stone)]">
+            {(step !== 1 || data.type) && <><RequiredMark /> Obvezno polje</>}
+          </p>
+        )}
 
-        {step === 1 && <InquiryStepService data={data} update={update} quote={quote} />}
+        {step === 1 && <InquiryStepService changing={changing} setChanging={setChanging} data={data} update={update} quote={quote} />}
         {step === 2 && <InquiryStepDetails data={data} update={update} />}
         {step === 3 && (
           <>

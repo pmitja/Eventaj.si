@@ -12,6 +12,8 @@ import { dropInquiryFromLedger, syncInquiryNoteToLedger, syncInquiryToLedger } f
 import { setOfferSent } from "@/lib/db/offers";
 import { standingTable } from "@/content/eventaj/equipment";
 import { PHOTOGRAPHER_FULL_DAY } from "@/content/eventaj/photographer";
+import { filmPrice, retroPhoto, retroVideo } from "@/content/eventaj/retro";
+import { vintagePackage } from "@/content/eventaj/vintage";
 import { NO_DELIVERY, splitPeople } from "@/lib/ledger/lists";
 import { serviceForInquiry, tableRental } from "@/lib/offers/services";
 
@@ -57,19 +59,41 @@ export async function removeInquiry(id: number) {
 }
 
 export type ManualInquiryInput = {
-  type: "basic" | "360" | "both" | "photographer" | "tables";
+  type: "basic" | "360" | "both" | "vintage" | "retroPhoto" | "retroVideo" | "photographer" | "tables";
   name: string;
   email: string;
   phone: string;
   date: string;
   location: string;
   hours: string;
+  secondCamera: boolean;
   eventType: string;
   tableCount: string;
   tablecloth: string;
   pickup: boolean;
   message: string;
 };
+
+// Vintage and retro rentals are sold as packages: the same wording and price the public form saves.
+// Null for the other services; price null = by agreement (retro cameras next to a booth).
+function rentalPackage(input: ManualInquiryInput): { hours: string; price: number | null } | null {
+  if (input.type === "vintage") {
+    const pkg = vintagePackage(input.hours);
+    if (!pkg) throw new Error("Izberi trajanje najema");
+    return { hours: pkg.hours, price: pkg.price };
+  }
+  if (input.type === "retroPhoto") {
+    const option = retroPhoto.options.find((item) => item === input.hours);
+    if (!option) throw new Error("Izberi paket");
+    return { hours: option, price: option === retroPhoto.options[0] ? retroPhoto.price : null };
+  }
+  if (input.type === "retroVideo") {
+    const film = retroVideo.packages.find((item) => item.length === input.hours);
+    if (!film) throw new Error("Izberi dolžino filma");
+    return { hours: `Film ${film.length} · ${input.secondCamera ? "2 kameri" : "1 kamera"}`, price: filmPrice(film.price, input.secondCamera) };
+  }
+  return null;
+}
 
 // An inquiry that came by e-mail or phone, typed in so it gets a card and an offer like a form one.
 export async function addManualInquiry(input: ManualInquiryInput) {
@@ -80,7 +104,7 @@ export async function addManualInquiry(input: ManualInquiryInput) {
     if (!name) throw new Error("Manjka ime stranke");
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("E-naslov ni veljaven");
     if (input.date && !/^\d{4}-\d{2}-\d{2}$/.test(input.date)) throw new Error("Datum ni veljaven");
-    if (!["basic", "360", "both", "photographer", "tables"].includes(input.type)) throw new Error("Neznana storitev");
+    if (!["basic", "360", "both", "vintage", "retroPhoto", "retroVideo", "photographer", "tables"].includes(input.type)) throw new Error("Neznana storitev");
 
     const tables = input.type === "tables";
     const tableCount = Math.round(Number(input.tableCount));
@@ -89,13 +113,14 @@ export async function addManualInquiry(input: ManualInquiryInput) {
     }
     // Photography can be booked for a full day, as on the inquiry form.
     const fullDay = input.type === "photographer" && input.hours === PHOTOGRAPHER_FULL_DAY;
+    const rental = rentalPackage(input);
     const hours = Math.round(Number(input.hours));
-    if (!tables && !fullDay && !(hours >= 1 && hours <= 12)) throw new Error("Trajanje mora biti med 1 in 12 ur");
+    if (!tables && !fullDay && !rental && !(hours >= 1 && hours <= 12)) throw new Error("Trajanje mora biti med 1 in 12 ur");
 
     const formData: StoredFormData = {
       source: "manual",
       type: input.type === "tables" ? "equipment" : input.type,
-      hours: tables ? "1 dan" : fullDay ? PHOTOGRAPHER_FULL_DAY : String(hours),
+      hours: tables ? "1 dan" : fullDay ? PHOTOGRAPHER_FULL_DAY : rental ? rental.hours : String(hours),
       name,
       email,
       phone: input.phone.trim(),
@@ -106,7 +131,7 @@ export async function addManualInquiry(input: ManualInquiryInput) {
       equipmentSummary: tables ? `${standingTable.name}: ${tableCount}${input.tablecloth ? `, ${input.tablecloth}` : ""}` : undefined,
       fulfillment: tables ? (input.pickup ? "Osebni prevzem" : "Prevoz na lokacijo") : undefined,
     };
-    const inquiry = await getInquiry(await saveInquiry(formData, null));
+    const inquiry = await getInquiry(await saveInquiry(formData, rental?.price ?? null));
     if (!inquiry) throw new Error("Povpraševanje ni bilo shranjeno");
     await audit({
       action: "create",

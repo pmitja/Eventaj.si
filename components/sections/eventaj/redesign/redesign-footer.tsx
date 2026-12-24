@@ -1,3 +1,4 @@
+import { retroPhoto, retroVideo } from "@/content/eventaj/retro";
 import { FacebookIcon } from "@/components/icons/FacebookIcon";
 import { InstagramIcon } from "@/components/icons/InstagramIcon";
 import { InquiryTrigger } from "@/components/inquiry/inquiry-trigger";
@@ -11,7 +12,10 @@ const columns = [
     title: "Storitve",
     links: [
       ["Photo Booth", "/photo-booth"],
+      ["Vintage Photo Booth", "/vintage-photo-booth"],
       ["360° Booth", "/360-photo-booth"],
+      [retroPhoto.name, retroPhoto.path],
+      [retroVideo.name, retroVideo.path],
       ["QR Galerija", "/qr-galerija"],
       ["Fotografiranje dogodkov", "/fotografiranje-dogodkov"],
       ["Oprema za dogodke", "/oprema-za-dogodke"],
@@ -126,8 +130,8 @@ export function RedesignFooter() {
           <div className="lg:col-span-3">
             <h2 className="mb-5 text-[12px] uppercase tracking-[0.14em] text-[var(--ev-mist)]">Kontakt</h2>
             <address className="grid gap-3 text-[15px] not-italic">
-              <a href="tel:+38631285143" className="transition-opacity hover:opacity-70">+386 31 285 143</a>
-              <a href="mailto:info@eventaj.si" className="transition-opacity hover:opacity-70">info@eventaj.si</a>
+              <a href="tel:+38631285143" className="inline-flex min-h-11 items-center transition-opacity hover:opacity-70">+386 31 285 143</a>
+              <a href="mailto:info@eventaj.si" className="inline-flex min-h-11 items-center transition-opacity hover:opacity-70">info@eventaj.si</a>
               <span className="mt-2 text-[var(--ev-mist)]">
                 Slomškova ulica 1<br />2230 Lenart, Slovenija
               </span>
