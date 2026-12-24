@@ -136,7 +136,7 @@ export function RedesignFooter() {
         </div>
 
         <div className="mt-20 flex flex-col justify-between gap-3 border-t border-[var(--ev-rule-dark)] pt-6 text-[13px] text-[var(--ev-mist)] md:flex-row">
-          <span>© 2026 Orbtio. Vse pravice pridržane.</span>
+          <span>© 2026 Eventaj.si</span>
           <span>Narejeno s srcem v Sloveniji.</span>
         </div>
       </div>
