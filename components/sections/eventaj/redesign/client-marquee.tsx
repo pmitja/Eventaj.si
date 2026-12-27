@@ -26,7 +26,6 @@ const clients: ReadonlyArray<Client> = [
     logo: { src: "/application/um-fgpa.webp", width: 328, height: 191, boost: 1.5 },
   },
   { name: "DOBA", logo: { src: "/application/doba.webp", width: 271, height: 89 } },
-  { name: "Orbtio", logo: { src: "/application/orbtio.svg", width: 357, height: 112 } },
 ];
 
 /**
