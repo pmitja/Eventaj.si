@@ -64,7 +64,7 @@ export function InvoiceEditor({ today, initial, saved, source, lastIssued }: Pro
     [preview],
   );
   const issued = !!saved && saved.state !== "draft";
-  const data = issued ? draft : { ...draft, number: nextInvoiceNumber(draft.date, latest) };
+  const data = issued ? draft : { ...draft, number: nextInvoiceNumber(draft.date, latest, draft.preferredNumber) };
   const locked = issued && saved.state !== "issued";
   const key = saved ? { id: saved.id, revision: saved.revision } : null;
   const amount = total(data);
@@ -204,6 +204,18 @@ export function InvoiceEditor({ today, initial, saved, source, lastIssued }: Pro
               {input("service", "Datum storitve", "date")}
               {input("date", "Datum izdaje", "date")}
               {input("due", "Rok plačila", "date")}
+              {(data.purchaseOrder || !issued) && (
+                <Label wide title="Po naročilnici št. (neobvezno)">
+                  <input
+                    className={field}
+                    disabled={issued}
+                    value={data.purchaseOrder ?? ""}
+                    maxLength={160}
+                    placeholder="Npr. 2026-123 z dne 15. 12. 2026"
+                    onChange={(e) => setData({ ...data, purchaseOrder: e.target.value })}
+                  />
+                </Label>
+              )}
             </div>
             {!issued && (
               <p className="m-0 text-[13px] text-adm-muted">

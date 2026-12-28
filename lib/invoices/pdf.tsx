@@ -126,6 +126,11 @@ export async function renderInvoice(data: Invoice, draft = false) {
             </View>
           ))}
         </View>
+        {data.purchaseOrder && (
+          <Text style={{ marginBottom: 12 }} minPresenceAhead={55}>
+            Po naročilnici št. {data.purchaseOrder}
+          </Text>
+        )}
         <View style={s.tableHead} minPresenceAhead={28}>
           <Text style={[s.cellMain, s.headText]}>Opis storitve</Text>
           {["Količina", "Enota", "Cena na enoto", "Znesek"].map((v, i) => (

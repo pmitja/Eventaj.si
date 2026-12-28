@@ -15,10 +15,12 @@ const field = (length: number) =>
     .regex(/^[^\r\n\t]*$/, "Odstrani prelom vrstice.");
 export const invoiceSchema = z.object({
   number: field(12),
+  preferredNumber: z.string().regex(/^\d{2}-\d{4,8}$/).optional(),
   name: field(160),
   address: field(100),
   city: field(70),
   tax: field(30),
+  purchaseOrder: field(160).optional(),
   place: field(50),
   date: z.iso.date(),
   service: z.iso.date(),
@@ -74,6 +76,7 @@ export function blankInvoice(today: string): Invoice {
     address: "",
     city: "",
     tax: "",
+    purchaseOrder: "",
     place: "Maribor",
     date: today,
     service: today,
@@ -133,11 +136,13 @@ export const euro = (value: number) =>
 export const reference = (number: string) => "SI00 " + number.replace("-", "");
 
 // Last number issued outside Eventaj before the switch. Later years start at one.
-export function nextInvoiceNumber(date: string, lastIssued: Record<string, number>) {
+export function nextInvoiceNumber(date: string, lastIssued: Record<string, number>, preferredNumber?: string) {
   const year = date.slice(0, 4);
   if (!/^\d{4}$/.test(year)) return "";
   const last = Math.max(lastIssued[year] ?? 0, year === "2026" ? 41 : 0);
-  return year.slice(-2) + "-" + String(last + 1).padStart(4, "0");
+  const format = (n: number) => year.slice(-2) + "-" + String(n).padStart(4, "0");
+  // A draft may request the following slot, but never reuse an issued number.
+  return preferredNumber === format(last + 2) ? preferredNumber : format(last + 1);
 }
 
 export function invoiceError(data: Invoice) {

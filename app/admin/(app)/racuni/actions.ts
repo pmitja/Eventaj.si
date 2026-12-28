@@ -90,7 +90,7 @@ export async function previewInvoice(input: unknown) {
   const parsed = invoiceSchema.safeParse(input);
   if (!parsed.success) return { error: "Preveri datume in dolžino polj." };
   const latest = await lastIssuedByYear();
-  parsed.data.number = nextInvoiceNumber(parsed.data.date, latest);
+  parsed.data.number = nextInvoiceNumber(parsed.data.date, latest, parsed.data.preferredNumber);
   const error = invoiceError(parsed.data);
   if (error) return { error };
   try {
@@ -113,7 +113,7 @@ export async function saveInvoice(input: z.input<typeof inputSchema>, issue = fa
   let pdf: string | null = null;
   if (issue) {
     const latest = await lastIssuedByYear();
-    data.number = nextInvoiceNumber(data.date, latest);
+    data.number = nextInvoiceNumber(data.date, latest, data.preferredNumber);
     if (expected !== data.number) return renumber(latest);
     const error = invoiceError(data);
     if (error) return { error };
