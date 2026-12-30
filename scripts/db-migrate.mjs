@@ -331,4 +331,14 @@ await sql`
 await sql`CREATE INDEX IF NOT EXISTS audit_log_area_id_idx ON audit_log (area, id DESC)`;
 await sql`CREATE INDEX IF NOT EXISTS audit_log_entity_idx ON audit_log (entity, entity_id)`;
 
+await sql`CREATE TABLE IF NOT EXISTS mailbox_sends (
+  id uuid PRIMARY KEY,
+  parent text,
+  actor text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  sent_at timestamptz
+)`;
+
+await sql`CREATE INDEX IF NOT EXISTS mailbox_sends_parent ON mailbox_sends (parent, sent_at DESC) WHERE sent_at IS NOT NULL`;
+
 console.log("Migracija končana.");

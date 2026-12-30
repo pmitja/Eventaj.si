@@ -3,6 +3,7 @@
 import { ClientPrice } from "@/app/admin/_components/client-price";
 import { Check } from "lucide-react";
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Donut, HBars, PALETTE, plural } from "@/app/admin/_components/charts";
 import { FormDialog, type FieldSpec } from "@/app/admin/_components/form-dialog";
@@ -49,7 +50,8 @@ export function TablesWorkspace({
   const { save } = useLedgerSave("tables", setRows);
   const [view, setView] = useState<View>("Najem");
   const [query, setQuery] = useState("");
-  const [openId, setOpenId] = useState<number | null>(null);
+  const searchParams = useSearchParams();
+  const [openId, setOpenId] = useState<number | null>(() => Number(searchParams.get("odpri")) || null);
   const tablesItem = equipment.find((name) => /stoječ/i.test(name)) ?? "Stoječa barska miza";
   const isTables = (row: Pick<TableRentalRow, "item">) => !row.item || row.item.toLowerCase() === tablesItem.toLowerCase();
   const byItem = new Map<string, { revenue: number; count: number }>();

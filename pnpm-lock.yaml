@@ -107,6 +107,9 @@ dependencies:
   framer-motion:
     specifier: ^11.18.2
     version: 11.18.2(react-dom@19.2.6)(react@19.2.6)
+  html-to-text:
+    specifier: 9.0.5
+    version: 9.0.5
   iconv-lite:
     specifier: ^0.7.3
     version: 0.7.3
@@ -122,6 +125,9 @@ dependencies:
   next-themes:
     specifier: ^0.4.4
     version: 0.4.6(react-dom@19.2.6)(react@19.2.6)
+  nodemailer:
+    specifier: ^11.4.1
+    version: 11.4.1
   notion-client:
     specifier: ^7.1.6
     version: 7.10.0
@@ -178,9 +184,15 @@ dependencies:
     version: 4.4.3
 
 devDependencies:
+  '@types/html-to-text':
+    specifier: ^9.0.4
+    version: 9.0.4
   '@types/node':
     specifier: ^20
     version: 20.19.41
+  '@types/nodemailer':
+    specifier: ^8.0.2
+    version: 8.0.2
   '@types/react':
     specifier: ^19
     version: 19.2.14
@@ -2974,6 +2986,10 @@ packages:
     resolution: {integrity: sha512-GhdPgy1el4/ImP05X05Uw4cw2/M93BCUmnEvWZNStlCzEKME4Fkk+YpoA5OiHNQmoS7Cafb8Xa3Pya8m1Qrzeg==}
     dev: true
 
+  /@types/html-to-text@9.0.4:
+    resolution: {integrity: sha512-pUY3cKH/Nm2yYrEmDlPR1mR7yszjGx4DrwPjQ702C4/D5CwHuZTgZdIdwPkRbcuhs7BAh2L5rg3CL5cbRiGTCQ==}
+    dev: true
+
   /@types/json-schema@7.0.15:
     resolution: {integrity: sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==}
     dev: true
@@ -2993,6 +3009,12 @@ packages:
     resolution: {integrity: sha512-ECymXOukMnOoVkC2bb1Vc/w/836DXncOg5m8Xj1RH7xSHZJWNYY6Zh7EH477vcnD5egKNNfy2RpNOmuChhFPgQ==}
     dependencies:
       undici-types: 6.21.0
+
+  /@types/nodemailer@8.0.2:
+    resolution: {integrity: sha512-c7M5ox8p0nEOfbJ2E9Qcmt8/QCu/VzsiAhzBiZbvky2PhKZDHpKB3sQHBM5MEZNkCfBOaS6S9//AGPRTNB7IaA==}
+    dependencies:
+      '@types/node': 20.19.41
+    dev: true
 
   /@types/react-dom@19.2.3(@types/react@19.2.14):
     resolution: {integrity: sha512-jp2L/eY6fn+KgVVQAOqYItbF0VY/YApe5Mz2F0aykSO8gx31bYCZyvSeYxCHKvzHG5eZjc+zyaS5BrBWya2+kQ==}
@@ -6629,6 +6651,11 @@ packages:
 
   /node-releases@2.0.44:
     resolution: {integrity: sha512-5WUyunoPMsvvEhS8AxHtRzP+oA8UCkJ7YRxatWKjngndhDGLiqEVAQKWjFAiAiuL8zMRGzGSJxFnLetoa43qGQ==}
+
+  /nodemailer@11.4.1:
+    resolution: {integrity: sha512-Vfj6SpGMgdMBoWm9YD3Z90aNNc8Aln5fUYFeaBebKzcAsgTJ1oBqqW/QqtQOHVbBlyMkl+6W/1ms2B7tz7K+zg==}
+    engines: {node: '>=20.0.0'}
+    dev: false
 
   /normalize-path@3.0.0:
     resolution: {integrity: sha512-6eZs5Ls3WtCisHWp9S2GUy8dqkpGi4BVSz3GaqiE6ezub0512ESztXUwUB6C6IKbQkY2Pnb/mD4WYojCRwcwLA==}

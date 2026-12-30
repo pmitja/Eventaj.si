@@ -90,6 +90,8 @@ export async function syncMailbox(force = false, defer?: (task: () => Promise<vo
           pending_reply_id=CASE WHEN ${direct} AND conversations.automation_date IS NOT NULL
             AND conversations.state IN ('open','reminded','manual','answered','review','waiting')
             AND NOT (conversations.state='open' AND conversations.paused)
+            -- A manual mailbox reply can precede this delayed IMAP import.
+            AND NOT EXISTS (SELECT 1 FROM mailbox_sends WHERE parent=${key} AND sent_at IS NOT NULL)
             AND ((conversations.offer_id IS NULL AND conversations.dialogue IS NOT NULL AND ${!number}
               AND EXISTS(SELECT 1 FROM conversation_messages m WHERE m.inquiry_id=conversations.inquiry_id
                 AND m.kind='automatic' AND m.created_at <= ${received.toISOString()}::timestamptz))

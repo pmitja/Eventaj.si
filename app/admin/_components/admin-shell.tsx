@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
-import { ChevronDown, History, LogOut, Menu, Settings2 } from "lucide-react";
+import { ChevronDown, History, LogOut, Mail, Menu, Settings2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -22,12 +22,13 @@ type Props = {
   children: ReactNode;
 };
 
-type Location = { section: "inquiries" | "conversations" | "calendar" | "invoices" | "ledger" | "settings" | "profile" | "log"; year: number | null; tab: string };
+type Location = { section: "inquiries" | "mail" | "conversations" | "calendar" | "invoices" | "ledger" | "settings" | "profile" | "log"; year: number | null; tab: string };
 
 function locate(pathname: string): Location {
   const parts = pathname.split("/").filter(Boolean); // ["admin", "poslovanje", "2026", "dogodki"]
   if (parts[1] === "profil") return { section: "profile", year: null, tab: "" };
   if (parts[1] === "dnevnik") return { section: "log", year: null, tab: "" };
+  if (parts[1] === "posta") return { section: "mail", year: null, tab: "" };
   if (parts[1] === "pogovori") return { section: "conversations", year: null, tab: "" };
   if (parts[1] === "koledar") return { section: "calendar", year: null, tab: "" };
   if (parts[1] === "racuni") return { section: "invoices", year: null, tab: "" };
@@ -118,6 +119,7 @@ function SidebarNav({ user, inquiryCount, years, counts, pathname }: Omit<Props,
           )}
         </NavItem>
         <NavItem href="/admin/pogovori" active={here.section === "conversations"} icon="pogovori" label="Pogovori" />
+        <NavItem href="/admin/posta" active={here.section === "mail"} icon="mail" label="E-pošta" />
         <NavItem href="/admin/koledar" active={activeKey === "calendar"} icon="koledar" label="Koledar" />
         <NavItem href="/admin/racuni" active={here.section === "invoices"} icon="racuni" label="Računi" />
       </div>
@@ -218,7 +220,7 @@ function NavItem({ href, active, icon, label, small, children }: NavItemProps) {
         />
       )}
       <span className="relative flex items-center gap-2.5">
-        <span aria-hidden="true" className="size-5 shrink-0 bg-current" style={{ mask, WebkitMask: mask }} />
+        {icon === "mail" ? <Mail className="size-5" /> : <span aria-hidden="true" className="size-5 shrink-0 bg-current" style={{ mask, WebkitMask: mask }} />}
         {label}
       </span>
       <span className="relative">{children}</span>

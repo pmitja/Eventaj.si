@@ -2,6 +2,7 @@
 
 import { Check } from "lucide-react";
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { ColumnBars, Donut, monthOf, MONTHS, PALETTE, plural } from "@/app/admin/_components/charts";
 import { EventFormCell } from "@/app/admin/_components/event-form-link";
@@ -96,7 +97,8 @@ export function EventsWorkspace({ reports, year, rows: initial, lists, albums, c
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("Vsi");
   const [view, setView] = useState<View>("Pregled");
   const [query, setQuery] = useState("");
-  const [openId, setOpenId] = useState<number | null>(null);
+  const searchParams = useSearchParams();
+  const [openId, setOpenId] = useState<number | null>(() => Number(searchParams.get("odpri")) || null);
   const { save } = useLedgerSave("events", setRows);
 
   const dated = rows.filter((e) => e.date);
