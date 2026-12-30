@@ -6,7 +6,7 @@ import { NO_DELIVERY, splitPeople } from "@/lib/ledger/lists";
 import { sql } from "./index";
 
 // One event or table rental a student works, with everything they need on the day and what they earn.
-export type StudentShift = {
+export type StudentShift = Report & {
   key: string;
   date: string;
   title: string;
@@ -28,12 +28,9 @@ export type StudentShift = {
   // Null until the amount is entered in Poslovanje → Študenti.
   amount: number | null;
   paid: boolean;
-  // What the student logged after the event: hours worked and km driven.
-  workedHours: number | null;
-  km: number | null;
 };
 
-export type Report = { workedHours: number | null; km: number | null };
+export type Report = { workedHours: number | null; km: number | null; extensionHours: number | null; reportedCartridge: boolean | null };
 
 type EventRow = Report & {
   id: number;
@@ -101,6 +98,8 @@ function addPay(shift: StudentShift, amount: number | null, paid: boolean, repor
   if (amount !== null) shift.amount = (shift.amount ?? 0) + amount;
   shift.paid = shift.paid && paid;
   if (report.workedHours !== null) shift.workedHours = (shift.workedHours ?? 0) + report.workedHours;
+  shift.extensionHours ??= report.extensionHours;
+  shift.reportedCartridge ??= report.reportedCartridge;
   if (report.km !== null) shift.km = (shift.km ?? 0) + report.km;
 }
 
@@ -127,6 +126,8 @@ function fromEvent(row: EventRow, name: string): StudentShift {
     paid: row.paid,
     workedHours: row.workedHours,
     km: row.km,
+    extensionHours: row.extensionHours,
+    reportedCartridge: row.reportedCartridge,
   };
 }
 
@@ -162,6 +163,8 @@ function fromRental(row: RentalRow, name: string): StudentShift {
     paid: row.paid ?? true,
     workedHours: row.workedHours,
     km: row.km,
+    extensionHours: row.extensionHours,
+    reportedCartridge: row.reportedCartridge,
   };
 }
 
@@ -189,6 +192,8 @@ function fromInquiry(row: InquiryRow, date: string, name: string): StudentShift 
     paid: false,
     workedHours: null,
     km: null,
+    extensionHours: null,
+    reportedCartridge: null,
   };
 }
 
@@ -201,6 +206,7 @@ export async function getStudentSchedule(student: string): Promise<StudentShift[
         e.album_used AS "albumUsed", e.album, e.notes, e.execution, e.inquiry_id AS "inquiryId",
         i.form_data AS form, d.data AS details, s.amount::float8 AS amount, s.paid,
         s.worked_hours::float8 AS "workedHours", s.km::float8 AS km,
+        s.extension_hours::float8 AS "extensionHours", s.reported_cartridge AS "reportedCartridge",
         ARRAY(SELECT o.student FROM ledger_students o WHERE o.event_id = e.id AND o.student IS NOT NULL ORDER BY o.id) AS others
       FROM ledger_students s
       JOIN ledger_events e ON e.id = s.event_id
@@ -213,6 +219,7 @@ export async function getStudentSchedule(student: string): Promise<StudentShift[
         t.delivered_by AS "deliveredBy", t.picked_by AS "pickedBy", t.notes, t.inquiry_id AS "inquiryId",
         i.form_data AS form, s.amount::float8 AS amount, s.paid,
         s.worked_hours::float8 AS "workedHours", s.km::float8 AS km,
+        s.extension_hours::float8 AS "extensionHours", s.reported_cartridge AS "reportedCartridge",
         ARRAY(SELECT o.student FROM ledger_students o
           WHERE o.rental_id = t.id AND o.student IS NOT NULL AND lower(trim(o.student)) <> ${name} ORDER BY o.id) AS others
       FROM ledger_table_rentals t
@@ -293,9 +300,10 @@ export async function reportStudentWork(student: string, key: string, report: Re
   }
 
   await sql()`
-    UPDATE ledger_students SET worked_hours = ${report.workedHours}, km = ${report.km}, updated_by = ${by}, updated_at = now()
+    UPDATE ledger_students SET worked_hours = ${report.workedHours}, km = ${report.km},
+      extension_hours = ${report.extensionHours}, reported_cartridge = ${report.reportedCartridge}, updated_by = ${by}, updated_at = now()
     WHERE id = ${rowId}
   `;
   const rest = mine.slice(1).map((row) => row.id);
-  if (rest.length) await sql()`UPDATE ledger_students SET worked_hours = NULL, km = NULL WHERE id = ANY(${rest})`;
+  if (rest.length) await sql()`UPDATE ledger_students SET worked_hours = NULL, km = NULL, extension_hours = NULL, reported_cartridge = NULL WHERE id = ANY(${rest})`;
 }

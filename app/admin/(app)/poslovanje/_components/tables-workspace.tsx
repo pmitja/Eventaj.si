@@ -1,12 +1,13 @@
 "use client";
 
+import { ClientPrice } from "@/app/admin/_components/client-price";
 import { Check } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Donut, HBars, PALETTE, plural } from "@/app/admin/_components/charts";
 import { FormDialog, type FieldSpec } from "@/app/admin/_components/form-dialog";
 import { Panel } from "@/app/admin/_components/panel";
-import { formatEur, formatNumber, isOwed, isPaid, paidCash, paidTransfer, paymentMethod, rentalKm, rowTotal, transportSummary, unpaidAmount } from "@/lib/ledger/compute";
+import { priceCell, formatEur, formatNumber, isOwed, isPaid, paidCash, paidTransfer, paymentMethod, rentalKm, rowTotal, transportSummary, unpaidAmount } from "@/lib/ledger/compute";
 import { NO_DELIVERY, type LedgerLists } from "@/lib/ledger/lists";
 import type { TableRentalRow } from "@/lib/ledger/schema";
 import { formatDate } from "./format";
@@ -19,7 +20,7 @@ type Row = TableRentalRow & GridRow;
 const VIEWS = ["Najem", "Plačilo", "Prevoz", "Vsi stolpci"] as const;
 type View = (typeof VIEWS)[number];
 const VIEW_KEYS: Record<Exclude<View, "Vsi stolpci">, string[]> = {
-  Najem: ["date", "client", "code", "item", "tableCount", "location", "total", "paid", "notes"],
+  Najem: ["date", "client", "code", "item", "tableCount", "location", "price", "paid", "notes"],
   Plačilo: ["date", "client", "code", "item", "transfer", "cash", "paid", "total", "unpaid", "method"],
   Prevoz: ["date", "client", "code", "location", "tableCount", "deliveredBy", "kmDelivery", "pickedBy", "kmPickup", "km"],
 };
@@ -85,6 +86,7 @@ export function TablesWorkspace({
   const columns: GridColumn<Row>[] = [
     { key: "date", label: "Datum", type: "date", width: 150 },
     { key: "client", label: "Naročnik", type: "text", width: 200 },
+    { key: "price", label: "Cena za stranko €", type: "computed", numeric: true, strong: true, width: 180, value: priceCell },
     { key: "code", label: "ID", type: "text", width: 110, sort: true },
     { key: "location", label: "Lokacija", type: "text", width: 230 },
     { key: "item", label: "Artikel", type: "select", options: equipment, width: 200 },
@@ -288,7 +290,7 @@ export function TablesWorkspace({
         setRows={setRows}
         columns={columns}
         groups={DRAWER_GROUPS}
-        title={(row) => row.client ?? row.code ?? "Najem"}
+        title={(row) => <>{row.client ?? row.code ?? "Najem"}<span className="block font-sans"><ClientPrice row={row} /></span></>}
         subtitle={(row) => [row.date ? formatDate(row.date) : "brez datuma", row.code, row.item || tablesItem].filter(Boolean).join(" · ")}
         onClose={() => setOpenId(null)}
       />

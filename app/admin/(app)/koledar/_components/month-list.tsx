@@ -1,3 +1,4 @@
+import { ClientPrice } from "@/app/admin/_components/client-price";
 import { plural } from "@/app/admin/_components/charts";
 import { formatPlain } from "@/lib/ledger/compute";
 import { cn } from "@/lib/utils";
@@ -70,6 +71,7 @@ export function MonthList({ entries, today, absentFor, onOpen }: ListProps) {
                   <NoteLine note={entry.event.notes} />
                 </span>
                 <span className="text-adm-muted sm:max-w-[300px] sm:text-right">
+                  {isDone(entry, today) && <ClientPrice compact row={entry.event} />}
                   {[isDone(entry, today) ? "Opravljeno" : "Potrjeno", ...rentalFacts(entry.event)].join(" · ")}
                 </span>
               </>
@@ -85,6 +87,7 @@ export function MonthList({ entries, today, absentFor, onOpen }: ListProps) {
                   <NoteLine note={entry.event.notes} />
                 </span>
                 <span className="text-adm-muted sm:max-w-[300px] sm:text-right">
+                  {entry.kind === "done" && <ClientPrice compact row={entry.event} reports={entry.event.reports} />}
                   {entry.kind === "booked" ? ["Potrjeno", ...bookedFacts(entry.event)].join(" · ") : doneFacts(entry.event).join(" · ")}
                 </span>
               </>

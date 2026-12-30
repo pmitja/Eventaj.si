@@ -1,4 +1,4 @@
-import { computeOverview, parseClockHours } from "@/lib/ledger/compute";
+import { type StudentFeedback, computeOverview, parseClockHours } from "@/lib/ledger/compute";
 import { defaultLists, LIST_KEYS, type LedgerLists, type ListKey } from "@/lib/ledger/lists";
 import { LEDGER_TABLES, type FieldDef, type FieldType, type LedgerTableName, type LedgerYear } from "@/lib/ledger/schema";
 import { standingTable } from "@/content/eventaj/equipment";
@@ -22,6 +22,7 @@ function selectList(name: LedgerTableName) {
     if (def.type === "number") return `${def.col}::float8 AS "${key}"`;
     return `${def.col} AS "${key}"`;
   });
+  if (name === "events" || name === "tables") columns.push(offerPrice(LEDGER_TABLES[name].table));
   return ["id", ...columns].join(", ");
 }
 
@@ -247,7 +248,10 @@ export async function createYear(year: number) {
   }
 }
 
-export type DoneEvent = {
+type CalendarPayment = { offerPrice: number | null; transfer: number | null; cash: number | null; paid: boolean };
+
+export type DoneEvent = CalendarPayment & {
+  reports: StudentFeedback[];
   id: number;
   year: number;
   code: string | null;
@@ -279,10 +283,21 @@ export type DoneEvent = {
 // The latest offer of an inquiry: the one sent last, else the one made last.
 const LATEST_OFFER = `ORDER BY o.sent_at IS NULL, o.sent_at DESC, o.created_at DESC LIMIT 1`;
 
+// Same variant and ordering as acceptedOffer. Only a reference if the ledger has no final price.
+function offerPrice(table: string) {
+  return `(SELECT CASE WHEN q.form_data->>'selectedOfferId'=o.id::text AND q.form_data->>'hours'=o.options->>'compareHours'
+      THEN (o.options->'variants'->1->>'total')::float8 ELSE o.total::float8 END
+    FROM offers o JOIN inquiries q ON q.id=o.inquiry_id WHERE o.inquiry_id=${table}.inquiry_id ${LATEST_OFFER}) AS "offerPrice"`;
+}
+
 // Completed events from every ledger year, with the students who worked them, for the calendar.
 export async function listDoneEvents(): Promise<DoneEvent[]> {
   const rows = (await sql().query(`
     SELECT e.id, e.year, e.code, to_char(e.date, 'YYYY-MM-DD') AS date, e.client, e.service,
+      ${offerPrice("e")}, e.transfer::float8 AS transfer, e.cash::float8 AS cash, e.paid,
+      COALESCE(json_agg(json_build_object('student', s.student, 'extensionHours', s.extension_hours,
+        'reportedCartridge', s.reported_cartridge) ORDER BY s.id)
+        FILTER (WHERE s.extension_hours IS NOT NULL OR s.reported_cartridge IS NOT NULL), '[]') AS reports,
       e.hours::float8 AS hours, e.km::float8 AS km, e.album_used AS "albumUsed", e.album,
       e.execution, e.initial_help AS "initialHelp", e.inquiry_id AS "inquiryId", e.notes, COALESCE(e.contact, i.form_data->>'email') AS contact,
       e.start_time AS "startTime", e.location, e.students_needed::float8 AS "studentsNeeded",
@@ -306,7 +321,7 @@ export async function listDoneEvents(): Promise<DoneEvent[]> {
   return rows.map(({ equipmentSummary, offerOptions, ...row }) => ({ ...row, ...tableInfo(equipmentSummary, offerOptions) }));
 }
 
-export type TableRentalEvent = {
+export type TableRentalEvent = CalendarPayment & {
   id: number;
   year: number;
   code: string | null;
@@ -328,6 +343,7 @@ export type TableRentalEvent = {
 export async function listTableRentalEvents(): Promise<TableRentalEvent[]> {
   const rows = (await sql().query(`
     SELECT t.id, t.year, t.code, to_char(t.date, 'YYYY-MM-DD') AS date, t.client, t.location,
+      ${offerPrice("t")}, t.transfer::float8 AS transfer, t.cash::float8 AS cash, t.paid,
       t.table_count::float8 AS "tableCount", t.delivered_by AS "deliveredBy", t.picked_by AS "pickedBy",
       t.inquiry_id AS "inquiryId", t.notes, i.form_data->>'email' AS contact, NULLIF(i.form_data->>'phone', '') AS phone,
       i.form_data->>'equipmentSummary' AS "equipmentSummary",

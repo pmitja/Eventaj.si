@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientPrice } from "@/app/admin/_components/client-price";
 import { ArrowUpRight, CalendarPlus, Plus } from "lucide-react";
 import Link from "next/link";
 import type { Absence } from "@/lib/db/absences";
@@ -94,6 +95,7 @@ export function DayPanel({ date, today, entries, absences, inquiries, absentFor,
                 {done ? "Opravljeno" : "Potrjeno"}
               </span>
             </span>
+            {done && entry.kind !== "planned" && <ClientPrice compact row={entry.event} reports={entry.kind === "rental" ? [] : entry.event.reports} />}
             {where(entry) && <span className="text-adm-muted">{where(entry)}</span>}
             <span className="text-adm-muted">{who(entry)}</span>
             <EntryFlagChips entry={entry} today={today} absent={absentFor(entry)} />

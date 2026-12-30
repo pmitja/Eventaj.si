@@ -27,6 +27,24 @@ export const isFundPot = (payer: string | null | undefined) => same(payer, FUND)
 // A Dogodki / Najem miz row. `paid` is missing in previews (form summary); missing means paid.
 type MoneyRow = { date: string | null; transfer: number | null; cash: number | null; paid?: boolean };
 
+export function clientPrice(row: Pick<MoneyRow, "transfer" | "cash">) {
+  return row.transfer == null && row.cash == null ? null : num(row.transfer) + num(row.cash);
+}
+
+export function priceCell(row: Pick<MoneyRow, "transfer" | "cash"> & { offerPrice?: number | null }) {
+  return clientPrice(row) ?? (row.offerPrice == null ? "Ni vpisana" : "Ponudba " + formatEur(row.offerPrice));
+}
+
+export type StudentFeedback = Pick<StudentRow, "student" | "extensionHours" | "reportedCartridge">;
+
+export function feedbackText({ student, extensionHours, reportedCartridge }: StudentFeedback) {
+  const details = [
+    extensionHours == null ? null : extensionHours > 0 ? "podaljšanje +" + formatHours(extensionHours) + " h" : "brez podaljšanja",
+    reportedCartridge == null ? null : reportedCartridge ? "kartuša zamenjana" : "brez menjave kartuše",
+  ].filter(Boolean);
+  return details.length ? [student, ...details].filter(Boolean).join(" · ") : null;
+}
+
 // Not paid yet: the amounts stay on the row but count nowhere (revenue, fund, charts) until it is.
 export const isPaid = (row: Pick<MoneyRow, "paid">) => row.paid !== false;
 export const paidTransfer = (row: MoneyRow) => (isPaid(row) ? num(row.transfer) : 0);

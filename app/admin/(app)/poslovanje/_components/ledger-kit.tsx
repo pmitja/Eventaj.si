@@ -130,7 +130,7 @@ export function pick<R extends GridRow>(columns: GridColumn<R>[], keys: readonly
   return keys.flatMap((key) => columns.filter((column) => column.key === key));
 }
 
-const OWED_KEYS = ["transfer", "cash", "unpaid"];
+const OWED_KEYS = ["price", "extra", "transfer", "cash", "unpaid"];
 const OWED_HINT = "Končni znesek za plačilo – popravite ga, če se razlikuje od ponudbe (dodatne ure, dodatni km …)";
 
 /**

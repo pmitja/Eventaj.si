@@ -8,6 +8,7 @@ export type FieldType = "text" | "number" | "date" | "bool" | "link";
 export type FieldDef = { col: string; type: Exclude<FieldType, "link"> } | { type: "link"; event: string; rental: string };
 
 export type EventRow = {
+  offerPrice?: number | null;
   id: number;
   code: string | null; // A  ID
   date: string | null; // B  Datum (YYYY-MM-DD)
@@ -58,11 +59,14 @@ export type StudentRow = {
   payer: string | null; // G  Plačal
   paid: boolean; // I  Plačano?
   note: string | null; // L  Opomba
+  extensionHours: number | null;
+  reportedCartridge: boolean | null;
   workedHours: number | null; //    Ure, ki jih vpiše študent
   km: number | null; //    Prevoženi km, ki jih vpiše študent
 };
 
 export type TableRentalRow = {
+  offerPrice?: number | null;
   id: number;
   code: string | null; // A  ID
   date: string | null; // B  Datum
@@ -167,6 +171,8 @@ export const LEDGER_TABLES: Record<LedgerTableName, { table: string; order: stri
       payer: { col: "payer", type: "text" },
       paid: { col: "paid", type: "bool" },
       note: { col: "note", type: "text" },
+      extensionHours: { col: "extension_hours", type: "number" },
+      reportedCartridge: { col: "reported_cartridge", type: "bool" },
       workedHours: { col: "worked_hours", type: "number" },
       km: { col: "km", type: "number" },
     },

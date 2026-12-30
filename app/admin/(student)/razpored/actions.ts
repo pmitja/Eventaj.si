@@ -52,7 +52,7 @@ function reportNumber(raw: string | undefined, label: string, max: number, clock
 
 // After an event the student logs hours worked and km driven; both may be left empty.
 // A student always logs for themselves; an admin previewing a student's page logs for that student.
-export async function reportWork(key: string, values: { hours?: string; km?: string }, forStudent?: string): Promise<string | null> {
+export async function reportWork(key: string, values: { hours?: string; km?: string; extended?: string; extensionHours?: string; cartridge?: string }, forStudent?: string): Promise<string | null> {
   const user = await requireUserAction();
   const student = user.role === "student" ? user.student : user.role === "admin" ? forStudent?.trim() : null;
   if (!student) return "Ni izbranega študenta";
@@ -60,8 +60,20 @@ export async function reportWork(key: string, values: { hours?: string; km?: str
   const km = reportNumber(values.km, "Km", 2000);
   if (typeof hours === "string") return hours;
   if (typeof km === "string") return km;
+  const event = key.startsWith("e") && (hours !== null || km !== null);
+  let extensionHours = null;
+  let reportedCartridge = null;
+  if (event) {
+    if (values.extended !== "Da" && values.extended !== "Ne") return "Označi, ali se je dogodek podaljšal.";
+    if (values.cartridge !== "Da" && values.cartridge !== "Ne") return "Označi, ali ste zamenjali kartušo.";
+    const extra = values.extended === "Da" ? reportNumber(values.extensionHours, "Podaljšanje", 24, true) : 0;
+    if (typeof extra === "string") return extra;
+    if (extra === null || (values.extended === "Da" && extra === 0)) return "Vpiši trajanje podaljšanja, večje od 0.";
+    extensionHours = extra;
+    reportedCartridge = values.cartridge === "Da";
+  }
   try {
-    await reportStudentWork(student, key, { workedHours: hours, km }, getSlovenianDateString(), user.email);
+    await reportStudentWork(student, key, { workedHours: hours, km, extensionHours, reportedCartridge }, getSlovenianDateString(), user.email);
   } catch (error) {
     return error instanceof Error ? error.message : "Shranjevanje ni uspelo";
   }
@@ -71,7 +83,7 @@ export async function reportWork(key: string, values: { hours?: string; km?: str
     entity: "schedule",
     entityId: key,
     summary: `${student} vpisal ure in km za ${await scheduleKeyLabel(key)}`,
-    details: { changes: [...change("Ure", null, hours), ...change("Km", null, km)] },
+    details: { changes: [...change("Ure", null, hours), ...change("Km", null, km), ...change("Podaljšanje (h)", null, extensionHours), ...change("Menjava kartuše", null, reportedCartridge)] },
   });
   revalidatePath("/admin", "layout");
   return null;

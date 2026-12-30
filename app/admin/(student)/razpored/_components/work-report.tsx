@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { reportWork } from "../actions";
 import { shortDate } from "./shift-format";
 
-type Shift = Pick<StudentShift, "key" | "date" | "title" | "workedHours" | "km">;
+type Shift = Pick<StudentShift, "key" | "date" | "title" | "extensionHours" | "reportedCartridge" | "workedHours" | "km">;
 
 const input = (value: number | null) => (value === null ? "" : String(value).replace(".", ","));
 
@@ -26,6 +26,7 @@ export function WorkReport({ shift, student, dark }: { shift: Shift; student: st
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const logged = reportText(shift);
+  const showQuestions = (v: Record<string, string>) => shift.key.startsWith("e") && Boolean(v.hours?.trim() || v.km?.trim() || !logged);
 
   return (
     <>
@@ -54,6 +55,18 @@ export function WorkReport({ shift, student, dark }: { shift: Shift; student: st
         fields={[
           { key: "hours", label: "Ure dela", kind: "text", placeholder: "npr. 6:40 ali 6,5", initial: input(shift.workedHours) },
           { key: "km", label: "Prevoženi km", kind: "number", placeholder: "npr. 42", initial: input(shift.km) },
+          {
+            key: "extended", label: "Se je dogodek podaljšal?", kind: "seg", options: ["Ne", "Da"], required: true,
+            initial: shift.extensionHours === null ? "" : shift.extensionHours > 0 ? "Da" : "Ne", when: showQuestions,
+          },
+          {
+            key: "extensionHours", label: "Za koliko ur?", kind: "text", placeholder: "npr. 0:30 ali 0,5", required: true,
+            initial: input(shift.extensionHours || null), when: (v) => showQuestions(v) && v.extended === "Da",
+          },
+          {
+            key: "cartridge", label: "Ste zamenjali kartušo?", kind: "seg", options: ["Ne", "Da"], required: true,
+            initial: shift.reportedCartridge === null ? "" : shift.reportedCartridge ? "Da" : "Ne", when: showQuestions,
+          },
         ]}
         validate={(values) => (logged || values.hours?.trim() || values.km?.trim() ? null : "Vpiši ure ali km")}
         onSubmit={async (values) => {

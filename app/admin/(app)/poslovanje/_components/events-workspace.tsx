@@ -7,7 +7,8 @@ import { ColumnBars, Donut, monthOf, MONTHS, PALETTE, plural } from "@/app/admin
 import { EventFormCell } from "@/app/admin/_components/event-form-link";
 import { FormDialog, type FieldSpec } from "@/app/admin/_components/form-dialog";
 import { Panel } from "@/app/admin/_components/panel";
-import { formatEur, isOwed, isPaid, paymentMethod, rowTotal, unpaidAmount } from "@/lib/ledger/compute";
+import { ClientPrice } from "@/app/admin/_components/client-price";
+import { type StudentFeedback, priceCell, formatHours, formatEur, isOwed, isPaid, paymentMethod, rowTotal, unpaidAmount } from "@/lib/ledger/compute";
 import { STUDENTS_NEEDED } from "@/lib/ledger/lists";
 import { cn } from "@/lib/utils";
 import type { EventDetailsRequest } from "@/lib/db/event-details";
@@ -30,8 +31,8 @@ const FILTERS = ["Vsi", "Nakazilo", "Gotovina", "Nakazilo + gotovina", "Neplača
 // Date and client always lead and stay put.
 const VIEWS = ["Pregled", "Vsi stolpci"] as const;
 type View = (typeof VIEWS)[number];
-const AHEAD_KEYS = ["date", "client", "code", "readiness", "startTime", "location", "execution", "students", "onsiteContact", "hours"];
-const DONE_KEYS = ["date", "client", "code", "transfer", "cash", "unpaid", "studentCash"];
+const AHEAD_KEYS = ["date", "client", "price", "code", "readiness", "startTime", "location", "execution", "students", "onsiteContact", "hours"];
+const DONE_KEYS = ["date", "client", "price", "extra", "transfer", "cash", "code", "studentCash"];
 
 const DRAWER_GROUPS: DrawerGroup[] = [
   { title: "Dogodek", keys: ["date", "client", "code", "contact", "service", "eventType", "location", "onsiteContact", "startTime", "hours", "km"] },
@@ -81,13 +82,14 @@ type Props = {
   lists: LedgerLists;
   albums: string[];
   cartridges: string[];
+  reports: Record<number, StudentFeedback[]>;
   studentsByEvent: Record<number, string[]>;
   studentCash: Record<number, number>;
   forms: Record<number, EventDetailsRequest>;
   today: string;
 };
 
-export function EventsWorkspace({ year, rows: initial, lists, albums, cartridges, studentsByEvent, studentCash, forms, today }: Props) {
+export function EventsWorkspace({ reports, year, rows: initial, lists, albums, cartridges, studentsByEvent, studentCash, forms, today }: Props) {
   const { rows, setRows, highlight, adding, setAdding, create } = useLedgerRows("events", year, initial as Row[]);
   const [crew, setCrew] = useState(studentsByEvent);
   const setStudents = (id: number, students: string[]) => setCrew((current) => ({ ...current, [id]: students }));
@@ -133,6 +135,16 @@ export function EventsWorkspace({ year, rows: initial, lists, albums, cartridges
   const columns: GridColumn<Row>[] = [
     { key: "date", label: "Datum", type: "date", width: 150 },
     { key: "client", label: "Naročnik", type: "text", width: 230 },
+    { key: "price", label: "Cena za stranko €", type: "computed", numeric: true, strong: true, width: 180,
+      value: priceCell, tone: (row) => isOwed(row, today) ? "alert" : null },
+    { key: "extra", label: "Podaljšanje", type: "computed", width: 126,
+      value: (row) => {
+        const hours = new Set((reports[row.id] ?? []).map((r) => r.extensionHours).filter((h) => h !== null));
+        if (hours.size > 1) return "Preveri vnose";
+        const [h] = hours;
+        return h == null ? null : h === 0 ? "Ne" : "+" + formatHours(h) + " h";
+      },
+      tone: (row) => reports[row.id]?.some((r) => (r.extensionHours ?? 0) > 0) ? "alert" : null },
     { key: "code", label: "ID", type: "text", width: 100, sort: true },
     {
       key: "readiness",
@@ -386,7 +398,7 @@ export function EventsWorkspace({ year, rows: initial, lists, albums, cartridges
         setRows={setRows}
         columns={columns}
         groups={DRAWER_GROUPS}
-        title={(row) => row.client ?? row.code ?? "Dogodek"}
+        title={(row) => <>{row.client ?? row.code ?? "Dogodek"}<span className="block font-sans"><ClientPrice row={row} reports={reports[row.id]} /></span></>}
         subtitle={(row) => [row.date ? formatDate(row.date) : "brez datuma", row.code, row.service].filter(Boolean).join(" · ")}
         onClose={() => setOpenId(null)}
       />

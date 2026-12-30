@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientPrice } from "@/app/admin/_components/client-price";
 import { ArrowUpRight, UserX, X } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -121,6 +122,11 @@ export function EventDialog({ entry, today, absences, form, students: studentOpt
             <X className="size-4" />
           </button>
         </div>
+
+        {entry.kind === "planned" && entry.ledger && <ClientPrice row={entry.ledger} reports={entry.ledger.reports} />}
+        {entry.kind !== "planned" && (
+          <ClientPrice row={entry.event} reports={entry.kind === "rental" ? [] : entry.event.reports} />
+        )}
 
         <QuickInfo entry={entry} execution={execution} students={students} />
 

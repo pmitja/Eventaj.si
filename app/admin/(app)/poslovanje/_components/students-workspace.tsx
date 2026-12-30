@@ -103,6 +103,8 @@ export function StudentsWorkspace({
         return h === null || h === undefined ? "" : formatPlain(h);
       },
     },
+    { key: "extension", label: "Podaljšanje", type: "computed", width: 120, value: (row) => row.extensionHours == null ? null : row.extensionHours === 0 ? "Ne" : "+" + row.extensionHours.toLocaleString("sl-SI") + " h" },
+    { key: "cartridgeReport", label: "Menjava kartuše", type: "computed", width: 148, value: (row) => row.reportedCartridge == null ? null : row.reportedCartridge ? "Da" : "Ne" },
     { key: "workedHours", label: "Ure (študent)", type: "number", width: 116, hint: "Vpiše študent v Mojem razporedu po dogodku" },
     { key: "km", label: "Km (študent)", type: "number", width: 112, hint: "Vpiše študent v Mojem razporedu po dogodku" },
     { key: "amount", label: "Znesek €", type: "money", width: 110 },

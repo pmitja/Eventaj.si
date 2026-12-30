@@ -7,7 +7,7 @@ import { NO_DELIVERY, splitPeople } from "@/lib/ledger/lists";
 // "planned" = a confirmed inquiry still ahead of us, "done" = a row in Poslovanje → Dogodki,
 // "booked" = a Dogodki row entered by hand for a day still ahead of us, "rental" = a row in Najem miz.
 export type Entry =
-  | { kind: "planned"; key: string; date: string; title: string; href: string; event: CalendarEvent }
+  | { kind: "planned"; key: string; date: string; title: string; href: string; event: CalendarEvent; ledger?: DoneEvent }
   | { kind: "done" | "booked"; key: string; date: string; title: string; href: string; event: DoneEvent }
   | { kind: "rental"; key: string; date: string; title: string; href: string; event: TableRentalEvent };
 
@@ -29,7 +29,7 @@ export const typeLabels: Record<string, string> = {
 // A confirmed table inquiry shows as its Najem miz row, which knows the tables and who drives them.
 export function toEntries(planned: CalendarEvent[], done: DoneEvent[], rentals: TableRentalEvent[], today: string): Entry[] {
   const plannedIds = new Set(planned.map((event) => event.id));
-  const doneInquiries = new Set(done.flatMap((event) => (event.inquiryId === null ? [] : [event.inquiryId])));
+  const doneInquiries = new Map(done.map((event) => [event.inquiryId, event]));
   const rentalInquiries = new Set(rentals.flatMap((event) => (event.inquiryId === null ? [] : [event.inquiryId])));
   return [
     ...rentals.map((event): Entry => ({
@@ -50,6 +50,7 @@ export function toEntries(planned: CalendarEvent[], done: DoneEvent[], rentals: 
     })),
     ...planned.filter((event) => !rentalInquiries.has(event.id) && !(doneInquiries.has(event.id) && event.date < today)).map((event): Entry => ({
       kind: "planned",
+      ledger: doneInquiries.get(event.id),
       key: `p${event.id}`,
       date: event.date,
       title: event.name,

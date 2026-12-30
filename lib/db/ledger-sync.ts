@@ -135,7 +135,7 @@ export async function syncInquiryToLedger(inquiryId: number, previous: EventDeta
   }
 
   const students = (await sql()`
-    SELECT id, student, amount, paid, worked_hours IS NOT NULL OR km IS NOT NULL AS reported FROM ledger_students WHERE event_id = ${eventId}
+    SELECT id, student, amount, paid, worked_hours IS NOT NULL OR km IS NOT NULL OR extension_hours IS NOT NULL OR reported_cartridge IS NOT NULL AS reported FROM ledger_students WHERE event_id = ${eventId}
   `) as { id: number; student: string | null; amount: string | null; paid: boolean; reported: boolean }[];
   const wanted = new Set(row.crew_students);
   for (const student of wanted) {
@@ -265,7 +265,7 @@ async function removeUntouched(event: Linked, offerTotal: number | null) {
   if (event.cash !== null || (event.transfer !== null && !synced)) return;
   const paid = (await sql()`
     SELECT 1 FROM ledger_students WHERE event_id = ${event.id}
-      AND (amount IS NOT NULL OR paid OR worked_hours IS NOT NULL OR km IS NOT NULL)
+      AND (amount IS NOT NULL OR paid OR worked_hours IS NOT NULL OR km IS NOT NULL OR extension_hours IS NOT NULL OR reported_cartridge IS NOT NULL)
   `) as unknown[];
   if (paid.length) return;
   await sql()`DELETE FROM ledger_students WHERE event_id = ${event.id}`;
@@ -284,8 +284,8 @@ export async function setRowStudents(kind: "event" | "rental", id: number, stude
 
   const wanted = [...new Set(students.map((s) => s.trim()).filter(Boolean))];
   const current = (kind === "event"
-    ? await sql()`SELECT id, student, amount, paid, worked_hours IS NOT NULL OR km IS NOT NULL AS reported FROM ledger_students WHERE event_id = ${id}`
-    : await sql()`SELECT id, student, amount, paid, worked_hours IS NOT NULL OR km IS NOT NULL AS reported FROM ledger_students WHERE rental_id = ${id}`) as {
+    ? await sql()`SELECT id, student, amount, paid, worked_hours IS NOT NULL OR km IS NOT NULL OR extension_hours IS NOT NULL OR reported_cartridge IS NOT NULL AS reported FROM ledger_students WHERE event_id = ${id}`
+    : await sql()`SELECT id, student, amount, paid, worked_hours IS NOT NULL OR km IS NOT NULL OR extension_hours IS NOT NULL OR reported_cartridge IS NOT NULL AS reported FROM ledger_students WHERE rental_id = ${id}`) as {
     id: number;
     student: string | null;
     amount: string | null;
